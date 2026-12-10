@@ -82,7 +82,9 @@ static void patch_thumb_branch(uint32_t pc, uint32_t dest)
 
     if (dest % 2) // Thumb target, use BL, firmware is Thumb
     {
-        uint32_t opcode = 0xd000f000; // BL fixed bits
+        uint32_t opcode = 0xd000f000; // BL
+        if ((*(volatile uint16_t *)(pc + 2) & 0xd000u) == 0x9000u)
+            opcode = 0x9000f000; // Preserve B.W
         uint32_t offset = dest - (pc + 4);
         uint32_t s = (offset >> 24) & 1;
         uint32_t i1 = (offset >> 23) & 1;
@@ -92,12 +94,14 @@ static void patch_thumb_branch(uint32_t pc, uint32_t dest)
         uint32_t j1 = (!(i1 ^ s)) & 0x1;
         uint32_t j2 = (!(i2 ^ s)) & 0x1;
 
-        *(uint32_t *)pc = opcode | (s << 10) | imm10 | (j1 << 29) | (j2 << 27) | (imm11 << 16);
+        uint32_t encoded = opcode | (s << 10) | imm10 | (j1 << 29) | (j2 << 27) | (imm11 << 16);
+        ((volatile uint16_t *)pc)[0] = encoded & 0xffff;
+        ((volatile uint16_t *)pc)[1] = encoded >> 16;
     }
     else // ARM target, use BLX
     {
         uint32_t opcode = 0xc000f000; // BLX fixed bits
-        uint32_t offset = dest - (pc + 4);
+        uint32_t offset = dest - ((pc + 4) & ~3u);
         uint32_t s = (offset >> 24) & 1;
         uint32_t i1 = (offset >> 23) & 1;
         uint32_t i2 = (offset >> 22) & 1;
@@ -106,7 +110,9 @@ static void patch_thumb_branch(uint32_t pc, uint32_t dest)
         uint32_t j1 = (!(i1 ^ s)) & 0x1;
         uint32_t j2 = (!(i2 ^ s)) & 0x1;
 
-        *(uint32_t *)pc = opcode | (s << 10) | imm10H | (j1 << 29) | (j2 << 27) | (imm10L << 17);
+        uint32_t encoded = opcode | (s << 10) | imm10H | (j1 << 29) | (j2 << 27) | (imm10L << 17);
+        ((volatile uint16_t *)pc)[0] = encoded & 0xffff;
+        ((volatile uint16_t *)pc)[1] = encoded >> 16;
     }
 }
 
