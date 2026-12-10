@@ -1,0 +1,14 @@
+# EOS 5DS 1.1.4 port history
+
+## 2026-12-09 • Acquisition
+
+The owner ran a third-party SD dumper and obtained a 32 MiB ROM1 image. Prism's acquisition record identifies its provenance and digest.
+
+## 2026-12-10 • Minimal boot and hardware entry
+
+- v1 linked an isolated boot ELF. The port records the Canon entry at 0xFE0A0000, the 0x001CC400 restart region, the signature 0x3CD7C83B, the early cstart and init-task addresses, and the bzero32, create_init_task, msleep and task_create veneers. Other inherited stub names still need individual verification.
+- v2 corrected the aligned Thumb-to-ARM BLX displacement. v3 preserved the cstart B.W and used two volatile halfword stores at each patch site. These shared encoder changes have offline coverage on 5DS.114. Cross-camera runtime behavior is unverified.
+- v4 packaged the minimal inner payload with post-init diagnostics. Hardware results were inconclusive.
+- v5 produced the programmed five-flash outer-entry pattern twice, as reported from the owner's video. The camera booted normally and the Canon menu opened. Later activity could not be attributed to the post-init hook.
+- v6a, v6b and v6c isolate XOR success, ROM signature success and the pre-transfer checkpoint respectively. The three shipped candidates retain the identical v5 inner image. All hardware results are pending.
+- Added isolated build, offline ELF/package and branch checks, clean-build comparison and six validator regressions. The diagnostic-only target scopes the LED instructions to this platform. An earlier exFAT preparation failed with a missing exfat_sum tool. Uppercase filename effects remain undetermined. No new on-camera regression has been established.

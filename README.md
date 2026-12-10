@@ -1,6 +1,9 @@
 Magic Lantern
 =============
 
+This development fork hosts Project Prism's experimental Canon EOS 5DS port for **stock firmware 1.1.4**. The owner has reproduced loader entry on hardware. The relocated boot core, DryOS hooks and camera features await confirmation. [Port and diagnostic build](platform/5DS.114/README.md) · [Port changelog](platform/5DS.114/CHANGELOG.md)
+
+
 Magic Lantern (ML) is a software enhancement that offers increased
 functionality to the excellent Canon DSLR cameras.
   
