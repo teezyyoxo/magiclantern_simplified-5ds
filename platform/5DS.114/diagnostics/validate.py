@@ -1,0 +1,208 @@
+"""Offline checks for the frozen 5DS.114 v6 diagnostics. Uses only local files."""
+import argparse
+from functools import reduce
+from hashlib import sha256
+import operator
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+
+KIT = Path(__file__).resolve().parent
+TOOLS = Path(os.getenv("ARM_BINPATH", "/Applications/ArmGNUToolchain/13.3.rel1/arm-none-eabi/bin"))
+HEADLESS = os.getenv("GHIDRA_HEADLESS", "/opt/homebrew/opt/ghidra/libexec/support/analyzeHeadless")
+LOADER = 0x00800000
+CORE = 0x001CC400
+FW = 0xFE0A0000
+CSTART = 0xFE0EE2FC
+PAYLOAD_HASH = "03edca6777b6aadb60a2c49e0bceed0ee180856b77666491a34a170628b12755"
+MARKERS = {"v6a-xor": "prism_xor_passed", "v6b-signature": "prism_signature_passed",
+           "v6c-handoff": "prism_before_handoff"}
+REVIEW_HASHES = {
+    "v6a-xor": "5623cb2403b83f01b7a950d124e503c47c56f2a2e0c985e2d977ab874ac53a2d",
+    "v6b-signature": "3e2e11051d27346db1098cfb37971286b1fc825c64788b15ed784974e1a2d666",
+    "v6c-handoff": "dc0eee5d2c63b465c20f166d3463ddbe7fa92ace9870ef52056c6e4ad7b90f3c",
+}
+ROM_HASH = "f20180100e7428449203937dc6867104f4d62a455bcf0738f01a3e6a0b911cdc"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def tool(name, *args):
+    return subprocess.check_output([TOOLS / ("arm-none-eabi-" + name), *args], text=True)
+
+
+def word(data, offset):
+    return struct.unpack_from("<I", data, offset)[0]
+
+
+def check_elf(path, base, flat_out):
+    data = path.read_bytes()
+    require(data[:7] == b"\x7fELF\x01\x01\x01" and
+            struct.unpack_from("<HH", data, 16) == (2, 40), f"{path.name}: expected ELF32 LE ARM EXEC")
+    entry, phoff = struct.unpack_from("<II", data, 24)
+    phsize, count = struct.unpack_from("<HH", data, 42)
+    require(entry == base and (phsize, count) == (32, 1), f"{path.name}: entry or program headers")
+    kind, offset, vaddr, paddr, filesz, memsz, flags, align = struct.unpack_from("<8I", data, phoff)
+    require(kind == 1 and vaddr == paddr == base and flags & 1 and
+            0 < filesz <= memsz and offset + filesz <= len(data), f"{path.name}: load segment")
+    require(not tool("nm", "-u", path).strip(), f"{path.name}: unresolved symbols")
+    require("There are no relocations" in tool("readelf", "-rW", path), f"{path.name}: relocations")
+    symbols = {}
+    for line in tool("nm", "--defined-only", path).splitlines():
+        address, _, name = line.split(maxsplit=2)
+        symbols[name] = int(address, 16)
+    require(symbols["_start"] == base, f"{path.name}: _start")
+    tool("objcopy", "-O", "binary", path, flat_out)
+    flat = flat_out.read_bytes()
+    require(flat == data[offset:offset + filesz], f"{path.name}: ELF vs flat load image")
+    return symbols, flat, base + memsz
+
+
+def decode_thumb(data, offset, pc):
+    first, second = struct.unpack_from("<HH", data, offset)
+    kind = second & 0xd000
+    names = {0x9000: "b.w", 0xc000: "blx", 0xd000: "bl"}
+    require(first & 0xf800 == 0xf000 and kind in names, f"unexpected branch at {pc:#x}")
+    s = first >> 10 & 1
+    i1 = 1 ^ s ^ (second >> 13 & 1)
+    i2 = 1 ^ s ^ (second >> 11 & 1)
+    delta = (s << 24 | i1 << 23 | i2 << 22 | (first & 1023) << 12 | (second & 2047) << 1)
+    origin = pc + 4
+    if kind == 0xc000:
+        require(second & 1 == 0, "invalid Thumb BLX")
+        origin &= ~3
+    return names[kind], (origin + delta - (s << 25)) & 0xffffffff
+
+
+def check_fixups(rom, symbols, elf, tmp):
+    regions = rom[0xa0000:0xa0140] + rom[0xee2fc:0xee39c]
+    source = tmp / "regions"
+    result = tmp / "relocated"
+    source.write_bytes(regions)
+    base = symbols["_reloc"]
+    env = dict(os.environ)
+    # Keep the owner's Ghidra project, preferences and script cache separate.
+    env["GHIDRA_HEADLESS_JAVA_OPTIONS"] = " ".join(
+        f"-Dapplication.{key}dir={tmp / key}" for key in ("settings", "cache", "temp"))
+    env["JAVA_TOOL_OPTIONS"] = (env.get("JAVA_TOOL_OPTIONS", "") + f' -Duser.home="{tmp}"').strip()
+    run = subprocess.run([HEADLESS, tmp, "prism", "-import", elf.resolve(), "-noanalysis",
+                          "-deleteProject", "-scriptPath", Path(os.getenv("PRISM_TREE", KIT.parents[3] / "prism")) / "research/5ds/ghidra",
+                          "-postScript", "PrismRelocCheck.java", source, result,
+                          hex(symbols["sync_caches"]), hex(base)],
+                         capture_output=True, text=True, env=env, timeout=180)
+    require(run.returncode == 0 and result.is_file(), "Ghidra fixup check failed\n" +
+            run.stdout[-12000:] + run.stderr[-2000:])
+    fixed = result.read_bytes()
+    reference = bytearray(regions)
+    cases = [
+        (0xa4, FW + 0xa4, "bl", 0xfe0ee2dc, "blx", symbols["my_pre_cstart_func"]),
+        (0xfe, FW + 0xfe, "b.w", CSTART, "b.w", base + 0x140),
+        (0x15e, CSTART + 0x1e, "blx", 0xfe3f4518, "blx", symbols["my_bzero32"]),
+        (0x1b2, CSTART + 0x72, "blx", 0xfe3f3fc8, "blx", symbols["my_create_init_task"]),
+    ]
+    for off, pc, original_op, original_target, opcode, target in cases:
+        require(decode_thumb(regions, off, pc) == (original_op, original_target),
+                f"stock branch at {pc:#x}")
+        require(decode_thumb(fixed, off, base + off) == (opcode, target),
+                f"relocated {opcode} at {base + off:#x} should reach {target:#x}")
+        reference[off:off+4] = fixed[off:off+4]
+        print(f"{pc:#010x} {original_op} {original_target:#010x} -> "
+              f"{base + off:#010x} {opcode} {target:#010x}")
+    require(fixed == reference, "unexpected changes outside four relocated branch sites")
+
+
+def validate(out, rom_path, tmp):
+    rom = rom_path.read_bytes()
+    require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == ROM_HASH, "ROM1 identity")
+    require(sum(struct.unpack_from("<65536I", rom, 0xa0000)) & 0xffffffff == 0x3cd7c83b,
+            "firmware signature (65,536 little-endian words)")
+    core = out / "prism-core.elf"
+    c, payload, memory_end = check_elf(core, CORE, tmp / "core.raw")
+    require(sha256(payload).hexdigest() == PAYLOAD_HASH and
+            payload == (out / "prism-core.bin").read_bytes(), "inner ELF/payload identity")
+    require(CORE + len(payload) == c["_bss_start"] <= c["_reloc"] and
+            c["_reloc"] + 0x1e0 <= memory_end <= c["_bss_end"] < LOADER and
+            c["_bss_end"] % 64 == 0, "relocation/BSS boundaries")
+    user_start, user_length = struct.unpack_from("<II", rom, 0xee388)
+    require(user_start == CORE and c["_bss_end"] <= user_start + user_length,
+            "core exceeds Canon user memory described by cstart")
+    for name in ("copy_and_restart", "my_init_task", "boot_pre_init_task", "boot_post_init_task"):
+        require(CORE <= c[name] < CORE + len(payload), f"inner hook boundary: {name}")
+    for name, addr in {"pre_cstart_func": 0xfe0ee2dd, "cstart": CSTART | 1,
+                       "init_task": 0xfe0ee525, "create_init_task": 0xfe3f3fc8,
+                       "bzero32": 0xfe3f4518, "msleep": 0xfe3f4500,
+                       "task_create": 0xfe3f4478}.items():
+        require(c[name] == addr, f"{name}: linked address / interworking state")
+    for variant in MARKERS:
+        check_loader(out, tmp, variant, payload)
+    check_fixups(rom, c, core, tmp)
+
+
+def check_loader(out, tmp, variant, payload):
+    s, raw, end = check_elf(out / f"{variant}.elf", LOADER, tmp / "outer.raw")
+    image = (out / f"prism-{variant}.bin").read_bytes()
+    require(len(image) == len(raw) and len(image) % 32 == 0 and
+            LOADER + len(image) == s["autoexec_bin_checksum_end"] == end, "loader bounds")
+    require(s["autoexec_bin_footer"] == end - 8 and raw[-8:] == struct.pack("<II", 0xe12fff13, 0xcccccccc),
+            "linked footer and checksum placeholder")
+    require(raw[:-4] == image[:-4], "package differs from ELF outside the checksum")
+    require(reduce(operator.xor, (w for w, in struct.iter_unpack("<I", image)), 0) == 0,
+            "package XOR checksum")
+    require(LOADER <= s["blob_start"] < s["blob_end"] <= end - 8 and
+            s["blob_start"] % 4 == s["blob_end"] % 4 == 0 and
+            image[s["blob_start"]-LOADER:s["blob_end"]-LOADER] == payload, "embedded payload")
+    reset = s["reset"] - LOADER
+    require(struct.unpack_from("<3I", image, reset) == (0xe12fff13, end-8, FW), "footer fallback")
+    require(struct.unpack_from("<4I", image, s["checksum_area"] - LOADER) ==
+            (LOADER, end, FW, 0), "checksum range / fallback")
+    # Exact footer gate. Its PC-relative ADD points at BX R3 itself.
+    target = (s["load_ok"] - (s["reset"] - 4 + 8)) // 4
+    require(struct.unpack_from("<5I", image, reset - 20) ==
+            (0xe28f400c, 0xe894000e, 0xe5920000, 0xe1500001, 0x0a000000 | (target & 0xffffff)),
+            "footer comparison / success branch")
+    marker = MARKERS[variant]
+    require(set(MARKERS.values()).intersection(s) == {marker}, "stage-specific checkpoint symbol")
+    require(s["prism_entry"] == s["xor_check"], "entry checkpoint")
+    start = s[marker] - LOADER
+    finish = s[marker + "_end"] - LOADER
+    require(word(image, start) == 0xe10f0000 and word(image, finish - 4) == 0xe128f000,
+            "marker status save / restore")
+    if variant == "v6a-xor":
+        require(struct.unpack_from("<II", image, start - 8) == (0xe35b0000, 0x112fff1a),
+                "XOR marker must follow CMP and BXNE to the fallback")
+        jump = (s["cstart"] - (LOADER + finish + 8)) // 4
+        require(word(image, finish) == 0xea000000 | (jump & 0xffffff), "XOR success continuation")
+    elif variant == "v6b-signature":
+        entry = s["cstart"] - LOADER
+        signature = word(image, entry + 0x20)
+        require(signature >> 12 == 0xe59f2 and
+                word(image, entry + 0x28 + (signature & 0xfff)) == 0x3cd7c83b,
+                "expected ROM signature literal")
+        jump = (start - (entry + 0x28 + 8)) // 4
+        require(struct.unpack_from("<II", image, entry + 0x24) ==
+                (0xe1530002, 0x0a000000 | (jump & 0xffffff)), "signature success branch")
+    else:
+        load = word(image, finish)
+        require(load >> 12 == 0xe59f3 and word(image, finish + 8 + (load & 0xfff)) == CORE
+                and word(image, finish + 4) == 0xe12fff33, "handoff must load CORE and BLX R3")
+    digest = sha256(image).hexdigest()
+    require(digest == REVIEW_HASHES[variant], f"{variant}: reviewed candidate digest")
+    print(f"{variant}  {len(image)} bytes  SHA-256 {digest}")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("out", type=Path)
+    parser.add_argument("rom", type=Path)
+    args = parser.parse_args()
+    try:
+        with tempfile.TemporaryDirectory() as scratch:
+            validate(args.out, args.rom, Path(scratch))
+    except (ValueError, KeyError, OSError, struct.error, subprocess.SubprocessError) as exc:
+        sys.exit(f"FAIL: {exc}")

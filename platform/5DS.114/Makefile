@@ -38,3 +38,16 @@ ML_BOOT_OBJ = boot-d678.o
 
 include ../Makefile
 .DEFAULT_GOAL := $(BUILD_DIR)/cam_complete
+
+# Opt-in, offline loader diagnostics. The platform's default build is upstream's.
+PRISM_OUT ?= $(CURDIR)/build/prism-v6
+PRISM_TREE ?= $(abspath $(TOP_DIR)/../prism)
+ROM ?= $(PRISM_TREE)/research/5ds/roms/1.1.4/ROM1.BIN
+export PRISM_TREE ROM
+.PHONY: prism-diagnostics prism-validate prism-test
+prism-diagnostics:
+	GMAKE="$(MAKE_COMMAND)" ./diagnostics/build.sh "$(PRISM_OUT)"
+prism-validate:
+	python3 -B diagnostics/validate.py "$(PRISM_OUT)" "$(ROM)"
+prism-test:
+	OUT="$(PRISM_OUT)" python3 -B diagnostics/test_validate.py

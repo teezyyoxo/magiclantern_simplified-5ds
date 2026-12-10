@@ -78,6 +78,9 @@ asm(
 
     ".code 32\n"                /* from now on, we've got generic code for all platforms */
     "xor_check:\n"
+#ifdef ML_DIAG_ENTRY
+    ML_DIAG_ENTRY
+#endif
     // Check for "bx r3" (0xe12fff13), that we expect build system
     // to have inserted at EOF - 0x8.  If found, suggests complete file loaded okay.
     // We then proceed to checksum this binary, else bail to DryOS code.
@@ -128,6 +131,9 @@ asm(
     
     /* if the checksum was wrong, reset to main firmware */
     "BXNE    R10\n"
+#ifdef ML_DIAG_XOR_OK
+    ML_DIAG_XOR_OK
+#endif
     "B       cstart\n"
     
     "checksum_area:"
@@ -274,6 +280,10 @@ cstart( void )
         fail();
     }
 
+#ifdef ML_DIAG_SIGNATURE_OK
+    ML_DIAG_SIGNATURE_OK;
+#endif
+
     /* turn on the LED as soon as autoexec.bin is loaded (may happen without powering on) */
     #if defined(CONFIG_40D) || defined(CONFIG_5DC)
         MEM(LEDBLUE) = LEDON;
@@ -376,6 +386,9 @@ cstart( void )
     */
     qprint("[boot] copy_and_restart "); qprintn(RESTARTSTART); qprint("\n");
     void __attribute__((long_call)) (*copy_and_restart)() = (void*) RESTARTSTART;
+#ifdef ML_DIAG_HANDOFF
+    ML_DIAG_HANDOFF;
+#endif
     copy_and_restart();
 
     // Unreachable

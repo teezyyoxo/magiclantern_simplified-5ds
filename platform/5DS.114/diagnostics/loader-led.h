@@ -1,0 +1,63 @@
+/* SPDX-License-Identifier: GPL-2.0-or-later
+ * Included only in the privately staged 5DS.114 loader. No stack or calls.
+ * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
+ */
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 3
+#error Expected a 5DS.114 diagnostic stage (0 through 3)
+#endif
+
+#define PRISM_BEGIN \
+    "mrs r0, CPSR\n" \
+    "movw r1, #0x089c\n" \
+    "movt r1, #0xd20b\n"
+#define PRISM_END "msr APSR_nzcvq, r0\n"
+#define PRISM_ON \
+    "movw r2, #2\n" "movt r2, #0xd\n" "str r2, [r1]\n" "dsb sy\n"
+#define PRISM_OFF \
+    "movw r2, #3\n" "movt r2, #0xc\n" "str r2, [r1]\n" "dsb sy\n"
+#define PRISM_WAIT(count) \
+    "mov r2, #" #count "\n" "1: subs r2, r2, #1\n" "bne 1b\n"
+#define PRISM_SHORT PRISM_WAIT(0x00800000)
+#define PRISM_LONG  PRISM_WAIT(0x01800000)
+#define PRISM_GAP   PRISM_WAIT(0x02000000)
+#define PRISM_PULSE(duration) PRISM_ON duration PRISM_OFF PRISM_SHORT
+
+/* The compiler owns register allocation when the marker is in loader C code. */
+#define PRISM_C_MARKER(name, pattern) \
+    asm volatile (#name ":\n" PRISM_BEGIN pattern PRISM_END \
+                  #name "_end:\n" ::: "r0", "r1", "r2", "cc", "memory")
+
+#if PRISM_STAGE == 0
+#define ML_DIAG_ENTRY \
+    "MOVW R0, #0x089C\n" \
+"MOVT R0, #0xD20B\n" \
+"MOV R3, #5\n" \
+"prism_v5_blink:\n" \
+"MOVW R1, #0x0002\n" \
+"MOVT R1, #0x000D\n" \
+"STR R1, [R0]\n" \
+"DSB SY\n" \
+"MOV R2, #0x01000000\n" \
+"prism_v5_on_delay:\n" \
+"SUBS R2, R2, #1\n" \
+"BNE prism_v5_on_delay\n" \
+"MOVW R1, #0x0003\n" \
+"MOVT R1, #0x000C\n" \
+"STR R1, [R0]\n" \
+"DSB SY\n" \
+"MOV R2, #0x01000000\n" \
+"prism_v5_off_delay:\n" \
+"SUBS R2, R2, #1\n" \
+"BNE prism_v5_off_delay\n" \
+"SUBS R3, R3, #1\n" \
+"BNE prism_v5_blink\n"
+#else
+#define ML_DIAG_ENTRY "prism_entry:\n" PRISM_BEGIN PRISM_ON PRISM_SHORT PRISM_OFF PRISM_GAP PRISM_END
+#if PRISM_STAGE == 1
+#define ML_DIAG_XOR_OK "prism_xor_passed:\n" PRISM_BEGIN PRISM_PULSE(PRISM_LONG) PRISM_END "prism_xor_passed_end:\n"
+#elif PRISM_STAGE == 2
+#define ML_DIAG_SIGNATURE_OK PRISM_C_MARKER(prism_signature_passed, PRISM_PULSE(PRISM_SHORT) PRISM_PULSE(PRISM_SHORT))
+#elif PRISM_STAGE == 3
+#define ML_DIAG_HANDOFF PRISM_C_MARKER(prism_before_handoff, PRISM_OFF PRISM_GAP PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_SHORT) PRISM_ON)
+#endif
+#endif
