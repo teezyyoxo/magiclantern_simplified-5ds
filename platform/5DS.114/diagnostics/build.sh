@@ -27,8 +27,10 @@ make_diag() {
     "$make_cmd" -f Makefile -f diagnostics/minimal.mk CONFIG_MODULES=n CONFIG_TCC=n \
         READELF="$ARM_BINPATH/arm-none-eabi-readelf" "$@"
 }
-make_diag build/prism-core.bin
-python3 - "$baseline" <<'PY'
+package() { make_diag STAGE="$stage" -o build/version.bin -o build/magiclantern.bin diagnostic; }
+build_reference() {
+    make_diag build/prism-core.bin
+    python3 - "$baseline" <<'PY'
 from pathlib import Path
 from hashlib import sha256
 import sys
@@ -42,22 +44,44 @@ Path("build/magiclantern.bin").write_bytes(payload)
 # Exact v5 banner between the ROM-entry literal and load_ok.
 Path("build/version.bin").write_bytes(baseline[0x78:0x10c])
 PY
-stage=0
-package() { make_diag STAGE="$stage" -o build/version.bin -o build/magiclantern.bin diagnostic; }
-package
-cmp build/autoexec.bin "$baseline"
-cp build/prism-core.elf build/prism-core.bin "$publish/"
-stage=0
-for variant in v6a-xor v6b-signature v6c-handoff; do
+    stage=0
+    package
+    cmp build/autoexec.bin "$baseline"
+    cp build/prism-core.elf build/prism-core.bin "$publish/"
+}
+
+series=${2:-v6}
+case "$series" in
+    v6)
+        build_reference
+        variants=(v6a-xor v6b-signature v6c-handoff)
+        ;;
+    v7a)
+        make_diag STAGE=4 build/prism-core.bin
+        cp build/prism-core.bin build/magiclantern.bin
+        for ext in elf bin map; do
+            cp "build/prism-core.$ext" "$publish/prism-v7a-core.$ext"
+        done
+        variants=(v7a-entry)
+        stage=3
+        ;;
+    *) echo "Unknown diagnostic series" >&2; exit 1 ;;
+esac
+for variant in "${variants[@]}"; do
     stage=$((stage + 1))
     printf '\nProject Prism %s | Canon 5DS 1.1.4\n' "$variant" > build/version.bin
     # Force reassembly even on filesystems with coarse timestamp resolution.
-    rm build/reboot.o build/autoexec build/autoexec.bin
+    rm -f build/reboot.o build/autoexec build/autoexec.bin
     package
     cp build/autoexec "$publish/$variant.elf"
     cp build/autoexec.bin "$publish/prism-$variant.bin"
+    if [[ $stage == 4 ]]; then
+        cp build/autoexec.map "$publish/$variant.map"
+    fi
 done
-python3 "$kit/validate.py" "$publish" "$rom"
+set -- "$publish" "$rom"
+if [[ $series == v7a ]]; then set -- "$@" --v7a; fi
+python3 "$kit/validate.py" "$@"
 python3 - "$publish" "$out" <<'PYTHON'
 import errno
 from pathlib import Path

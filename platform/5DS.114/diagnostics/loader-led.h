@@ -2,8 +2,8 @@
  * Included only in the privately staged 5DS.114 loader. No stack or calls.
  * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
  */
-#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 3
-#error Expected a 5DS.114 diagnostic stage (0 through 3)
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 4
+#error Expected a 5DS.114 diagnostic stage (0 through 4)
 #endif
 
 #define PRISM_BEGIN \
@@ -59,5 +59,8 @@
 #define ML_DIAG_SIGNATURE_OK PRISM_C_MARKER(prism_signature_passed, PRISM_PULSE(PRISM_SHORT) PRISM_PULSE(PRISM_SHORT))
 #elif PRISM_STAGE == 3
 #define ML_DIAG_HANDOFF PRISM_C_MARKER(prism_before_handoff, PRISM_OFF PRISM_GAP PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_SHORT) PRISM_ON)
+#elif PRISM_STAGE == 4
+/* Symbol only. The V7a pulse pair belongs exclusively to inner _start. */
+#define ML_DIAG_HANDOFF asm volatile ("prism_transfer:\n" ::: "memory")
 #endif
 #endif

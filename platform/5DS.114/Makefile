@@ -50,4 +50,13 @@ prism-diagnostics:
 prism-validate:
 	python3 -B diagnostics/validate.py "$(PRISM_OUT)" "$(ROM)"
 prism-test:
-	OUT="$(PRISM_OUT)" python3 -B diagnostics/test_validate.py
+	OUT="$(PRISM_OUT)" python3 -B diagnostics/test_validate.py ValidatorTests
+
+PRISM_V7_OUT ?= $(CURDIR)/build/prism-v7a
+.PHONY: prism-v7a prism-v7a-validate prism-v7a-test
+prism-v7a:
+	GMAKE="$(MAKE_COMMAND)" ./diagnostics/build.sh "$(PRISM_V7_OUT)" v7a
+prism-v7a-validate:
+	python3 -B diagnostics/validate.py --v7a "$(PRISM_V7_OUT)" "$(ROM)"
+prism-v7a-test:
+	OUT="$(PRISM_V7_OUT)" python3 -B diagnostics/test_validate.py V7Tests

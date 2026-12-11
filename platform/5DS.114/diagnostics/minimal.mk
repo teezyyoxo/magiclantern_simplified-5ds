@@ -1,5 +1,8 @@
 # Included after the platform/5DS.114/Makefile, in a fresh staging tree.
 build/reboot.o: CFLAGS += -include diagnostics/loader-led.h -DPRISM_STAGE=$(STAGE)
+ifeq ($(STAGE),4)
+build/entry.o: AFLAGS += -march=armv7-r -marm -I. -DCONFIG_$(MODEL)_$(FW_VERSION)=1 -include diagnostics/inner-entry.h
+endif
 BUILD_DATE := 2026-12-10
 CFLAGS += -fdebug-prefix-map=$(CURDIR)=platform/5DS.114
 .PHONY: diagnostic

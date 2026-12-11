@@ -1,7 +1,7 @@
 Magic Lantern
 =============
 
-This development fork hosts Project Prism's experimental Canon EOS 5DS port for **stock firmware 1.1.4**. The owner confirmed all three V6 outer-loader checkpoints on the camera, through the point immediately before the call to the inner payload. Canon booted normally after each test. Inner entry, DryOS hooks and camera features await hardware confirmation. [Port and diagnostic build](platform/5DS.114/README.md) · [Port changelog](platform/5DS.114/CHANGELOG.md)
+This development fork hosts Project Prism's experimental Canon EOS 5DS port for **stock firmware 1.1.4**. The owner confirmed all three V6 outer-loader checkpoints on the camera, through the point immediately before the call to the inner payload. Canon booted normally after each test. V7a confirmed the inner entry marker on hardware. Canon menu access and the SD readback were verified. DryOS hooks and ML features remain unconfirmed. [Port and diagnostic build](platform/5DS.114/README.md) · [Port changelog](platform/5DS.114/CHANGELOG.md)
 
 
 Magic Lantern (ML) is a software enhancement that offers increased

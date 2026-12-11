@@ -29,6 +29,9 @@
 .globl _start
 .globl _ml_base_address
 _start:
+#ifdef ML_DIAG_INNER_ENTRY
+    ML_DIAG_INNER_ENTRY
+#endif
 
 #if defined(POSITION_INDEPENDENT)
     /* get the load offset */

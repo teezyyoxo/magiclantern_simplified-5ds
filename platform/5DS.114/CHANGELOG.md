@@ -18,3 +18,13 @@ The owner ran a third-party SD dumper and obtained a 32 MiB ROM1 image. Prism's 
 The owner confirmed the December 10 runs on the EOS 5DS with stock firmware 1.1.4. V6a passed the footer and XOR checks, V6b passed the firmware signature check, and V6c reached the pre-transfer marker. Canon booted normally after each run. The [platform README](README.md#interpreting-a-hardware-run) identifies the videos. Prism maintains the permanent archive manifest and hardware ledger.
 
 V6c emits its marker before the address load and indirect call targeting `0x001CC400`. Execution at that address and successful ML initialization remain unconfirmed. The next planned experiment is V7a at inner `_start`.
+
+## 2026-12-11 • V7a inner entry (offline)
+
+- Added an opt-in [V7a build and validation path](README.md#v7a-inner-entry) for this fork. Only the isolated diagnostic entry object receives the platform assembly macro. The outer handoff site contains a label without a pulse sequence.
+- Verified two clean builds, the synthetic ARM handoff and relocated branches, six new regressions and the V5/V6 package identities. The host checksum helper still warns about its error-message format and the linked images have RWX load segments.
+- This fork’s assembly, tooling, checks and documentation were produced with AI assistance under the disclosure in the platform README.
+
+## 2026-12-11 • V7a hardware pass
+
+The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and at power-on with the SD installed (`IMG_6804.MOV`). Canon sensor cleaning and menu access followed. The SD file matched the reviewed V7a package byte for byte. The marker confirms execution at ARM `_start` before the branch to `copy_and_restart()`. Later ML initialization remains unconfirmed.
