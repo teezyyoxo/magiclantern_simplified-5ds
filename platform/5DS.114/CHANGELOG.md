@@ -10,5 +10,11 @@ The owner ran a third-party SD dumper and obtained a 32 MiB ROM1 image. Prism's 
 - v2 corrected the aligned Thumb-to-ARM BLX displacement. v3 preserved the cstart B.W and used two volatile halfword stores at each patch site. These shared encoder changes have offline coverage on 5DS.114. Cross-camera runtime behavior is unverified.
 - v4 packaged the minimal inner payload with post-init diagnostics. Hardware results were inconclusive.
 - v5 produced the programmed five-flash outer-entry pattern twice, as reported from the owner's video. The camera booted normally and the Canon menu opened. Later activity could not be attributed to the post-init hook.
-- v6a, v6b and v6c isolate XOR success, ROM signature success and the pre-transfer checkpoint respectively. The three shipped candidates retain the identical v5 inner image. All hardware results are pending.
-- Added isolated build, offline ELF/package and branch checks, clean-build comparison and six validator regressions. The diagnostic-only target scopes the LED instructions to this platform. An earlier exFAT preparation failed with a missing exfat_sum tool. Uppercase filename effects remain undetermined. No new on-camera regression has been established.
+- v6a, v6b and v6c isolate XOR success, ROM signature success and the pre-transfer checkpoint respectively. The three candidates retain the identical v5 inner image.
+- Added isolated build, offline ELF/package and branch checks, clean-build comparison and six validator regressions. The diagnostic-only target scopes the LED instructions to this platform. An earlier exFAT preparation failed with a missing exfat_sum tool. Uppercase filename effects remain undetermined. Broader camera regression coverage remains open.
+
+## 2026-12-11 • V6 outer-loader closeout
+
+The owner confirmed the December 10 runs on the EOS 5DS with stock firmware 1.1.4. V6a passed the footer and XOR checks, V6b passed the firmware signature check, and V6c reached the pre-transfer marker. Canon booted normally after each run. The [platform README](README.md#interpreting-a-hardware-run) identifies the videos. Prism maintains the permanent archive manifest and hardware ledger.
+
+V6c emits its marker before the address load and indirect call targeting `0x001CC400`. Execution at that address and successful ML initialization remain unconfirmed. The next planned experiment is V7a at inner `_start`.
