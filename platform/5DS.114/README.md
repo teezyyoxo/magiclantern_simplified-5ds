@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d, V7e, V7f, V7g and V7h are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
 ## V6 build on the development Mac
 
@@ -198,7 +198,7 @@ make -C platform/5DS.114 prism-v7i-validate prism-v7i-test
 
 The full package is `build/prism-v7i/prism-v7i-taskrun.bin` under this platform, 5,408 bytes, SHA-256 `443e3432606f3a23eed5347de7d1283d2b71b7e1b2dcf38c356bd800d82e3dc4`. Use `PRISM_V7I_OUT` for a separate output directory. The 1,600-byte core is incomplete.
 
-**Short–short–long–short.** Two dark units precede the group, with one dark unit between pulses. Each unit uses half V7h’s short loop count. The last pulse ends dark. Later activity, including possible equal post-hook pulses, is separate. The marker runs at `0x001CC62C` before the usage store and pre-hook. Validation injects a synthetic task launch after checking the handoff to Canon’s creator. It follows the saved arguments to stock Thumb entry. The observed sequence supports entry into `my_init_task()`. The pre-hook, stock return, post-hook and full ML initialization remain unverified.
+**Short–short–long–short.** Two dark units precede the group, with one dark unit between pulses. Each unit uses half V7h’s short loop count. The last pulse ends dark. Later activity, including possible equal post-hook pulses, is separate. The marker runs at `0x001CC62C` before the usage store and pre-hook. Validation injects a synthetic task launch after checking the handoff to Canon’s creator. It follows the saved arguments to stock Thumb entry. The observed sequence supports entry into `my_init_task()`. V7i alone cannot establish pre-hook entry, stock return, post-hook entry or full ML initialization.
 
 ## V7j pre-init hook
 
@@ -214,11 +214,15 @@ make -C platform/5DS.114 prism-v7j-validate prism-v7j-test
 
 The complete package is `build/prism-v7j/prism-v7j-preinit.bin` under this platform, 5,408 bytes, SHA-256 `e50590ed32048798002e20294cd3296b0c6e65007f174d7b8df8533e04208b95`. Use `PRISM_V7J_OUT` for a separate output directory. The 1,600-byte core is incomplete.
 
-**Short–long–short–short.** The long pulse is second. A one-unit dark wait after the last pulse helps separate the marker from later light. V7j uses V7i’s short wait unit. The marker spans `[0x001CC89C, 0x001CC97C)` and adds no stack operations. Validation follows a synthetic task dispatch through the hook and verifies the four arguments at stock Thumb entry. The observed marker supports reaching the pre-init stage. Hook return, stock initialization and the post-hook remain unverified on hardware.
+**Short–long–short–short.** The long pulse is second. A one-unit dark wait after the last pulse helps separate the marker from later light. V7j uses V7i’s short wait unit. The marker spans `[0x001CC89C, 0x001CC97C)` and adds no stack operations. Validation follows a synthetic task dispatch through the hook and verifies the four arguments at stock Thumb entry. The observed marker supports reaching the pre-init stage. This V7j marker precedes hook return and stock initialization. See [V7k](#v7k-post-init-hook) for the later checkpoint.
 
 ## V7k post-init hook
 
-**Offline checks passed. Camera observation pending.** Stage 14 puts the marker in `diagnostics/boot_hooks.c` after `boot_post_init_task()` stores its stage word and before the existing sleep loop. The pre-hook returns to its original stage store and lamp-off behavior. The reservation stays at `0x840` bytes.
+**V7k passed at insertion on December 19, 2026.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7k-hardware-evidence) shows 16, 6, 6 and 6 lit frames at about 60 fps. The long pulse moved from second in V7j to first in V7k. The marker spans 4.552–5.335 s. Four dark frames separate the marker from later activity. The lamp cleared at 7.087 s.
+
+**Owner report.** The owner confirmed normal startup, shooting, Canon menu access, reviewing captured photos with the Play button, and shutdown. The owner also saw the startup lights at power-on, as with earlier diagnostic images. The recording covers insertion only. The power-on pulse sequence was not measured. SD readback remains unverified.
+
+Stage 14 puts the marker in `diagnostics/boot_hooks.c` after `boot_post_init_task()` stores its stage word and before the existing sleep loop. The pre-hook returns to its original stage store and lamp-off behavior. The reservation stays at `0x840` bytes.
 
 Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
 
@@ -232,4 +236,6 @@ The complete package is `build/prism-v7k/prism-v7k-postinit.bin` under this plat
 
 **Long–short–short–short.** The first pulse is long. The marker at `[0x001CC8CC, 0x001CC9AC)` keeps V7j’s wait lengths and final dark interval. Three equal flashes may follow. They come from the original loop, which requests six 250 ms sleeps. The shared card lamp can obscure the sequence.
 
-The validator checks entry to Canon initialization with all four arguments and supplies a simulated return. It checks the post-hook stage, marker, sleep calls, completion stage and task return with the original result. A full marker on the camera would support reaching the post-hook. Its completion, actual timing and full ML initialization remain unverified.
+The validator checks entry to Canon initialization with all four arguments and supplies a simulated return. It checks the post-hook stage, marker, sleep calls, completion stage and task return with the original result. The observed marker supports entry to the post-hook after the stock call returned. The recording shows 86 consecutive lit frames after the gap, then a final one-frame flash after 14 dark frames. This does not resolve three separate sleep-based pulses. Hook completion, the final task return and full ML initialization remain unverified on hardware.
+
+**Next build.** This closes the planned V7 observations. The full application still stops at undefined `PLAY_MODE`. Verify GUI state, button events and bitmap fonts for 5DS.114. Canon playback working on the camera does not establish the port’s constants. The unresolved V7b startup failure remains a reliability concern and does not block offline compilation.

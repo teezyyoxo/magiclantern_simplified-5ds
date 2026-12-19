@@ -99,4 +99,6 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Moved the opt-in [four-pulse marker](README.md#v7k-post-init-hook) to the post-init stage before the three-flash loop. The long pulse comes first.
 - Verified the call order, stages, six sleep requests and preserved task result with simulated returns. Three builds matched, all 176 tests passed including 18 V7k tests, and ten altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
-- Camera observation and SD readback are pending. The full application build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation and documentation.
+- V7k passed at insertion. Its 16 / 6 / 6 / 6 frame pattern supports entry to the diagnostic post-hook after Canon initialization returned. The lamp cleared at 7.087 s. The video leaves hook completion unconfirmed.
+- The owner confirmed normal startup, shooting, Canon menu access, reviewing captured photos with the Play button, and shutdown. Startup lights were also reported at power-on. SD readback remains unverified.
+- This closes the planned V7 marker observations. The V7b incident remains open. The full application build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.
