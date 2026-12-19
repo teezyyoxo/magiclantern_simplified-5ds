@@ -43,3 +43,11 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Three clean builds matched. All 53 tests passed including 14 V7c tests. The retained V5 through V7b packages matched. A separate Ghidra negative control rejected marker entry after just 127 stores. The ordinary application retains the existing `PLAY_MODE` error.
 - The owner recorded two long–short–short groups of 31, 11 and 11 lit frames each, followed by Canon sensor cleaning and responsive menus at power-on. The owner confirmed normal shutdown without battery removal. Independent SD readback and post-init attribution remain open.
 - AI-assisted diagnostics, tests, video analysis and documentation for this fork.
+
+## 2026-12-18 • V7d startup copies
+
+- Added the [opt-in V7d marker](README.md#v7d-startup-copies) after both copies. The memory layout, total delay and stage 4 outer loader are unchanged.
+- Three clean builds matched, and all 67 tests passed. A shortened first copy and a skipped second copy were rejected in separate emulator checks. V5 through V7c binaries matched.
+- The recording shows two short–short–long groups with 11, 11 and 31 lit frames each and nine dark frames after each pulse. The lamp cleared and Canon reached sensor cleaning and SET UP4. The owner confirmed normal shutdown without battery removal.
+- Independent card readback and hardware confirmation of the later branch edits and post-init hook remain open. The V7b incident remains unresolved.
+- AI-assisted diagnostics, tests, video analysis and documentation for this fork.

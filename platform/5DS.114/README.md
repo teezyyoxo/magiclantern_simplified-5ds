@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b and V7c are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c and V7d are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
 
 ## V6 build on the development Mac
 
@@ -101,3 +101,19 @@ The second build checks all seven files in `build/prism-v7c/` for equality. Set 
 The inner group is **long–short–short**, preceded by four dark ticks and followed by a return to LED on. Each flash has one dark tick after it. The total remains 12 ticks. This replaces the V7b group. A complete group on the verified image would support loop exit. A partial or missing group would leave the cause unresolved. The signal cannot independently verify physical RAM contents, subsequent relocation or normal startup.
 
 The linked ARM code branches from `0x001CC400` to `0x001CC6DC`. While the cursor is below the end, it branches to the store at `0x001CC85C` and returns to the comparison at `0x001CC6E8`. Loop exit falls through to the marker at `0x001CC6F0`. The ROM copy setup resumes at `0x001CC7DC`. Ghidra checks all 128 ordered zero stores and the zeroed region before the marker, snapshots the post-loop registers and flags, checks their restoration, then verifies all four branch edits. Six synthetic tests and eight bundle tests cover the loop, competing markers, instruction mutations, package and manifest checks.
+
+## V7d startup copies
+
+**Hardware observation.** The [Prism recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7d-hardware-evidence) shows two short–short–long groups followed by Canon sensor cleaning and SET UP4. The owner confirmed normal shutdown without battery removal. Independent SD readback remains open. Stage 7 signals after the two `blob_memcpy` loops and before the first branch edit. A complete **short–short–long** group supports reaching this boundary. The LED pattern alone cannot establish memory contents or later execution. A missing group does not identify the cause. The V7b incident remains open.
+
+Use the V7b environment with the matching V7d Prism Ghidra script. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7d
+make -C platform/5DS.114 prism-v7d
+make -C platform/5DS.114 prism-v7d-validate prism-v7d-test
+```
+
+The opt-in target checks the reference payload first, recompiles the boot object at stage 7 and uses stage 4 for packaging. The second build compares seven files. Set `PRISM_V7D_OUT` to use a fresh directory. The complete package is `build/prism-v7d/prism-v7d-romcopy.bin`, 5,408 bytes, SHA-256 `e83522e91d1731a104df5772c457d1bda8e06e26362704490132b1789f5059b4`. The core alone is incomplete.
+
+After four dark ticks the probe emits two short flashes and one long flash, each followed by one dark tick. The final LED-on store is outside the group. Ghidra compares the full BSS with both original ROM regions in place before PUSH and after POP. The marker starts at `0x001CC728` and ends at `0x001CC814`. All four branch edits follow the marker. Six synthetic tests and eight bundle tests cover loop bodies, bounds, competing markers, delay literals, register handling, patch continuation, package consistency and digests.

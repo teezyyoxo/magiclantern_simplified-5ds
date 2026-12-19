@@ -13,6 +13,7 @@ class BundleTests(unittest.TestCase):
     v7a = False
     v7b = False
     v7c = False
+    v7d = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -31,7 +32,7 @@ class BundleTests(unittest.TestCase):
 
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
-            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c)
+            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d)
 
 
 class ValidatorTests(BundleTests):
@@ -239,6 +240,67 @@ class V7cTests(unittest.TestCase):
             v.check_bss_cleared(self.c, self.data + self.data[36:272])
 
 
+class V7dTests(unittest.TestCase):
+    """Synthetic control flow, with no ROM data or card access."""
+    def setUp(self):
+        self.c = dict(_start=v.CORE, copy_and_restart=v.CORE + 0x100,
+                      prism_rom_copied=v.CORE + 0x14c, prism_rom_copied_end=v.CORE + 0x238,
+                      _bss_start=v.CORE + 0x300, _bss_end=v.CORE + 0x500,
+                      _reloc=v.CORE + 0x304, patch_thumb_branch=v.CORE + 0x40)
+        self.data = bytearray(0x300)
+        struct.pack_into("<I", self.data, 0, 0xea00003e)
+        struct.pack_into("<19I", self.data, 0x100,
+                         0xe59f318c, 0xe3a01000, 0xe59f2188, 0xe1530002, 0x3a00005a,
+                         0xe59f4180, 0xe59f3180, 0xe1a02004, 0xe59f117c,
+                         0xe4930004, 0xe4820004, 0xe1530001, 0x1afffffb,
+                         0xe59f316c, 0xe59f216c, 0xe3c33001, 0xe28310a0, 0xe1530001, 0x1a00004e)
+        self.data[0x14c:0x238] = v.marker_bytes(True, post_copy=True)
+        struct.pack_into("<4I", self.data, 0x238, 0xe59f0070, 0xe2841d05, 0xe3811001, 0xebffff7d)
+        struct.pack_into("<5I", self.data, 0x280, 0xe4831004, 0xeaffffa0,
+                         0xe4930004, 0xe5a20004, 0xeaffffab)
+        struct.pack_into("<8I", self.data, 0x294, self.c["_bss_start"], self.c["_bss_end"],
+                         self.c["_reloc"], 0xfe0a0000, 0xfe0a0140, 0xfe0ee2fd,
+                         self.c["_reloc"] + 0x13c, 0xfe0a00fe)
+
+    def test_symbols_and_placement(self):
+        v.check_rom_copied(self.c, self.data)
+        for name in self.c:
+            with self.subTest(symbol=name), self.assertRaises(ValueError):
+                v.check_rom_copied(dict(self.c, **{name: self.c[name] + 4}), self.data)
+
+    def test_loop_instructions_and_literals(self):
+        for off in [0, *range(0x100, 0x14c, 4), *range(0x280, 0x2b4, 4)]:
+            data = self.data.copy()
+            data[off] ^= 1
+            with self.subTest(offset=off), self.assertRaises(ValueError):
+                v.check_rom_copied(self.c, data)
+
+    def test_skip_second_copy(self):
+        struct.pack_into("<I", self.data, 0x148, 0xe320f000)
+        with self.assertRaisesRegex(ValueError, "ROM copy loops"):
+            v.check_rom_copied(self.c, self.data)
+
+    def test_every_instruction_and_continuation(self):
+        for off in range(0x14c, 0x248, 4):
+            data = self.data.copy()
+            data[off] ^= 1
+            with self.subTest(offset=off), self.assertRaises(ValueError):
+                v.check_rom_copied(self.c, data)
+
+    def test_delay_and_levels(self):
+        marker = self.data[0x14c:0x238]
+        self.assertEqual([v.word(marker, i) for i in range(32, 216, 28)],
+                         [0xe3a02402] + [0xe3a02502] * 4 + [0xe3a02506, 0xe3a02502])
+        self.assertEqual([v.word(marker, i) for i in range(16, 216, 28)],
+                         [0xe3002003, 0xe3002002] * 4)
+
+    def test_other_markers(self):
+        for probe in (v.marker_bytes(False), v.marker_bytes(True), v.marker_bytes(True, post_bss=True),
+                      v.marker_bytes(True, post_copy=True)):
+            with self.assertRaises(ValueError):
+                v.check_rom_copied(self.c, self.data + probe)
+
+
 class V7bBundleTests(BundleTests):
     v7b = True
     variant = v.V7B
@@ -307,6 +369,24 @@ class V7cBundleTests(V7bBundleTests):
             data = bytearray(raw)
             data[pc - v.CORE] ^= 1
             with self.subTest(pc=pc), self.assertRaisesRegex(ValueError, "BSS loop"):
+                self.check(s, data)
+
+
+class V7dBundleTests(V7bBundleTests):
+    v7b = False
+    v7d = True
+    variant = v.V7D
+    core = "prism-v7d-core"
+    marker = "prism_rom_copied"
+    check = staticmethod(v.check_rom_copied)
+
+    def test_linked_copy_stores_and_first_patch(self):
+        s, raw, _ = v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")
+        end = s[self.marker + "_end"]
+        for pc in (s[self.marker] - 0x24, end + 0x54, end + 12):
+            data = bytearray(raw)
+            struct.pack_into("<I", data, pc - v.CORE, 0xe320f000)
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
                 self.check(s, data)
 
 

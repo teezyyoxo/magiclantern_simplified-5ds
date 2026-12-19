@@ -316,6 +316,9 @@ copy_and_restart(int offset)
                 cstart_start,
                 cstart_start + CSTART_LEN);
 #endif
+#ifdef ML_DIAG_ROM_COPIED
+    asm volatile (ML_DIAG_ROM_COPIED);
+#endif
 
 #if defined(BR_CSTART) && defined(BR_BR_CSTART)
     #error "Defining both BR_CSTART AND BR_BR_CSTART doesn't make sense"
