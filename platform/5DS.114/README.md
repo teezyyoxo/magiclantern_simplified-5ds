@@ -199,3 +199,19 @@ make -C platform/5DS.114 prism-v7i-validate prism-v7i-test
 The full package is `build/prism-v7i/prism-v7i-taskrun.bin` under this platform, 5,408 bytes, SHA-256 `443e3432606f3a23eed5347de7d1283d2b71b7e1b2dcf38c356bd800d82e3dc4`. Use `PRISM_V7I_OUT` for a separate output directory. The 1,600-byte core is incomplete.
 
 **Short–short–long–short.** Two dark units precede the group, with one dark unit between pulses. Each unit uses half V7h’s short loop count. The last pulse ends dark. Later activity, including possible equal post-hook pulses, is separate. The marker runs at `0x001CC62C` before the usage store and pre-hook. Validation injects a synthetic task launch after checking the handoff to Canon’s creator. It follows the saved arguments to stock Thumb entry. The observed sequence supports entry into `my_init_task()`. The pre-hook, stock return, post-hook and full ML initialization remain unverified.
+
+## V7j pre-init hook
+
+**Offline checks passed. Camera observation pending.** Stage 13 rebuilds `boot_hooks.o` in the private diagnostic tree. The only marker runs in `diagnostics/boot_hooks.c` after the pre-init stage store and before the original lamp-off store and return. The task entry marker is absent. The reservation remains `0x840` bytes.
+
+Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7j
+make -C platform/5DS.114 prism-v7j
+make -C platform/5DS.114 prism-v7j-validate prism-v7j-test
+```
+
+The complete package is `build/prism-v7j/prism-v7j-preinit.bin` under this platform, 5,408 bytes, SHA-256 `e50590ed32048798002e20294cd3296b0c6e65007f174d7b8df8533e04208b95`. Use `PRISM_V7J_OUT` for a separate output directory. The 1,600-byte core is incomplete.
+
+**Short–long–short–short.** The long pulse is second. A one-unit dark wait after the last pulse helps separate the marker from later light. V7j uses V7i’s short wait unit. The marker spans `[0x001CC89C, 0x001CC97C)` and adds no stack operations. Validation follows a synthetic task dispatch through the hook and verifies the four arguments at stock Thumb entry. A physical marker would support reaching the pre-init stage. Hook return, stock initialization and the post-hook remain unverified on hardware.

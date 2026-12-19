@@ -2,8 +2,8 @@
  * Included only in the privately staged 5DS.114 diagnostics. The restart probes use stack.
  * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
  */
-#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 12
-#error Expected a 5DS.114 diagnostic stage (0 through 12)
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 13
+#error Expected a 5DS.114 diagnostic stage (0 through 13)
 #endif
 
 #define PRISM_BEGIN \
@@ -84,7 +84,7 @@
                   PRISM_END "mov r2, r3\n" "prism_relocated_startup_end:\n" \
                   ::: "r0", "r1", "r2", "r3", "cc", "memory")
 #else
-/* Both ARM task probes reuse two literals to stay in the V7g allocation. */
+/* The ARM task probes reuse two literals to stay in the V7g allocation. */
 #define PRISM_TASK_ON \
     "ldr r3, =0xd0002\n" "str r3, [r12]\n" "dsb sy\n"
 #define PRISM_TASK_OFF \
@@ -105,11 +105,12 @@
                   PRISM_CREATE_PULSE(0x00800000) PRISM_CREATE_PULSE(0x01800000) \
                   PRISM_TASK_ON "prism_create_entry_end:\n" \
                   ::: "r3", "r12", "cc", "memory")
-#elif PRISM_STAGE == 12
+#elif PRISM_STAGE == 12 || PRISM_STAGE == 13
+#define PRISM_INIT_PULSE(count) PRISM_TASK_PULSE(count) PRISM_TASK_WAIT(0x00400000)
+#if PRISM_STAGE == 12
 /* V7i. R3 carries the fourth argument. The compiler must preserve it
  * before this asm. Use half ticks in the task and finish dark like
  * boot_pre_init_task. The validator checks the linked save and handoff. */
-#define PRISM_INIT_PULSE(count) PRISM_TASK_PULSE(count) PRISM_TASK_WAIT(0x00400000)
 #define ML_DIAG_INIT_ENTRY \
     asm volatile ("prism_init_entry:\n" \
                   "movw r12, #0x089c\n" "movt r12, #0xd20b\n" \
@@ -117,6 +118,17 @@
                   PRISM_INIT_PULSE(0x00400000) PRISM_INIT_PULSE(0x00400000) \
                   PRISM_INIT_PULSE(0x00c00000) PRISM_TASK_PULSE(0x00400000) \
                   "prism_init_entry_end:\n" ::: "r3", "r12", "cc", "memory")
+#else
+/* V7j. After the pre-init stage store, signal short-long-short-short.
+ * Leave one dark unit before the original LED-off store and return. */
+#define ML_DIAG_PRE_INIT \
+    asm volatile ("prism_pre_init:\n" \
+                  "movw r12, #0x089c\n" "movt r12, #0xd20b\n" \
+                  PRISM_TASK_OFF PRISM_TASK_WAIT(0x00800000) \
+                  PRISM_INIT_PULSE(0x00400000) PRISM_INIT_PULSE(0x00c00000) \
+                  PRISM_INIT_PULSE(0x00400000) PRISM_INIT_PULSE(0x00400000) \
+                  "prism_pre_init_end:\n" ::: "r3", "r12", "cc", "memory")
+#endif
 #endif
 #endif
 #endif

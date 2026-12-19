@@ -19,6 +19,7 @@ class BundleTests(unittest.TestCase):
     v7g = False
     v7h = False
     v7i = False
+    v7j = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -38,7 +39,7 @@ class BundleTests(unittest.TestCase):
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
             v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d,
-                       self.v7e, self.v7f, self.v7g, self.v7h, self.v7i)
+                       self.v7e, self.v7f, self.v7g, self.v7h, self.v7i, self.v7j)
 
 
 class ValidatorTests(BundleTests):
@@ -695,7 +696,7 @@ class V7iTests(unittest.TestCase):
                          [0xe3a03502] + [0xe3a03501] * 4 + [0xe3a03503] + [0xe3a03501] * 2)
 
     def test_alternating_literals_end_off(self):
-        probe = v.create_marker_bytes(task=True)
+        probe = v.create_marker_bytes(v.V7I)
         for i in range(9):
             offset = 8 + i * 24
             load, store, barrier = struct.unpack_from("<3I", probe, offset)
@@ -705,7 +706,7 @@ class V7iTests(unittest.TestCase):
     def test_no_earlier_signal(self):
         for variant, probe in v.inner_sequences().items():
             if variant != v.V7I:
-                self.assertNotIn(probe, v.create_marker_bytes(task=True))
+                self.assertNotIn(probe, v.create_marker_bytes(v.V7I))
 
 
 class V7iBundleTests(V7hBundleTests):
@@ -732,6 +733,56 @@ class V7iBundleTests(V7hBundleTests):
         for name in ("boot_pre_init_task", "boot_post_init_task", "init_task", "prism_boot_stage"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 self.check(dict(s, **{name: s[name] ^ 1}), raw)
+
+
+class V7jTests(unittest.TestCase):
+    def test_short_long_short_short_and_dark_tail(self):
+        probe = v.inner_sequences()[v.V7J]
+        self.assertEqual(len(probe), 224)
+        self.assertEqual([v.word(probe, i) for i in range(20, 224, 24)],
+                         [0xe3a03502, 0xe3a03501, 0xe3a03501, 0xe3a03503] + [0xe3a03501] * 5)
+
+    def test_alternating_literals_end_off(self):
+        probe = v.create_marker_bytes(v.V7J)
+        for i in range(9):
+            offset = 8 + i * 24
+            load, store, barrier = struct.unpack_from("<3I", probe, offset)
+            self.assertEqual((load >> 12, store, barrier), (0xe59f3, 0xe58c3000, 0xf57ff04f))
+            self.assertEqual(0x1cc89c + offset + 8 + (load & 4095), 0x1cca00 + 4 * (i % 2))
+
+    def test_no_earlier_signal(self):
+        for variant, probe in v.inner_sequences().items():
+            if variant != v.V7J:
+                self.assertNotIn(probe, v.create_marker_bytes(v.V7J))
+
+
+class V7jBundleTests(V7iBundleTests):
+    v7i = False
+    v7j = True
+    variant = v.V7J
+    core = "prism-v7j-core"
+    marker = "prism_pre_init"
+    check = staticmethod(v.check_pre_init)
+
+    def test_each_wrapper_and_restart_word(self):
+        s, raw = self.linked()
+        for start, stop in ((s["my_create_init_task"], s["my_pre_cstart_func"] + 12),
+                            (s["my_init_task"], s["copy_and_restart"] + 0xe8),
+                            (s["boot_pre_init_task"], s["boot_post_init_task"]),
+                            (0x1cca00, 0x1cca08)):
+            for pc in range(start, stop, 4):
+                data = bytearray(raw)
+                data[pc - v.CORE] ^= 1
+                with self.subTest(pc=pc), self.assertRaises(ValueError):
+                    self.check(s, data)
+
+    def test_stage_store_and_hook_return(self):
+        s, raw = self.linked()
+        for pc in (s["boot_pre_init_task"]+8, s[self.marker+"_end"]+8, s[self.marker+"_end"]+12):
+            data = bytearray(raw)
+            struct.pack_into("<I", data, pc-v.CORE, 0xe320f000)
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                self.check(s, data)
 
 
 if __name__ == "__main__":

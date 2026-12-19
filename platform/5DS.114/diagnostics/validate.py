@@ -25,6 +25,7 @@ V7D_PAYLOAD_HASH = "c44b3a921bb3274ce8ef061e30c8542aaddec4664505d360c2fbc47d1cb2
 V7E_PAYLOAD_HASH = "1469e926858baa073d1f933ccd3a1acf366868198d5318493a70b658b7832e03"
 V7F_PAYLOAD_HASH = "e7cb4d5e56207a4253cd5faf596f1a59d9e1b3a75925cf615f8b163854ba3fca"
 V7G_PAYLOAD_HASH = "cd62c5b4bba670eb123ebcf7ea2f6d983440ccbb6478c8c0e2f4f2e7014c11bd"
+V7J_PAYLOAD_HASH = "71c36116b1fc681a06bf76fbd705b6e6051ac1db8a84c42bad6be2d22734990c"
 V7I_PAYLOAD_HASH = "37334d95f654f60d269463e8b114ffa00eb0159151c2df8b576177e3a9280061"
 V7H_PAYLOAD_HASH = "22b87af227083d50c32fe08724165e6a3af93ec36366a1e87c21208f0bd7c958"
 V7 = "v7a-entry"
@@ -36,14 +37,16 @@ V7F = "v7f-syncend"
 V7G = "v7g-startup"
 V7H = "v7h-creator"
 V7I = "v7i-taskrun"
+V7J = "v7j-preinit"
 INNER_MARKERS = {V7: "prism_inner_entry", V7B: "prism_restart_entry",
                  V7C: "prism_bss_cleared", V7D: "prism_rom_copied",
                  V7E: "prism_branches_patched", V7F: "prism_cache_returned",
                  V7G: "prism_relocated_startup", V7H: "prism_create_entry",
-                 V7I: "prism_init_entry"}
+                 V7I: "prism_init_entry", V7J: "prism_pre_init"}
 MARKERS = {"v6a-xor": "prism_xor_passed", "v6b-signature": "prism_signature_passed",
            "v6c-handoff": "prism_before_handoff"}
 REVIEW_HASHES = {
+    V7J: "e50590ed32048798002e20294cd3296b0c6e65007f174d7b8df8533e04208b95",
     V7I: "443e3432606f3a23eed5347de7d1283d2b71b7e1b2dcf38c356bd800d82e3dc4",
     V7H: "f39333e1064b3a235c918bced03b1d048d47d78625607e25bc4d4c738f60847f",
     V7G: "7f0a324416e420bb63887303845344dee05d5b08313578e80e3a6e2e3b9faf4d",
@@ -136,15 +139,15 @@ def check_fixups(rom, symbols, elf, tmp, transfer=None):
         probe = [hex(end), hex(symbols["copy_and_restart"]), tmp / "outer.raw", hex(transfer)]
         if variant != V7:
             probe.extend([hex(symbols["_bss_start"]), hex(symbols["_bss_end"])])
-        if variant in (V7C, V7D, V7E, V7F, V7G, V7H, V7I):
+        if variant in (V7C, V7D, V7E, V7F, V7G, V7H, V7I, V7J):
             probe.append(hex(symbols[marker]))
-        if variant in (V7D, V7E, V7F, V7G, V7H, V7I):
+        if variant in (V7D, V7E, V7F, V7G, V7H, V7I, V7J):
             probe.append(hex(symbols["patch_thumb_branch"]))
-        if variant in (V7E, V7F, V7G, V7H, V7I):
+        if variant in (V7E, V7F, V7G, V7H, V7I, V7J):
             probe.append("post-patch")
-        if variant in (V7F, V7G, V7H, V7I):
+        if variant in (V7F, V7G, V7H, V7I, V7J):
             probe.append("post-sync")
-        if variant in (V7G, V7H, V7I):
+        if variant in (V7G, V7H, V7I, V7J):
             # Only the reviewed ROM overwrites both scratch inputs immediately.
             pre = rom[0xee2dc:0xee2fc]
             require(sha256(pre[:6]).hexdigest() ==
@@ -152,10 +155,12 @@ def check_fixups(rom, symbols, elf, tmp, transfer=None):
                     "pre-cstart register overwrite")
             (tmp / "pre-cstart").write_bytes(pre)
             probe.append(hex(symbols["prism_reloc_handoff"]))
-        if variant in (V7H, V7I):
+        if variant in (V7H, V7I, V7J):
             probe.extend(hex(symbols[n]) for n in ("my_pre_cstart_func", "my_bzero32", "my_init_task"))
-        if variant == V7I:
+        if variant in (V7I, V7J):
             probe.extend(hex(symbols[n]) for n in ("my_create_init_task", "boot_pre_init_task"))
+        if variant == V7J:
+            probe.append("pre-init")
     # Never reuse a previous successful emulator result when retesting a bundle.
     result.unlink(missing_ok=True)
     (tmp / "first-store").unlink(missing_ok=True)
@@ -169,12 +174,14 @@ def check_fixups(rom, symbols, elf, tmp, transfer=None):
     if len(probe) >= 6:
         # Written only after the emulator sees every BSS word clear in order.
         first = int((tmp / "first-store").read_text(), 16)
-        require(end <= first < symbols["_bss_start"] and first % 4 == 0,
+        # V7j lives in boot_hooks.o after restart in the link map.
+        lower = symbols["copy_and_restart"] if variant == V7J else end
+        require(lower <= first < symbols["_bss_start"] and first % 4 == 0,
                 "BSS store outside restart body")
         if variant in (V7C, V7D, V7E, V7F):
             # The store is out of line, at a higher PC than the marker.
             require(first == symbols["copy_and_restart"] + 0x180, "unexpected BSS store PC")
-        if variant in (V7G, V7H, V7I):
+        if variant in (V7G, V7H, V7I, V7J):
             require(first == symbols["copy_and_restart"] + 0x90, "unexpected startup BSS store PC")
         print(f"First observed BSS clear at {first:#010x}")
     fixed = result.read_bytes()
@@ -389,16 +396,20 @@ def check_patch_sequence(c, payload, variant):
                 "cache synchronization and relocated entry continuation")
 
 
-def create_marker_bytes(*, task=False):
+def create_marker_bytes(variant=V7H):
     """R12 holds the lamp address. R3 handles literal loads and waits."""
-    if task:
+    if variant == V7J:
+        start, off, on = 0x1cc89c, 0x1cca00, 0x1cca04
+        pattern = (2, 1, 1, 3, 1, 1, 1, 1, 1)
+    elif variant == V7I:
         start, off, on = 0x1cc62c, 0x1cc894, 0x1cc898
         pattern = (2, 1, 1, 1, 1, 3, 1, 1, 0)
-        delays = {1: 0xe3a03501, 2: 0xe3a03502, 3: 0xe3a03503}
     else:
+        require(variant == V7H, "unexpected task probe")
         start, off, on = 0x1cc534, 0x1cc8ac, 0x1cc8b0
         pattern = (2, 1, 1, 1, 1, 1, 1, 3, 1, 0)
-        delays = {1: 0xe3a03502, 2: 0xe3a03401, 3: 0xe3a03506}
+    delays = ({1: 0xe3a03502, 2: 0xe3a03401, 3: 0xe3a03506} if variant == V7H else
+              {1: 0xe3a03501, 2: 0xe3a03502, 3: 0xe3a03503})
     words = [0xe300c89c, 0xe34dc20b]
     for i, ticks in enumerate(pattern):
         address = on if i % 2 else off
@@ -414,7 +425,7 @@ def inner_sequences():
     return {V7: marker_bytes(False), V7B: marker_bytes(True), V7C: marker_bytes(True, post_bss=True),
             V7D: marker_bytes(True, post_copy=True), V7E: marker_bytes(True, post_patch=True),
             V7F: marker_bytes(True, post_sync=True), V7G: marker_bytes(True, relocated=True),
-            V7H: create_marker_bytes(), V7I: create_marker_bytes(task=True)}
+            V7H: create_marker_bytes(), V7I: create_marker_bytes(V7I), V7J: create_marker_bytes(V7J)}
 
 
 def check_relocated_startup(c, payload):
@@ -462,10 +473,41 @@ def check_init_entry(c, payload):
     require(struct.unpack_from("<5I", payload, c["my_init_task"]-CORE) ==
             (0xe92d41f0, 0xe1a04000, 0xe1a05001, 0xe1a06002, 0xe1a07003),
             "V7i task prologue")
+    require(struct.unpack_from("<2I", payload, c["prism_init_entry_end"]-CORE) ==
+            (0xe59f2084, 0xe59f3084), "V7i usage loads")
+    check_task_tail(c, payload, c["prism_init_entry_end"] + 8)
+    require(struct.unpack_from("<11I", payload, c["boot_pre_init_task"]-CORE) ==
+            (0xe59f3014, 0xe59f2014, 0xe5832000, 0xe59f3010, 0xe59f2010, 0xe583289c, 0xe12fff1e,
+             c["prism_boot_stage"], 0x50524901, 0xd20b0000, 0xc0003), "V7i pre-hook")
+
+
+def check_pre_init(c, payload):
+    check_startup_path(c, payload, V7J)
+    require(c["my_create_init_task"] == 0x1cc534 and c["copy_and_restart"] == 0x1cc6d8 and
+            c["_reloc"] == 0x1cca40 and c["_bss_end"] == 0x1ccc40 and
+            c["sync_caches"] == 0x1cc7d8 and c["boot_pre_init_task"] == 0x1cc890 and
+            c["boot_post_init_task"] == 0x1cc99c and c["init_task"] == 0xfe0ee525,
+            "V7j layout or task state")
+    check_creator_body(c, payload, c["my_create_init_task"] - CORE, 0x1cc618)
+    # Without V7i the compiler interleaves the saves and two usage loads.
+    require(struct.unpack_from("<7I", payload, c["my_init_task"]-CORE) ==
+            (0xe92d41f0, 0xe1a06002, 0xe1a07003, 0xe59f208c, 0xe1a04000, 0xe59f3088, 0xe1a05001),
+            "V7j task prologue")
+    check_task_tail(c, payload, c["my_init_task"] + 28)
+    require(struct.unpack_from("<3I", payload, c["boot_pre_init_task"]-CORE) ==
+            (0xe59f30f4, 0xe59f20f4, 0xe5832000), "V7j stage store before marker")
+    require(struct.unpack_from("<8I", payload, c["prism_pre_init_end"]-CORE) ==
+            (0xe59f3010, 0xe59f2010, 0xe583289c, 0xe12fff1e,
+             c["prism_boot_stage"], 0x50524901, 0xd20b0000, 0xc0003), "V7j pre-hook tail")
+    require(struct.unpack_from("<2I", payload, 0x1cca00-CORE) == (0xc0003, 0xd0002),
+            "V7j lamp literals")
+
+
+def check_task_tail(c, payload, start):
     # Used memory, pre-hook, reserve check and fail loop, argument restore,
     # stock Thumb call, post-hook, epilogue and literal pool.
     body = (
-        0xe59f2084, 0xe59f3084, 0xe59f8084, 0xe0433002, 0xe58831e4, 0xe59f307c, 0xe12fff33,
+        0xe59f8084, 0xe0433002, 0xe58831e4, 0xe59f307c, 0xe12fff33,
         0xe59821e4, 0xe59831e0, 0xe1520003, 0x9a00000c,
         0xe59f4068, 0xe3a02f7d, 0xe3a00003, 0xe1a01002, 0xe12fff34, 0xe3a02f7d, 0xe3a01064,
         0xe3a00003, 0xe12fff34, 0xe59f3048, 0xe3a00ffa, 0xe12fff33, 0xeafffff3,
@@ -473,11 +515,8 @@ def check_init_entry(c, payload):
         0xe59f3028, 0xe1a04000, 0xe12fff33, 0xe1a00004, 0xe8bd81f0,
         CORE, c["_bss_end"], c["_reloc"], c["boot_pre_init_task"], c["info_led_blink"],
         c["msleep"], c["init_task"], c["boot_post_init_task"])
-    require(struct.unpack_from("<43I", payload, c["prism_init_entry_end"]-CORE) == body,
-            "V7i task continuation")
-    require(struct.unpack_from("<11I", payload, c["boot_pre_init_task"]-CORE) ==
-            (0xe59f3014, 0xe59f2014, 0xe5832000, 0xe59f3010, 0xe59f2010, 0xe583289c, 0xe12fff1e,
-             c["prism_boot_stage"], 0x50524901, 0xd20b0000, 0xc0003), "V7i pre-hook")
+    require(struct.unpack_from("<41I", payload, start-CORE) == body,
+            "task continuation")
 
 
 def check_startup_path(c, payload, variant):
@@ -485,11 +524,14 @@ def check_startup_path(c, payload, variant):
     name = INNER_MARKERS[variant]
     start, end = c[name], c[name + "_end"]
     pre = c["my_pre_cstart_func"]
-    wrapper = {V7G: pre, V7H: c["my_create_init_task"], V7I: c["my_init_task"] + 20}[variant]
+    wrapper = {V7G: pre, V7H: c["my_create_init_task"], V7I: c["my_init_task"] + 20,
+               V7J: c["boot_pre_init_task"] + 12}[variant]
     dest, base, cache = c["copy_and_restart"], c["_reloc"], c["sync_caches"]
     marker = inner_sequences()[variant]
-    require(c["_start"] == CORE and CORE < start == wrapper and
-            end == start + len(marker) and end + 12 <= dest and dest + 0xe8 <= cache and
+    position_ok = (cache + 0xb8 == start - 12 and end + 32 == c["boot_post_init_task"]
+                   if variant == V7J else end + 12 <= dest)
+    require(c["_start"] == CORE and CORE < start == wrapper and position_ok and
+            end == start + len(marker) and dest + 0xe8 <= cache and
             cache + 0xb8 <= CORE + len(payload) and (start | dest | cache) % 4 == 0 and
             c["prism_reloc_handoff"] == dest + 0x84, "relocated wrapper or transfer location")
     require(word(payload, 0) == 0xea000000 | ((dest - CORE - 8) >> 2), "direct ARM restart branch")
@@ -554,25 +596,25 @@ def check_layout(c, payload_size, memory_end, restart, relocated=False):
 
 
 def validate(out, rom_path, tmp, v7a=False, v7b=False, v7c=False, v7d=False, v7e=False, v7f=False,
-             v7g=False, v7h=False, v7i=False):
-    selected_series = (v7a, v7b, v7c, v7d, v7e, v7f, v7g, v7h, v7i)
+             v7g=False, v7h=False, v7i=False, v7j=False):
+    selected_series = (v7a, v7b, v7c, v7d, v7e, v7f, v7g, v7h, v7i, v7j)
     require(sum(selected_series) <= 1, "select one diagnostic")
     rom = rom_path.read_bytes()
     require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == ROM_HASH, "ROM1 identity")
     require(sum(struct.unpack_from("<65536I", rom, 0xa0000)) & 0xffffffff == 0x3cd7c83b,
             "firmware signature (65,536 little-endian words)")
-    variant = next((v for v, selected in zip((V7, V7B, V7C, V7D, V7E, V7F, V7G, V7H, V7I), selected_series)
+    variant = next((v for v, selected in zip((V7, V7B, V7C, V7D, V7E, V7F, V7G, V7H, V7I, V7J), selected_series)
                     if selected), None)
     series = variant.split("-")[0] if variant else None
     core = out / (f"prism-{series}-core.elf" if series else "prism-core.elf")
     c, payload, memory_end = check_elf(core, CORE, tmp / "core.raw")
     require(payload == core.with_suffix(".bin").read_bytes(), "inner ELF/payload identity")
-    expected = {"v7i": V7I_PAYLOAD_HASH, "v7h": V7H_PAYLOAD_HASH, "v7g": V7G_PAYLOAD_HASH,
+    expected = {"v7j": V7J_PAYLOAD_HASH, "v7i": V7I_PAYLOAD_HASH, "v7h": V7H_PAYLOAD_HASH, "v7g": V7G_PAYLOAD_HASH,
                 "v7f": V7F_PAYLOAD_HASH, "v7e": V7E_PAYLOAD_HASH,
                 "v7d": V7D_PAYLOAD_HASH, "v7c": V7C_PAYLOAD_HASH,
                 "v7b": V7B_PAYLOAD_HASH, "v7a": V7_PAYLOAD_HASH, None: PAYLOAD_HASH}[series]
     require(sha256(payload).hexdigest() == expected, "inner ELF/payload identity")
-    check_layout(c, len(payload), memory_end, any(selected_series[1:]), v7g or v7h or v7i)
+    check_layout(c, len(payload), memory_end, any(selected_series[1:]), v7g or v7h or v7i or v7j)
     user_start, user_length = struct.unpack_from("<II", rom, 0xee388)
     require(user_start == CORE and c["_bss_end"] <= user_start + user_length,
             "core exceeds Canon user memory described by cstart")
@@ -583,11 +625,11 @@ def validate(out, rom_path, tmp, v7a=False, v7b=False, v7c=False, v7d=False, v7e
                        "bzero32": 0xfe3f4518, "msleep": 0xfe3f4500,
                        "task_create": 0xfe3f4478}.items():
         require(c[name] == addr, f"{name}: linked address / interworking state")
-    if variant in (V7B, V7C, V7D, V7E, V7F, V7G, V7H, V7I):
+    if variant in (V7B, V7C, V7D, V7E, V7F, V7G, V7H, V7I, V7J):
         marker = INNER_MARKERS[variant]
         checks = {V7B: check_restart, V7C: check_bss_cleared, V7D: check_rom_copied,
                   V7E: check_branches_patched, V7F: check_cache_returned, V7G: check_relocated_startup,
-                  V7H: check_create_entry, V7I: check_init_entry}
+                  V7H: check_create_entry, V7I: check_init_entry, V7J: check_pre_init}
         checks[variant](c, payload)
         transfer = check_loader(out, tmp, variant, payload)
         check_manifest(out, payload, (out / f"prism-{variant}.bin").read_bytes(), variant)
@@ -711,10 +753,11 @@ if __name__ == "__main__":
     series.add_argument("--v7g", action="store_true")
     series.add_argument("--v7h", action="store_true")
     series.add_argument("--v7i", action="store_true")
+    series.add_argument("--v7j", action="store_true")
     args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory() as scratch:
             validate(args.out, args.rom, Path(scratch), args.v7a, args.v7b, args.v7c, args.v7d, args.v7e,
-                     args.v7f, args.v7g, args.v7h, args.v7i)
+                     args.v7f, args.v7g, args.v7h, args.v7i, args.v7j)
     except (ValueError, KeyError, OSError, struct.error, subprocess.SubprocessError) as exc:
         sys.exit(f"FAIL: {exc}")

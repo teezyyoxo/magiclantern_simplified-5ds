@@ -11,6 +11,9 @@ volatile uint32_t prism_boot_stage;
 void boot_pre_init_task(void)
 {
     prism_boot_stage = 0x50524901;
+#ifdef ML_DIAG_PRE_INIT
+    ML_DIAG_PRE_INIT;
+#endif
     CARD_LED = LED_OFF;
 }
 

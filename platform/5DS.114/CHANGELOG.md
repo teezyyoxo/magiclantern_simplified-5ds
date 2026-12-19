@@ -87,3 +87,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Verified four-argument preservation, the unchanged memory reservation and the pre-hook path under synthetic dispatch. Three builds matched and all 141 tests passed, including 16 V7i tests. Six altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
 - V7i passed at insertion. The marker lasted 0.767 s with 6, 6, 16 and 6 lit frames. The lamp cleared at 7.820 s. Power-on, shooting, shutdown and SD readback remain unverified.
 - The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.
+
+## 2026-12-19 • V7j pre-init hook
+
+- Added an opt-in [short–long–short–short marker](README.md#v7j-pre-init-hook) after the pre-init stage store. Added one dark wait after the fourth pulse to improve separation from later lamp activity.
+- Verified the stage write, hook return, memory reservation and all four forwarded arguments under synthetic dispatch. Three builds matched, all 158 tests passed including 17 V7j tests, and eight altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
+- Camera observation and SD readback are pending. The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation and documentation.
