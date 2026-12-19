@@ -56,13 +56,28 @@ case "$series" in
         build_reference
         variants=(v6a-xor v6b-signature v6c-handoff)
         ;;
-    v7a)
-        make_diag STAGE=4 build/prism-core.bin
+    v7a|v7b)
+        if [[ $series == v7b ]]; then
+            # Require the normal entry and boot code to still reproduce V5.
+            make_diag build/prism-core.bin
+            python3 - <<'PYTHON'
+from hashlib import sha256
+from pathlib import Path
+if sha256(Path("build/prism-core.bin").read_bytes()).hexdigest() != "03edca6777b6aadb60a2c49e0bceed0ee180856b77666491a34a170628b12755":
+    raise SystemExit("Uninstrumented core does not match the V5/V6 payload")
+PYTHON
+            rm -f build/boot-d678.o build/prism-core.{elf,bin,map}
+            make_diag STAGE=5 build/prism-core.bin
+            variants=(v7b-restart)
+        else
+            make_diag STAGE=4 build/prism-core.bin
+            variants=(v7a-entry)
+        fi
         cp build/prism-core.bin build/magiclantern.bin
         for ext in elf bin map; do
-            cp "build/prism-core.$ext" "$publish/prism-v7a-core.$ext"
+            cp "build/prism-core.$ext" "$publish/prism-$series-core.$ext"
         done
-        variants=(v7a-entry)
+        # Both V7 variants use the unchanged stage 4 outer loader.
         stage=3
         ;;
     *) echo "Unknown diagnostic series" >&2; exit 1 ;;
@@ -80,8 +95,17 @@ for variant in "${variants[@]}"; do
     fi
 done
 set -- "$publish" "$rom"
-if [[ $series == v7a ]]; then set -- "$@" --v7a; fi
-python3 "$kit/validate.py" "$@"
+if [[ $series != v6 ]]; then set -- "$@" "--$series"; fi
+if [[ $series == v7b ]]; then
+    (cd "$publish" && python3 - <<'PYTHON' > SHA256SUMS
+from hashlib import sha256
+from pathlib import Path
+for path in sorted(Path(".").glob("*.bin")):
+    print(sha256(path.read_bytes()).hexdigest(), path.name, sep="  ")
+PYTHON
+    )
+fi
+python3 -B "$kit/validate.py" "$@"
 python3 - "$publish" "$out" <<'PYTHON'
 import errno
 from pathlib import Path

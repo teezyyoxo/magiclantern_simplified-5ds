@@ -2,6 +2,8 @@
 build/reboot.o: CFLAGS += -include diagnostics/loader-led.h -DPRISM_STAGE=$(STAGE)
 ifeq ($(STAGE),4)
 build/entry.o: AFLAGS += -march=armv7-r -marm -I. -DCONFIG_$(MODEL)_$(FW_VERSION)=1 -include diagnostics/inner-entry.h
+else ifeq ($(STAGE),5)
+build/boot-d678.o: CFLAGS += -marm -include diagnostics/loader-led.h -DPRISM_STAGE=5
 endif
 BUILD_DATE := 2026-12-10
 CFLAGS += -fdebug-prefix-map=$(CURDIR)=platform/5DS.114

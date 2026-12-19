@@ -290,6 +290,9 @@ void
 __attribute__((noreturn,noinline,naked))
 copy_and_restart(int offset)
 {
+#ifdef ML_DIAG_RESTART_ENTRY
+    asm volatile (ML_DIAG_RESTART_ENTRY);
+#endif
     // This function runs very early, before Canon initialisation code.
     // We want to edit their code to take control, but it's in ROM.
     // We copy the early code into a RWX region; the _reloc buffer

@@ -28,3 +28,11 @@ V6c emits its marker before the address load and indirect call targeting `0x001C
 ## 2026-12-11 • V7a hardware pass
 
 The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and at power-on with the SD installed (`IMG_6804.MOV`). Canon sensor cleaning and menu access followed. The SD file matched the reviewed V7a package byte for byte. The marker confirms execution at ARM `_start` before the branch to `copy_and_restart()`. Later ML initialization remains unconfirmed.
+
+## 2026-12-18 • V7b restart entry
+
+- Added [opt-in V7b targets](README.md#v7b-restart-entry) with an ARM marker in the naked destination before BSS initialization. Preserved the V7a path and the stage 4 outer pulse.
+- Added linked validation, synthetic and package regressions, and a local integrity manifest. Four clean Arm GNU builds reproduced both binaries, ELFs, maps and SHA256SUMS. All 14 V7b, six V6, six V7a and 13 Prism tests passed with Ghidra 12.2.
+- The linked V7b image puts the reservation word before the relocation buffer. Updated the BSS and relocation checks and pinned both reviewed digests. The marker precedes the first zero store. The owner subsequently reported a sustained red lamp and failure to boot with the SD installed. Hardware tests are suspended. The recorded short–long–short group ends four frames before sustained red. The SD file still lacks an independent readback. The linked review found no V7b-specific fault. See the Prism hardware ledger.
+- Non-diagnostic boot objects matched after stripping debug information. The ordinary loader with fixed banner and V5 core was identical before and after the change. The full application still fails on undefined `PLAY_MODE` in console compilation on both trees. RWX linker warnings remain.
+- AI-assisted code, tests and documentation for this fork. Follow the upstream LLM policy before proposing any contribution.

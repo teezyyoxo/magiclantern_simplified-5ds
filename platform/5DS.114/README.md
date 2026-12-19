@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a and V7b are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
 
 ## V6 build on the development Mac
 
@@ -55,3 +55,31 @@ On December 11, 2026, the V7a pair was visible at card insertion with the power 
 Keep the versioned filename on the host. Copy the package to the verified SD, check it there, rename it on the card to `AUTOEXEC.BIN`, then verify the final file. Alternative names and casing remain untested.
 
 The diagnostic implementation, validation and notes were developed with AI assistance for this fork. Upstream has specific disclosure and authorship restrictions for contributions. [Contribution guide](../../CONTRIBUTING.md) · [LLM policy](../../LLM_POLICY.md)
+
+## V7b restart entry
+
+**Hardware hold.** The owner reported a sustained red lamp and failure to start with the test SD inserted. Preserve existing evidence. Do not deploy this package or repeat the run. The commands below are for offline review only.
+
+Use WSL on Windows with LF source files, GNU make, Bash, host GCC, Python 3, Arm GNU 13.3.Rel1 for Linux x86-64 targeting arm-none-eabi, Ghidra 12.2 and a supported JDK. Run from the ML root with the matching Prism branch beside it. Set `PRISM_TREE` explicitly for other layouts. Use Linux tool paths without spaces. Keep private inputs and the hardware archive outside disposable outputs. The following assumes the Arm tools and Ghidra support directory are on the WSL PATH.
+
+```bash
+export ARM_BINPATH="$(dirname "$(command -v arm-none-eabi-gcc)")"
+export GHIDRA_HEADLESS="$(command -v analyzeHeadless)"
+export PRISM_TREE="$(realpath ../prism)"
+export ROM="$PRISM_TREE/research/5ds/roms/1.1.4/ROM1.BIN"
+python3 -B platform/5DS.114/diagnostics/test_validate.py V7bTests
+make -C platform/5DS.114 prism-v7b
+make -C platform/5DS.114 prism-v7b
+make -C platform/5DS.114 prism-v7b-validate
+make -C platform/5DS.114 prism-v7b-test
+```
+
+Each build stages fresh sources and checks an uninstrumented core against the V5/V6 payload digest. Stage 5 recompiles only the boot object for the core. The packaging step uses stage 4. Repeating the build compares both ELFs, maps, binaries and the manifest. Use `PRISM_V7B_OUT` for a new output directory. The normal build does not include the probe. Run V6 and V7a validation and tests with their separate output paths, and run Prism’s suite with `PRISM_HEADLESS` set. Compare archived package hashes independently.
+
+The short outer pulse is unchanged. The first inner ARM instruction must branch without link directly to `copy_and_restart`. The probe uses a balanced 16-byte R0–R3 frame, preserves NZCVQ and has no calls. Its four dark ticks precede short–long–short, with one dark tick after each flash and a final return to LED on. The total is 12 ticks, as in V7a. A tick is 0x00800000 loop iterations. The [owner-approved lamp crops](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/v7b-lamp.png) show 6, 16 and 7 lit frames with four dark frames after each. The lamp then stays visible for the remaining 24.8 s. This supports destination entry only. The SD file lacks an independent readback.
+
+The reviewed Windows build used Docker Desktop on WSL2 with Ubuntu 26.04, JDK 25 and the tools above. Match the updated Prism relocation script with this validator. The script receives both BSS bounds separately from the relocation base. Ghidra follows the final loader transfer and inner branch with synthetic RAM, shortened waits and skipped barriers. It checks all eight LED states, register restoration, the BSS sentinel, 128 ordered zero stores and four relocated branch destinations through the first inner cache call.
+
+The only complete V7b candidate is `build/prism-v7b/prism-v7b-restart.bin`, 5,408 bytes, SHA-256 `da96cf316f48988b971dc5845fdca56690c0b6a44797f7b27024a220d7596bf7`. The core alone is unsuitable for card use. The ARM branch at `0x001CC400` enters the marker at `0x001CC6DC`. Fall-through is at `0x001CC7C8`, first BSS store at `0x001CC85C`, BSS start at `0x001CCA40` and relocation base at `0x001CCA44`. The first word holds `ml_reserved_mem`. The reservation ends at `0x001CCC40`.
+
+Seven synthetic tests cover layout, instruction mutations, continuation, sequence, competing probes and digest handling. Seven bundle tests cover linked code, entry state, payload corruption, checksum, XOR-neutral changes, receipt corruption and a coordinated loader/receipt edit. The validator pins both SHA-256 values independently of the generated manifest. V7a remains the latest hardware pass. The V7b pattern can establish function entry only. Keep physical testing owner-controlled.

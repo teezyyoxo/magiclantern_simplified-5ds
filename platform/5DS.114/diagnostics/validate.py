@@ -1,4 +1,4 @@
-"""Offline checks for the 5DS.114 V6 and V7a diagnostics. Uses only local files."""
+"""Offline checks for the 5DS.114 V6, V7a and V7b diagnostics. Uses only local files."""
 import argparse
 from functools import reduce
 from hashlib import sha256
@@ -19,10 +19,13 @@ FW = 0xFE0A0000
 CSTART = 0xFE0EE2FC
 PAYLOAD_HASH = "03edca6777b6aadb60a2c49e0bceed0ee180856b77666491a34a170628b12755"
 V7_PAYLOAD_HASH = "5fd1f79ec7b91665d50fa961d51ad3118079799bb49f184c090ec2c327fab7c2"
+V7B_PAYLOAD_HASH = "03242c84183c52ec9af2d7761033263d6c9af56a97458a1b7320bc6c7cc215f8"
 V7 = "v7a-entry"
+V7B = "v7b-restart"
 MARKERS = {"v6a-xor": "prism_xor_passed", "v6b-signature": "prism_signature_passed",
            "v6c-handoff": "prism_before_handoff"}
 REVIEW_HASHES = {
+    V7B: "da96cf316f48988b971dc5845fdca56690c0b6a44797f7b27024a220d7596bf7",
     V7: "a46dec190ef51d156889e2e0f1b39f32dd424698287fe6a049d9d97fcb572f73",
     "v6a-xor": "5623cb2403b83f01b7a950d124e503c47c56f2a2e0c985e2d977ab874ac53a2d",
     "v6b-signature": "3e2e11051d27346db1098cfb37971286b1fc825c64788b15ed784974e1a2d666",
@@ -97,15 +100,26 @@ def check_fixups(rom, symbols, elf, tmp, transfer=None):
     env["GHIDRA_HEADLESS_JAVA_OPTIONS"] = " ".join(
         f"-Dapplication.{key}dir={tmp / key}" for key in ("settings", "cache", "temp"))
     env["JAVA_TOOL_OPTIONS"] = (env.get("JAVA_TOOL_OPTIONS", "") + f' -Duser.home="{tmp}"').strip()
+    probe = []
+    if transfer is not None:
+        restart = "prism_restart_entry" in symbols
+        end = symbols["prism_restart_entry_end" if restart else "prism_inner_entry_end"]
+        probe = [hex(end), hex(symbols["copy_and_restart"]), tmp / "outer.raw", hex(transfer)]
+        if restart:
+            probe.extend([hex(symbols["_bss_start"]), hex(symbols["_bss_end"])])
     run = subprocess.run([HEADLESS, tmp, "prism", "-import", elf.resolve(), "-noanalysis",
                           "-deleteProject", "-scriptPath", Path(os.getenv("PRISM_TREE", KIT.parents[3] / "prism")) / "research/5ds/ghidra",
                           "-postScript", "PrismRelocCheck.java", source, result,
-                          hex(symbols["sync_caches"]), hex(base),
-                          *([hex(symbols["prism_inner_entry_end"]), hex(symbols["copy_and_restart"]),
-                             tmp / "outer.raw", hex(transfer)] if transfer is not None else [])],
+                          hex(symbols["sync_caches"]), hex(base), *probe],
                          capture_output=True, text=True, env=env, timeout=180)
     require(run.returncode == 0 and result.is_file(), "Ghidra fixup check failed\n" +
             run.stdout[-12000:] + run.stderr[-2000:])
+    if len(probe) == 6:
+        # Written only after the emulator sees every BSS word clear in order.
+        first = int((tmp / "first-store").read_text(), 16)
+        require(end <= first < symbols["_bss_start"] and first % 4 == 0,
+                "BSS store outside restart body")
+        print(f"First observed BSS clear at {first:#010x}")
     fixed = result.read_bytes()
     reference = bytearray(regions)
     cases = [
@@ -125,38 +139,99 @@ def check_fixups(rom, symbols, elf, tmp, transfer=None):
     require(fixed == reference, "unexpected changes outside four relocated branch sites")
 
 
-def check_inner(c, payload):
+def marker_bytes(restart):
     # Independently pin the ARM instructions, including MMIO, loop counts,
-    # the exact save/restore pair and the non-linking branch after the probe.
+    # and the exact save/restore pair. Each variant checks its own branch.
     words = [0xe92d000f, 0xe10f0000, 0xe300189c, 0xe34d120b]
     off = (0xe3002003, 0xe340200c)
     on = (0xe3002002, 0xe340200d)
     store = (0xe5812000, 0xf57ff04f)
-    for level, delay in [(off, 0xe3a02402)] + [(on, 0xe3a02506), (off, 0xe3a02502)] * 2:
+    short, long = 0xe3a02502, 0xe3a02506
+    levels = [(off, 0xe3a02402)]
+    for delay in ((short, long, short) if restart else (long, long)):
+        levels.extend([(on, delay), (off, short)])
+    for level, delay in levels:
         words.extend((*level, *store, delay, 0xe2522001, 0x1afffffd))
     words.extend((*on, *store, 0xe128f000, 0xe8bd000f))
-    end = CORE + 4 * len(words)
+    return struct.pack(f"<{len(words)}I", *words)
+
+
+def check_inner(c, payload):
+    marker = marker_bytes(False)
+    end = CORE + len(marker)
     require(c["prism_inner_entry"] == c["_start"] == CORE and
             c["prism_inner_entry_end"] == end, "inner marker location")
-    require(struct.unpack_from(f"<{len(words)}I", payload) == tuple(words),
+    require(payload.startswith(marker),
             "inner state preservation or pulse sequence")
     delta = c["copy_and_restart"] - (end + 8)
     require(0 <= delta < (1 << 25) and delta % 4 == 0 and
             word(payload, end - CORE) == (0xea000000 | (delta >> 2)), "inner ARM continuation")
 
 
-def validate(out, rom_path, tmp, v7a=False):
+def check_restart(c, payload):
+    marker = marker_bytes(True)
+    dest = c["copy_and_restart"]
+    end = dest + len(marker)
+    require(c["_start"] == CORE and CORE < dest and end + 4 <= CORE + len(payload)
+            and dest % 4 == 0 and c["prism_restart_entry"] == dest
+            and c["prism_restart_entry_end"] == end, "restart marker location")
+    require(not {"prism_inner_entry", "prism_inner_entry_end"}.intersection(c)
+            and marker_bytes(False) not in payload, "unexpected V7a marker")
+    delta = dest - (CORE + 8)
+    require(-(1 << 25) <= delta < (1 << 25) and
+            word(payload, 0) == (0xea000000 | ((delta >> 2) & 0xffffff)),
+            "_start must B directly to ARM copy_and_restart")
+    require(payload[dest-CORE:end-CORE] == marker and payload.count(marker) == 1,
+            "restart state preservation or pulse sequence")
+    # Basic asm falls directly into the compiler's BSS setup. Reject a
+    # detour here. Ghidra checks the actual writes through the whole loop.
+    first = word(payload, end - CORE)
+    reg = (first >> 12) & 15
+    if reg < 13 and first & 0xffff0000 == 0xe59f0000:  # ARM LDR Rd, [PC, #imm]
+        literal = end - CORE + 8 + (first & 0xfff)
+        require(literal % 4 == 0 and literal + 4 <= len(payload) and
+                word(payload, literal) in (c["_bss_start"], c["_bss_end"]),
+                "restart BSS literal")
+    else:
+        require(reg < 13 and first & 0xffff0fff == 0xe3a00000,  # ARM MOV Rd, #0
+                "unexpected restart continuation")
+
+
+def check_manifest(out, payload, image):
+    # A local integrity receipt, independent of the historical reviewed pins.
+    expected = (f"{sha256(payload).hexdigest()}  prism-v7b-core.bin\n"
+                f"{sha256(image).hexdigest()}  prism-v7b-restart.bin\n")
+    require((out / "SHA256SUMS").read_text() == expected, "V7b manifest mismatch")
+
+
+def check_layout(c, payload_size, memory_end, restart):
+    start, end, reloc = c["_bss_start"], c["_bss_end"], c["_reloc"]
+    require(CORE + payload_size == start and start % 64 == end % 64 == 0 and
+            start <= reloc and reloc % 4 == 0 and
+            reloc + 0x1e0 <= memory_end <= end < LOADER, "relocation/BSS boundaries")
+    if restart:
+        # GNU 13.3 puts the reservation word before the two ROM copies in V7b.
+        require(c["ml_reserved_mem"] == start and reloc == start + 4 and
+                c["ml_used_mem"] == reloc + 0x1e0 and
+                c["prism_boot_stage"] == reloc + 0x1e4 and
+                memory_end == reloc + 0x1e8 and end == start + 0x200,
+                "restart BSS layout")
+    else:
+        require(start == reloc, "legacy relocation base")
+
+
+def validate(out, rom_path, tmp, v7a=False, v7b=False):
+    require(not (v7a and v7b), "select one diagnostic")
     rom = rom_path.read_bytes()
     require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == ROM_HASH, "ROM1 identity")
     require(sum(struct.unpack_from("<65536I", rom, 0xa0000)) & 0xffffffff == 0x3cd7c83b,
             "firmware signature (65,536 little-endian words)")
-    core = out / ("prism-v7a-core.elf" if v7a else "prism-core.elf")
+    core = out / ("prism-v7b-core.elf" if v7b else "prism-v7a-core.elf" if v7a else "prism-core.elf")
     c, payload, memory_end = check_elf(core, CORE, tmp / "core.raw")
-    require(sha256(payload).hexdigest() == (V7_PAYLOAD_HASH if v7a else PAYLOAD_HASH) and
-            payload == core.with_suffix(".bin").read_bytes(), "inner ELF/payload identity")
-    require(CORE + len(payload) == c["_bss_start"] == c["_reloc"] and
-            c["_reloc"] + 0x1e0 <= memory_end <= c["_bss_end"] < LOADER and
-            c["_bss_end"] % 64 == 0, "relocation/BSS boundaries")
+    require(payload == core.with_suffix(".bin").read_bytes(), "inner ELF/payload identity")
+    expected = V7B_PAYLOAD_HASH if v7b else V7_PAYLOAD_HASH if v7a else PAYLOAD_HASH
+    require(sha256(payload).hexdigest() == expected, "inner ELF/payload identity")
+    check_layout(c, len(payload), memory_end, v7b)
     user_start, user_length = struct.unpack_from("<II", rom, 0xee388)
     require(user_start == CORE and c["_bss_end"] <= user_start + user_length,
             "core exceeds Canon user memory described by cstart")
@@ -167,7 +242,17 @@ def validate(out, rom_path, tmp, v7a=False):
                        "bzero32": 0xfe3f4518, "msleep": 0xfe3f4500,
                        "task_create": 0xfe3f4478}.items():
         require(c[name] == addr, f"{name}: linked address / interworking state")
-    if v7a:
+    if v7b:
+        check_restart(c, payload)
+        transfer = check_loader(out, tmp, V7B, payload)
+        check_manifest(out, payload, (out / f"prism-{V7B}.bin").read_bytes())
+        print(f"V7b core  {len(payload)} bytes  SHA-256 {sha256(payload).hexdigest()}")
+        print(f"ARM transfer {transfer:#010x}, BLX {transfer+4:#010x}, _start {CORE:#010x}")
+        for name in ("copy_and_restart", "prism_restart_entry_end", "_bss_start",
+                     "_reloc", "_bss_end", "sync_caches"):
+            print(f"{name} {c[name]:#010x}")
+        print(f"relocation end (exclusive) {c['_reloc'] + 0x1e0:#010x}")
+    elif v7a:
         check_inner(c, payload)
         transfer = check_loader(out, tmp, V7, payload)
     else:
@@ -200,9 +285,21 @@ def check_loader(out, tmp, variant, payload):
             (0xe28f400c, 0xe894000e, 0xe5920000, 0xe1500001, 0x0a000000 | (target & 0xffffff)),
             "footer comparison / success branch")
     require(s["prism_entry"] == s["xor_check"], "entry checkpoint")
-    if variant == V7:
-        require(not set(MARKERS.values()).intersection(s) and "prism_inner_entry" not in s,
+    if variant in (V7, V7B):
+        require(not set(MARKERS.values()).intersection(s) and
+                not {"prism_inner_entry", "prism_restart_entry"}.intersection(s),
                 "unexpected outer checkpoint")
+        if variant == V7B:
+            # Initial MRS through MSR, with no inner stack operations.
+            entry = s["prism_entry"] - LOADER
+            pulse = marker_bytes(True)
+            gap, short = pulse[16:44], pulse[44:72]
+            expected = pulse[4:16] + short + gap + pulse[-8:-4]
+            require(image[entry:reset-20] == expected, "outer short pulse / dark gap")
+            require(image.count(pulse) == 1 and marker_bytes(False) not in image,
+                    "unexpected downstream marker")
+            require(image.count(b"\nProject Prism v7b-restart | Canon 5DS 1.1.4\n") == 1,
+                    "V7b package banner")
         transfer = s["prism_transfer"] - LOADER
         require(word(image, transfer - 4) == 0xe12fff34 and
                 word(image, transfer + 8) == 0xeafffffe, "cache call / return loop")
@@ -258,10 +355,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("out", type=Path)
     parser.add_argument("rom", type=Path)
-    parser.add_argument("--v7a", action="store_true")
+    series = parser.add_mutually_exclusive_group()
+    series.add_argument("--v7a", action="store_true")
+    series.add_argument("--v7b", action="store_true")
     args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory() as scratch:
-            validate(args.out, args.rom, Path(scratch), args.v7a)
+            validate(args.out, args.rom, Path(scratch), args.v7a, args.v7b)
     except (ValueError, KeyError, OSError, struct.error, subprocess.SubprocessError) as exc:
         sys.exit(f"FAIL: {exc}")

@@ -1,9 +1,9 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
- * Included only in the privately staged 5DS.114 loader. No stack or calls.
+ * Included only in the privately staged 5DS.114 diagnostics. Only the restart probe uses stack.
  * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
  */
-#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 4
-#error Expected a 5DS.114 diagnostic stage (0 through 4)
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 5
+#error Expected a 5DS.114 diagnostic stage (0 through 5)
 #endif
 
 #define PRISM_BEGIN \
@@ -27,7 +27,20 @@
     asm volatile (#name ":\n" PRISM_BEGIN pattern PRISM_END \
                   #name "_end:\n" ::: "r0", "r1", "r2", "cc", "memory")
 
-#if PRISM_STAGE == 0
+#if PRISM_STAGE == 5
+/* Basic asm only in the naked function. Check the first emitted word at
+ * copy_and_restart and the fall-through into zero_bss in the linked core. */
+#include "consts.h"
+#if defined(__thumb__) || defined(POSITION_INDEPENDENT) || \
+    CARD_LED_ADDRESS != 0xD20B089C || LEDON != 0xD0002 || LEDOFF != 0xC0003
+#error Expected fixed ARM entry and the reviewed 5DS.114 LED encodings
+#endif
+#define ML_DIAG_RESTART_ENTRY \
+    "prism_restart_entry:\n" "push {r0-r3}\n" PRISM_BEGIN \
+    PRISM_OFF PRISM_GAP PRISM_PULSE(PRISM_SHORT) \
+    PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_SHORT) PRISM_ON \
+    PRISM_END "pop {r0-r3}\n" "prism_restart_entry_end:\n"
+#elif PRISM_STAGE == 0
 #define ML_DIAG_ENTRY \
     "MOVW R0, #0x089C\n" \
 "MOVT R0, #0xD20B\n" \
@@ -60,7 +73,7 @@
 #elif PRISM_STAGE == 3
 #define ML_DIAG_HANDOFF PRISM_C_MARKER(prism_before_handoff, PRISM_OFF PRISM_GAP PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_SHORT) PRISM_ON)
 #elif PRISM_STAGE == 4
-/* Symbol only. The V7a pulse pair belongs exclusively to inner _start. */
+/* Symbol only. V7 probes live exclusively in the inner payload. */
 #define ML_DIAG_HANDOFF asm volatile ("prism_transfer:\n" ::: "memory")
 #endif
 #endif
