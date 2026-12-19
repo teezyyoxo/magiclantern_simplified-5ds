@@ -170,7 +170,7 @@ The relocation base moved four bytes earlier to `0x001CCA40`. The total memory r
 
 ## V7h task creation wrapper
 
-**Offline only.** Stage 11 uses the existing BLX from relocated cstart into `my_create_init_task()`. The marker precedes the descriptor checks. Its only scratch registers are R3 and R12. The following two loads and compare replace these and NZCV. All three arguments, the stack and return address are preserved. The V7g diagnostic is absent. The four branch edits and total memory reservation retain the V7g layout.
+**V7h passed.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7h-hardware-evidence) shows three short flashes followed by one long flash and eventual lamp clearance. The owner confirmed power-on and shooting, with the usual diagnostic startup delay. Shutdown and SD readback remain unverified. Stage 11 uses the existing BLX from relocated cstart into `my_create_init_task()`. The marker precedes the descriptor checks. Its only scratch registers are R3 and R12. The following two loads and compare replace these and NZCV. All three arguments, the stack and return address are preserved. The V7g diagnostic is absent. The four branch edits and total memory reservation retain the V7g layout.
 
 Use the V7g environment and the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
 
@@ -182,4 +182,4 @@ make -C platform/5DS.114 prism-v7h-validate prism-v7h-test
 
 The full package is `build/prism-v7h/prism-v7h-creator.bin` under this platform, 5,408 bytes, SHA-256 `f39333e1064b3a235c918bced03b1d048d47d78625607e25bc4d4c738f60847f`. Use `PRISM_V7H_OUT` for a separate output directory. The 1,600-byte core alone is incomplete.
 
-**Short–short–short–long.** Two dark ticks precede four pulses. A dark tick follows each pulse. The opening indication and later return to red are separate. The 12-tick marker starts at `0x001CC534` and ends at `0x001CC620`. Validation checks the descriptor, guard instructions, task pointer and handoff to `0xFE3F3FC8` offline. A physical marker would support wrapper entry. Task creation, ML initialization and recovery remain unverified.
+**Short–short–short–long.** Two dark ticks precede four pulses. A dark tick follows each pulse. The opening indication and later return to red are separate. The 12-tick marker starts at `0x001CC534` and ends at `0x001CC620`. Validation checks the descriptor, guard instructions, task pointer and handoff to `0xFE3F3FC8` offline. The observed marker supports wrapper entry. Task creation, ML initialization and recovery remain unverified.

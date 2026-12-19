@@ -78,4 +78,5 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Added an opt-in [four-pulse marker](README.md#v7h-task-creation-wrapper) before the first memory check in `my_create_init_task()`. It preserves all three arguments and uses no stack.
 - Three clean builds matched and all 125 tests passed, including 15 V7h tests. Six additional emulator controls rejected altered copies. Earlier packages and ordinary boot objects reproduced.
-- The full application remains blocked by undefined `PLAY_MODE`. AI-assisted implementation, tests and documentation. No V7h camera observation or SD readback yet.
+- V7h passed. The four insertion pulses lasted 11, 11, 11 and 31 frames. The lamp cleared at 8.903 s. The owner confirmed power-on and shooting, with familiar startup lights and delay. Shutdown and SD readback remain unverified.
+- The full application remains blocked by undefined `PLAY_MODE`. AI-assisted implementation, tests, video analysis and documentation.
