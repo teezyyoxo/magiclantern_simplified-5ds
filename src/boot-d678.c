@@ -375,6 +375,9 @@ copy_and_restart(int offset)
 
     // Make sure that our self-modifying code clears the cache
     sync_caches();
+#ifdef ML_DIAG_CACHE_RETURNED
+    asm volatile (ML_DIAG_CACHE_RETURNED);
+#endif
 
     // Jump to copied firmware code in our modified buffer.
 #ifdef CONFIG_DIGIC_VI

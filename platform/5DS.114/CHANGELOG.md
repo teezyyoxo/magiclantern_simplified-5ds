@@ -56,4 +56,13 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Added an [opt-in long–short–long marker](README.md#v7e-branch-patching) after all four RAM branch edits and before inner cache synchronization. The marker size, total delay and memory layout remain the same as V7d.
 - Three builds matched. All 81 offline tests passed, including 14 V7e checks. Validation rejected temporary copies with missing calls or an incorrect destination. V6 through V7d packages were unchanged.
-- AI-assisted source, tests and documentation. V7e awaits a hardware observation. The V7b incident remains open.
+- The owner recorded long–short–long twice, with 32/11/39 and 31/11/39 lit frames. Each gap lasted nine frames. The last pulse ran longer than the first both times despite equal programmed delays. The lamp cleared, Canon menus responded and the shutdown sequence looked normal. Independent SD readback is pending.
+- AI-assisted source, tests, video analysis and documentation. The V7b incident remains open.
+
+## 2026-12-19 • V7f cache return
+
+- Added an [opt-in short–long–long marker](README.md#v7f-cache-return) immediately after the inner cache call. No changes to the default boot objects after stripping debug data or to the fixed-input loader.
+- Three clean builds matched. All 95 tests across Prism and the ML diagnostics passed. Five additional Ghidra controls rejected missed calls, incomplete cache processing and an incorrect Thumb destination. V5–V7e packages reproduced.
+- The ordinary application build still fails on undefined `PLAY_MODE`. Further missing definitions include button events and bitmap font tables. The diagnostic does not link the full application.
+- Observed short–long–long after insertion, with 11, 31 and 31 lit frames. The last light cleared at 9.053 s. Power-on and shutdown were outside the clip. Independent SD readback remains open.
+- AI-assisted code, tests, video analysis and documentation.

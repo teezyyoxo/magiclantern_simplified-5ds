@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d and V7e are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d, V7e and V7f are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
 
 ## V6 build on the development Mac
 
@@ -120,7 +120,7 @@ After four dark ticks the probe emits two short flashes and one long flash, each
 
 ## V7e branch patching
 
-**Offline validation only.** V7d remains the latest hardware observation. On stock EOS 5DS 1.1.4 the stage 8 diagnostic marks the return from the fourth existing patch call, before inner cache synchronization. It adds no new branch destinations. No physical V7e observation or card readback is available. The V7b hang remains unexplained.
+**Successful hardware observation.** The [V7e recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7e-hardware-evidence) shows two long–short–long groups, responsive Canon menus on 1.1.4 and apparent normal shutdown. Independent SD readback remains open. On the reviewed image, stage 8 marks return from the fourth existing patch call before inner cache synchronization. The V7b hang remains unexplained.
 
 Use the same environment as V7d with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. Run from the ML root.
 
@@ -135,3 +135,19 @@ The build reproduces the uninstrumented core, selects stage 8 for the boot objec
 **Long–short–long.** The opening indication is separate. Two dark ticks precede the group, one dark tick follows each pulse, and a separate LED-on store follows the last gap. The total delay stays at 12 ticks. The marker starts at `0x001CC75C`, immediately after the fourth BL, and ends at `0x001CC848`. The inner cache call is at `0x001CC850`. A complete marker on the verified package would support reaching this point. It cannot prove the contents of RAM or subsequent startup.
 
 Six synthetic tests and eight package tests cover the two loops, four calls, literals, signal, continuation, competing markers, executable identity and file integrity. Ghidra checks both original copies at the first patch, each edit in sequence and preservation of the patched image across the probe. The host verifies the final four branch destinations and the rest of the copied bytes.
+
+## V7f cache return
+
+**Successful insertion observation.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7f-hardware-evidence) shows one short–long–long group and lamp clearance. The clip does not cover power-on or shutdown. SD readback remains open. Stage 9 checks whether the inner `sync_caches()` call returns before the branch to relocated startup. Use the V7e environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7f
+make -C platform/5DS.114 prism-v7f
+make -C platform/5DS.114 prism-v7f-validate prism-v7f-test
+```
+
+The output directory defaults to `build/prism-v7f/` under this platform. Set `PRISM_V7F_OUT` consistently for an alternate directory. The complete file is `prism-v7f-syncend.bin`, 5,408 bytes, SHA-256 `74dd0009a4a320fb82a9f7e890950c4b7c1ca9a5c457808fd2fe2ed70de32d49`. The 1,600-byte core alone is incomplete.
+
+**Short–long–long.** The opening indication is separate. Two dark ticks precede the group. Each flash has one dark tick after it. A separate LED-on store follows. V7f keeps the V7e memory layout, patch sites, total programmed delay and stage 4 outer loader. The cache call at `0x001CC760` returns to the marker at `0x001CC764`. The marker ends at `0x001CC850` before ADD R4 and BLX R4. The signal cannot establish physical cache coherency, entry at the relocated destination or ML initialization.
+
+Ghidra uses synthetic cache geometry and checks maintenance instruction order, the saved return PC, stack pointer, R4, all four edits and preservation across the marker. It models no physical cache or interrupt timing. The 14 tests cover the linked placement, marker bytes, entry state, branch sequence, transfer and package integrity. V7b remains unresolved.

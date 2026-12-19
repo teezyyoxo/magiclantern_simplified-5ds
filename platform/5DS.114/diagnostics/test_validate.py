@@ -15,6 +15,7 @@ class BundleTests(unittest.TestCase):
     v7c = False
     v7d = False
     v7e = False
+    v7f = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -33,7 +34,7 @@ class BundleTests(unittest.TestCase):
 
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
-            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d, self.v7e)
+            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d, self.v7e, self.v7f)
 
 
 class ValidatorTests(BundleTests):
@@ -391,7 +392,7 @@ class V7dBundleTests(V7bBundleTests):
                 self.check(s, data)
 
 
-class V7eTests(unittest.TestCase):
+class PatchFixture(unittest.TestCase):
     """Synthetic ARM layout with four calls before the probe, no firmware data."""
     def setUp(self):
         self.c = dict(_start=v.CORE, copy_and_restart=v.CORE + 0x100,
@@ -419,6 +420,8 @@ class V7eTests(unittest.TestCase):
                          0xfe0a00a4, self.c["my_bzero32"], 0xfe0ee31a, self.c["my_create_init_task"],
                          0xfe0ee36e, self.c["sync_caches"])
 
+
+class V7eTests(PatchFixture):
     def test_all_symbols(self):
         v.check_branches_patched(self.c, self.data)
         for name in self.c:
@@ -470,6 +473,80 @@ class V7eBundleTests(V7bBundleTests):
     def test_linked_patch_calls_and_cache(self):
         s, raw, _ = v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")
         for pc in [*(s[self.marker] - n for n in (40, 28, 16, 4)), s[self.marker + "_end"] + 8]:
+            data = bytearray(raw)
+            struct.pack_into("<I", data, pc - v.CORE, 0xe320f000)
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                self.check(s, data)
+
+
+class V7fTests(PatchFixture):
+    def setUp(self):
+        super().setUp()
+        del self.c["prism_branches_patched"], self.c["prism_branches_patched_end"]
+        self.c.update(prism_cache_returned=v.CORE + 0x188, prism_cache_returned_end=v.CORE + 0x274,
+                      _bss_start=v.CORE + 0x400, _bss_end=v.CORE + 0x600, _reloc=v.CORE + 0x404)
+        self.data.extend(bytes(0x100))
+        struct.pack_into("<2I", self.data, 0x180, 0xe59f3144, 0xe12fff33)
+        self.data[0x188:0x274] = v.marker_bytes(True, post_sync=True)
+        struct.pack_into("<3I", self.data, 0x274, 0xe284400d, 0xe12fff34, 0xeafffffe)
+        struct.pack_into("<3I", self.data, 0x294, self.c["_bss_start"], self.c["_bss_end"], self.c["_reloc"])
+        struct.pack_into("<I", self.data, 0x2ac, self.c["_reloc"] + 0x13c)
+        struct.pack_into("<I", self.data, 0x2d0, 0xe92d41f0)
+        struct.pack_into("<I", self.data, 0x384, 0xe8bd81f0)
+
+    def test_symbols_and_bounds(self):
+        v.check_cache_returned(self.c, self.data)
+        for name, addr in self.c.items():
+            with self.subTest(symbol=name), self.assertRaises(ValueError):
+                v.check_cache_returned(dict(self.c, **{name: addr + 4}), self.data)
+        with self.assertRaisesRegex(ValueError, "cache save"):
+            v.check_cache_returned(self.c, self.data[:0x384])
+
+    def test_each_instruction_and_literal(self):
+        for off in [0, *range(0x100, 0x2d4, 4), 0x384]:
+            data = self.data.copy()
+            data[off] ^= 1
+            with self.subTest(offset=off), self.assertRaises(ValueError):
+                v.check_cache_returned(self.c, data)
+
+    def test_skipped_call_or_return(self):
+        for off in (0x158, 0x164, 0x170, 0x17c, 0x184, 0x384):
+            data = self.data.copy()
+            struct.pack_into("<I", data, off, 0xe320f000)
+            with self.subTest(offset=off), self.assertRaises(ValueError):
+                v.check_cache_returned(self.c, data)
+
+    def test_competing_markers(self):
+        for variant, probe in v.inner_sequences().items():
+            with self.subTest(variant=variant), self.assertRaises(ValueError):
+                v.check_cache_returned(self.c, self.data + probe)
+        with self.assertRaisesRegex(ValueError, "competing"):
+            v.check_cache_returned(dict(self.c, prism_branches_patched=v.CORE), self.data)
+
+    def test_short_long_long(self):
+        probe = self.data[0x188:0x274]
+        self.assertEqual([v.word(probe, i) for i in range(32, 216, 28)],
+                         [0xe3a02401, 0xe3a02502, 0xe3a02502, 0xe3a02506,
+                          0xe3a02502, 0xe3a02506, 0xe3a02502])
+        self.assertEqual([v.word(probe, i) for i in range(16, 216, 28)], [0xe3002003, 0xe3002002] * 4)
+
+    def test_thumb_entry(self):
+        struct.pack_into("<I", self.data, 0x274, 0xe284400c)
+        with self.assertRaisesRegex(ValueError, "Thumb transfer"):
+            v.check_cache_returned(self.c, self.data)
+
+
+class V7fBundleTests(V7bBundleTests):
+    v7b = False
+    v7f = True
+    variant = v.V7F
+    core = "prism-v7f-core"
+    marker = "prism_cache_returned"
+    check = staticmethod(v.check_cache_returned)
+
+    def test_linked_cache_call_and_transfer(self):
+        s, raw, _ = v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")
+        for pc in (s[self.marker] - 4, s["sync_caches"], s["sync_caches"] + 0xb4, s[self.marker + "_end"] + 4):
             data = bytearray(raw)
             struct.pack_into("<I", data, pc - v.CORE, 0xe320f000)
             with self.subTest(pc=pc), self.assertRaises(ValueError):
