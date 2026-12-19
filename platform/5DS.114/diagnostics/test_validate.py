@@ -16,6 +16,7 @@ class BundleTests(unittest.TestCase):
     v7d = False
     v7e = False
     v7f = False
+    v7g = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -34,7 +35,8 @@ class BundleTests(unittest.TestCase):
 
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
-            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d, self.v7e, self.v7f)
+            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d,
+                       self.v7e, self.v7f, self.v7g)
 
 
 class ValidatorTests(BundleTests):
@@ -549,6 +551,80 @@ class V7fBundleTests(V7bBundleTests):
         for pc in (s[self.marker] - 4, s["sync_caches"], s["sync_caches"] + 0xb4, s[self.marker + "_end"] + 4):
             data = bytearray(raw)
             struct.pack_into("<I", data, pc - v.CORE, 0xe320f000)
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                self.check(s, data)
+
+
+class V7gTests(unittest.TestCase):
+    def test_stackless_marker(self):
+        probe = v.inner_sequences()[v.V7G]
+        self.assertEqual(len(probe), 236)
+        self.assertEqual((v.word(probe, 0), v.word(probe, -4)), (0xe1a03002, 0xe1a02003))
+        self.assertEqual([v.word(probe, i) for i in range(16, 216, 28)], [0xe3002003, 0xe3002002] * 4)
+        self.assertEqual([v.word(probe, i) for i in range(32, 216, 28)],
+                         [0xe3a02401, 0xe3a02506, 0xe3a02502, 0xe3a02506,
+                          0xe3a02502, 0xe3a02502, 0xe3a02502])
+
+    def test_relocation_first(self):
+        start = v.CORE + 0x640
+        c = dict(_bss_start=start, _reloc=start, _bss_end=start+0x200,
+                 ml_reserved_mem=start+0x1e0, ml_used_mem=start+0x1e4, prism_boot_stage=start+0x1e8)
+        v.check_layout(c, 0x640, start+0x1ec, True, True)
+        for name, addr in c.items():
+            with self.subTest(symbol=name), self.assertRaises(ValueError):
+                v.check_layout(dict(c, **{name: addr+4}), 0x640, start+0x1ec, True, True)
+        with self.assertRaises(ValueError):
+            v.check_layout(c, 0x640, start+0x1ec, True)
+
+    def test_no_earlier_signal(self):
+        probes = v.inner_sequences()
+        self.assertEqual(len(set(probes.values())), len(probes))
+        for variant, seq in probes.items():
+            if variant != v.V7G:
+                self.assertNotIn(seq, probes[v.V7G])
+
+
+class V7gBundleTests(V7bBundleTests):
+    v7b = False
+    v7g = True
+    variant = v.V7G
+    core = "prism-v7g-core"
+    marker = "prism_relocated_startup"
+    check = staticmethod(v.check_relocated_startup)
+
+    def linked(self):
+        return v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")[:2]
+
+    def test_each_wrapper_and_restart_word(self):
+        s, raw = self.linked()
+        for start, size in ((s[self.marker], 248), (s["copy_and_restart"], 0xe8)):
+            for off in range(start-v.CORE, start-v.CORE+size, 4):
+                data = bytearray(raw)
+                data[off] ^= 1
+                with self.subTest(offset=off), self.assertRaises(ValueError):
+                    self.check(s, data)
+
+    def test_branch_and_transfer_symbols(self):
+        s, raw = self.linked()
+        for sym in (self.marker, self.marker+"_end", "prism_reloc_handoff", "my_pre_cstart_func",
+                    "pre_cstart_func", "copy_and_restart", "sync_caches", "patch_thumb_branch",
+                    "my_bzero32", "my_create_init_task", "_reloc", "_bss_start", "_bss_end"):
+            with self.subTest(symbol=sym), self.assertRaises(ValueError):
+                self.check(dict(s, **{sym: s[sym]+4}), raw)
+
+    def test_other_marker_rejected(self):
+        s, raw = self.linked()
+        for variant, probe in v.inner_sequences().items():
+            with self.subTest(variant=variant), self.assertRaises(ValueError):
+                self.check(s, raw + probe)
+
+    def test_stack_access_and_lost_thumb_state(self):
+        s, raw = self.linked()
+        for pc, op in ((s[self.marker], 0xe92d000f), (s[self.marker+"_end"]-4, 0xe8bd000f),
+                       (s[self.marker+"_end"]+8, s["pre_cstart_func"]-1),
+                       (s["copy_and_restart"]+0xe4, s["_reloc"]+12)):
+            data = bytearray(raw)
+            struct.pack_into("<I", data, pc-v.CORE, op)
             with self.subTest(pc=pc), self.assertRaises(ValueError):
                 self.check(s, data)
 

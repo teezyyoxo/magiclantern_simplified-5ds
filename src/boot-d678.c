@@ -281,6 +281,9 @@ static void my_icache_invalidate(uint32_t addr, uint32_t size, uint32_t keep1, u
 #if defined CONFIG_DIGIC_VI // seen on 5D4, 750D, 7D2, 80D
 static void my_pre_cstart_func(void)
 {
+#ifdef ML_DIAG_RELOCATED_STARTUP
+    ML_DIAG_RELOCATED_STARTUP;
+#endif
     extern void pre_cstart_func(void);
     pre_cstart_func();
 }

@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d, V7e and V7f are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d, V7e, V7f and V7g are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
 
 ## V6 build on the development Mac
 
@@ -151,3 +151,19 @@ The output directory defaults to `build/prism-v7f/` under this platform. Set `PR
 **Short–long–long.** The opening indication is separate. Two dark ticks precede the group. Each flash has one dark tick after it. A separate LED-on store follows. V7f keeps the V7e memory layout, patch sites, total programmed delay and stage 4 outer loader. The cache call at `0x001CC760` returns to the marker at `0x001CC764`. The marker ends at `0x001CC850` before ADD R4 and BLX R4. The signal cannot establish physical cache coherency, entry at the relocated destination or ML initialization.
 
 Ghidra uses synthetic cache geometry and checks maintenance instruction order, the saved return PC, stack pointer, R4, all four edits and preservation across the marker. It models no physical cache or interrupt timing. The 14 tests cover the linked placement, marker bytes, entry state, branch sequence, transfer and package integrity. V7b remains unresolved.
+
+## V7g relocated startup
+
+**Offline only.** Stage 10 places one **long–long–short** marker at entry to the ARM pre-cstart wrapper. Its existing caller is in the relocated Thumb startup block. The earlier cache-return site now carries only a symbol for validation. The separate outer indication, two dark ticks before the group, one dark tick after each pulse and final return to red follow the V7f convention.
+
+From the ML root, use the V7f toolchain and matching Prism `research/5ds/ghidra/PrismRelocCheck.java`.
+
+```sh
+make -C platform/5DS.114 prism-v7g
+make -C platform/5DS.114 prism-v7g
+make -C platform/5DS.114 prism-v7g-validate prism-v7g-test
+```
+
+The default platform output is `build/prism-v7g/`. Override `PRISM_V7G_OUT` for a fresh destination. The complete package is `prism-v7g-startup.bin`, 5,408 bytes, SHA-256 `7f0a324416e420bb63887303845344dee05d5b08313578e80e3a6e2e3b9faf4d`. The core alone is incomplete.
+
+The relocation base moved four bytes earlier to `0x001CCA40`. The total memory reservation is unchanged. Validation checks the four adjusted targets, cache return, Thumb entry at `0x001CCA4C`, BLX to the marker at `0x001CC604` and the tail call to stock Thumb code. The probe avoids the new stack and restores R2 and flags. The stock path overwrites R0, R1 and R3 before consuming their previous values. Physical timing and LED access at this stage are unknown. The marker alone cannot confirm return from the stock routine or task creation. The earlier V7b hang remains unresolved.

@@ -66,3 +66,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - The ordinary application build still fails on undefined `PLAY_MODE`. Further missing definitions include button events and bitmap font tables. The diagnostic does not link the full application.
 - Observed short–long–long after insertion, with 11, 31 and 31 lit frames. The last light cleared at 9.053 s. Power-on and shutdown were outside the clip. Independent SD readback remains open.
 - AI-assisted code, tests, video analysis and documentation.
+
+## 2026-12-19 • V7g relocated startup
+
+- Added the [long–long–short diagnostic](README.md#v7g-relocated-startup) at the existing call from relocated startup. The marker avoids stack writes. The linker moved the relocation buffer four bytes earlier within the same BSS bounds.
+- Three clean builds matched and all 109 tests passed. Five additional emulator controls rejected missing or incorrect calls, lost Thumb state and register corruption. Older packages reproduced. Ordinary boot objects matched after stripping debug data.
+- The full application still stops on undefined `PLAY_MODE`. AI-assisted source, tests and documentation. No V7g hardware observation or SD readback yet.

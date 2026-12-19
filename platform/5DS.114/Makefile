@@ -105,3 +105,12 @@ prism-v7f-validate:
 	python3 -B diagnostics/validate.py --v7f "$(PRISM_V7F_OUT)" "$(ROM)"
 prism-v7f-test:
 	OUT="$(PRISM_V7F_OUT)" python3 -B diagnostics/test_validate.py V7fTests V7fBundleTests
+
+PRISM_V7G_OUT ?= $(CURDIR)/build/prism-v7g
+.PHONY: prism-v7g prism-v7g-validate prism-v7g-test
+prism-v7g:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7G_OUT)" v7g
+prism-v7g-validate:
+	python3 -B diagnostics/validate.py --v7g "$(PRISM_V7G_OUT)" "$(ROM)"
+prism-v7g-test:
+	OUT="$(PRISM_V7G_OUT)" python3 -B diagnostics/test_validate.py V7gTests V7gBundleTests

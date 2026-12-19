@@ -2,8 +2,8 @@
  * Included only in the privately staged 5DS.114 diagnostics. The restart probes use stack.
  * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
  */
-#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 9
-#error Expected a 5DS.114 diagnostic stage (0 through 9)
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 10
+#error Expected a 5DS.114 diagnostic stage (0 through 10)
 #endif
 
 #define PRISM_BEGIN \
@@ -70,6 +70,18 @@
     PRISM_OFF PRISM_WAIT(0x01000000) PRISM_PULSE(PRISM_SHORT) \
     PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_LONG) PRISM_ON \
     PRISM_END "pop {r0-r3}\n" "prism_cache_returned_end:\n"
+#elif PRISM_STAGE == 10
+/* Address only, for checking the cache return and the transfer in the ELF. */
+#define ML_DIAG_CACHE_RETURNED "prism_reloc_handoff:\n"
+/* V7g. The relocated Thumb BLX has switched to this ARM wrapper.
+ * Avoid using the new SP. The wrapper loads R3 and the first two
+ * pre_cstart instructions replace R0 and R1 before reading either. */
+#define ML_DIAG_RELOCATED_STARTUP \
+    asm volatile ("prism_relocated_startup:\n" "mov r3, r2\n" PRISM_BEGIN \
+                  PRISM_OFF PRISM_WAIT(0x01000000) PRISM_PULSE(PRISM_LONG) \
+                  PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_SHORT) PRISM_ON \
+                  PRISM_END "mov r2, r3\n" "prism_relocated_startup_end:\n" \
+                  ::: "r0", "r1", "r2", "r3", "cc", "memory")
 #endif
 #elif PRISM_STAGE == 0
 #define ML_DIAG_ENTRY \
