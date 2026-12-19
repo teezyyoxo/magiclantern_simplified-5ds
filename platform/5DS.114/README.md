@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a and V7b are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b and V7c are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
 
 ## V6 build on the development Mac
 
@@ -82,4 +82,22 @@ The reviewed Windows build used Docker Desktop on WSL2 with Ubuntu 26.04, JDK 25
 
 The only complete V7b candidate is `build/prism-v7b/prism-v7b-restart.bin`, 5,408 bytes, SHA-256 `da96cf316f48988b971dc5845fdca56690c0b6a44797f7b27024a220d7596bf7`. The core alone is unsuitable for card use. The ARM branch at `0x001CC400` enters the marker at `0x001CC6DC`. Fall-through is at `0x001CC7C8`, first BSS store at `0x001CC85C`, BSS start at `0x001CCA40` and relocation base at `0x001CCA44`. The first word holds `ml_reserved_mem`. The reservation ends at `0x001CCC40`.
 
-Seven synthetic tests cover layout, instruction mutations, continuation, sequence, competing probes and digest handling. Seven bundle tests cover linked code, entry state, payload corruption, checksum, XOR-neutral changes, receipt corruption and a coordinated loader/receipt edit. The validator pins both SHA-256 values independently of the generated manifest. V7a remains the latest hardware pass. The V7b pattern can establish function entry only. Keep physical testing owner-controlled.
+Seven synthetic tests cover layout, instruction mutations, continuation, sequence, competing probes and digest handling. Seven bundle tests cover linked code, entry state, payload corruption, checksum, XOR-neutral changes, receipt corruption and a coordinated loader/receipt edit. The validator pins both SHA-256 values independently of the generated manifest. V7a has an independently verified SD readback. The V7b pattern can establish function entry only. Keep physical testing owner-controlled.
+
+## V7c BSS completion
+
+**Hardware observation.** The [Prism evidence](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7c-hardware-evidence) shows two long–short–short groups and a responsive Canon menu. The owner reports normal shutdown. The V7c SD file still lacks an independent readback. The V7b startup incident remains open. V7c tests whether control reaches the end of the zeroing loop before the first ROM copy. It has no recovery mechanism and does not address a later startup failure.
+
+Use the [V7b build environment](#v7b-restart-entry) and the matching V7c version of Prism's `PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7c
+make -C platform/5DS.114 prism-v7c
+make -C platform/5DS.114 prism-v7c-validate prism-v7c-test
+```
+
+The second build checks all seven files in `build/prism-v7c/` for equality. Set `PRISM_V7C_OUT` for an independent directory. The 5,408-byte package is `prism-v7c-bss-end.bin` with SHA-256 `d77971446a1b073e50034843d9c74f321dc6e472fc7989c4da71f8f402806f6e`. The inner core is 1,600 bytes. The targets check the uninstrumented payload first, use stage 6 for the boot object and retain stage 4 for the outer loader.
+
+The inner group is **long–short–short**, preceded by four dark ticks and followed by a return to LED on. Each flash has one dark tick after it. The total remains 12 ticks. This replaces the V7b group. A complete group on the verified image would support loop exit. A partial or missing group would leave the cause unresolved. The signal cannot independently verify physical RAM contents, subsequent relocation or normal startup.
+
+The linked ARM code branches from `0x001CC400` to `0x001CC6DC`. While the cursor is below the end, it branches to the store at `0x001CC85C` and returns to the comparison at `0x001CC6E8`. Loop exit falls through to the marker at `0x001CC6F0`. The ROM copy setup resumes at `0x001CC7DC`. Ghidra checks all 128 ordered zero stores and the zeroed region before the marker, snapshots the post-loop registers and flags, checks their restoration, then verifies all four branch edits. Six synthetic tests and eight bundle tests cover the loop, competing markers, instruction mutations, package and manifest checks.

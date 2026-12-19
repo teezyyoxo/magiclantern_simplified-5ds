@@ -12,6 +12,7 @@ import validate as v
 class BundleTests(unittest.TestCase):
     v7a = False
     v7b = False
+    v7c = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -30,7 +31,7 @@ class BundleTests(unittest.TestCase):
 
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
-            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b)
+            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c)
 
 
 class ValidatorTests(BundleTests):
@@ -178,33 +179,97 @@ class V7bTests(unittest.TestCase):
                 v.check_manifest(path.parent, self.data, self.data)
 
 
+class V7cTests(unittest.TestCase):
+    """Synthetic clear loop with no proprietary inputs or external tools."""
+    def setUp(self):
+        self.c = dict(_start=v.CORE, copy_and_restart=v.CORE + 16,
+                      prism_bss_cleared=v.CORE + 36, prism_bss_cleared_end=v.CORE + 272,
+                      _bss_start=v.CORE + 448, _bss_end=v.CORE + 960, _reloc=v.CORE + 452)
+        self.data = bytearray(448)
+        struct.pack_into("<I", self.data, 0, 0xea000002)
+        struct.pack_into("<5I", self.data, 16, 0xe59f318c, 0xe3a01000, 0xe59f2188,
+                         0xe1530002, 0x3a00005a)
+        self.data[36:272] = v.marker_bytes(True, post_bss=True)
+        struct.pack_into("<I", self.data, 272, 0xe59f4094)
+        struct.pack_into("<2I", self.data, 400, 0xe4831004, 0xeaffffa0)
+        struct.pack_into("<3I", self.data, 420, self.c["_bss_start"],
+                         self.c["_bss_end"], self.c["_reloc"])
+
+    def test_location_and_bounds(self):
+        v.check_bss_cleared(self.c, self.data)
+        for name in self.c:
+            with self.subTest(symbol=name), self.assertRaises(ValueError):
+                v.check_bss_cleared(dict(self.c, **{name: self.c[name] + 4}), self.data)
+
+    def test_loop_control_and_copy(self):
+        for offset in [0, 16, 20, 24, 28, 32, 272, 400, 404, 420, 424, 428]:
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                data = self.data.copy()
+                data[offset] ^= 1
+                v.check_bss_cleared(self.c, data)
+
+    def test_skip_clear(self):
+        # Replace BCC with NOP. The marker would fire without a single store.
+        struct.pack_into("<I", self.data, 32, 0xe320f000)
+        with self.assertRaisesRegex(ValueError, "BSS loop"):
+            v.check_bss_cleared(self.c, self.data)
+
+    def test_sequence(self):
+        marker = self.data[36:272]
+        self.assertEqual([v.word(marker, i) for i in range(32, 216, 28)],
+                         [0xe3a02402, 0xe3a02506] + [0xe3a02502] * 5)
+        self.assertEqual([v.word(marker, i) for i in range(16, 216, 28)],
+                         [0xe3002003, 0xe3002002] * 4)
+        self.data[36:272] = v.marker_bytes(True)
+        with self.assertRaisesRegex(ValueError, "competing"):
+            v.check_bss_cleared(self.c, self.data)
+
+    def test_every_instruction(self):
+        for offset in range(36, 272, 4):
+            with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, "preservation"):
+                data = self.data.copy()
+                data[offset] ^= 1
+                v.check_bss_cleared(self.c, data)
+
+    def test_competing_marker(self):
+        for probe in ("prism_inner_entry", "prism_restart_entry"):
+            with self.subTest(probe=probe), self.assertRaisesRegex(ValueError, "competing"):
+                v.check_bss_cleared(dict(self.c, **{probe: v.CORE}), self.data)
+        with self.assertRaisesRegex(ValueError, "preservation"):
+            v.check_bss_cleared(self.c, self.data + self.data[36:272])
+
+
 class V7bBundleTests(BundleTests):
     v7b = True
+    variant = v.V7B
+    core = "prism-v7b-core"
+    marker = "prism_restart_entry"
+    check = staticmethod(v.check_restart)
 
     def test_linked_probe(self):
-        s, raw, _ = v.check_elf(self.bundle / "prism-v7b-core.elf", v.CORE, self.tmp / "core")
-        v.check_restart(s, raw)
-        for pc in (v.CORE, s["copy_and_restart"], s["prism_restart_entry_end"] - 4):
+        s, raw, _ = v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")
+        self.check(s, raw)
+        for pc in (v.CORE, s["copy_and_restart"], s[self.marker], s[self.marker + "_end"] - 4):
             data = bytearray(raw)
             data[pc - v.CORE] ^= 1
             with self.subTest(pc=pc), self.assertRaises(ValueError):
-                v.check_restart(s, data)
+                self.check(s, data)
 
     def test_thumb_entry(self):
-        self.corrupt("prism-v7b-core.elf", 24)
+        self.corrupt(self.core + ".elf", 24)
         self.reject("entry or program headers")
 
     def test_payload(self):
-        self.corrupt("prism-v7b-core.bin", 0)
+        self.corrupt(self.core + ".bin", 0)
         self.reject("payload identity")
 
     def test_checksum(self):
-        self.corrupt("prism-v7b-restart.bin", -1)
+        self.corrupt(f"prism-{self.variant}.bin", -1)
         self.reject("XOR checksum")
 
     def test_xor_neutral(self):
         for offset in (4, 8):
-            self.corrupt("prism-v7b-restart.bin", offset)
+            self.corrupt(f"prism-{self.variant}.bin", offset)
         self.reject("differs from ELF")
 
     def test_manifest(self):
@@ -214,8 +279,8 @@ class V7bBundleTests(BundleTests):
     def test_changed_loader_and_receipt(self):
         # A coordinated XOR-neutral edit to the ELF, image and local digest
         # must still fail against the independently reviewed package.
-        elf = self.bundle / "v7b-restart.elf"
-        image = self.bundle / "prism-v7b-restart.bin"
+        elf = self.bundle / (self.variant + ".elf")
+        image = self.bundle / f"prism-{self.variant}.bin"
         phoff = v.word(elf.read_bytes(), 28)
         load = v.word(elf.read_bytes(), phoff + 4)
         for offset in (0xbc, 0xc0):
@@ -223,8 +288,26 @@ class V7bBundleTests(BundleTests):
             self.corrupt(image.name, offset)
         manifest = self.bundle / "SHA256SUMS"
         manifest.write_text(manifest.read_text().replace(
-            v.REVIEW_HASHES[v.V7B], v.sha256(image.read_bytes()).hexdigest()))
+            v.REVIEW_HASHES[self.variant], v.sha256(image.read_bytes()).hexdigest()))
         self.reject("reviewed candidate digest")
+
+
+class V7cBundleTests(V7bBundleTests):
+    v7b = False
+    v7c = True
+    variant = v.V7C
+    core = "prism-v7c-core"
+    marker = "prism_bss_cleared"
+    check = staticmethod(v.check_bss_cleared)
+
+    def test_linked_loop(self):
+        s, raw, _ = v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")
+        for pc in (s[self.marker] - 4, s[self.marker + "_end"] + 0x80,
+                   s[self.marker + "_end"] + 0x84):
+            data = bytearray(raw)
+            data[pc - v.CORE] ^= 1
+            with self.subTest(pc=pc), self.assertRaisesRegex(ValueError, "BSS loop"):
+                self.check(s, data)
 
 
 if __name__ == "__main__":

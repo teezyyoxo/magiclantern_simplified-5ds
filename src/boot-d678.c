@@ -300,6 +300,9 @@ copy_and_restart(int offset)
     // but before doing so we make our edits.
 
     zero_bss();
+#ifdef ML_DIAG_BSS_CLEARED
+    asm volatile (ML_DIAG_BSS_CLEARED);
+#endif
 
     // Copy the firmware to somewhere safe in memory
     const uint8_t *const firmware_start = (void *)MAIN_FIRMWARE_ADDR;

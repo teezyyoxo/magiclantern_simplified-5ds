@@ -36,3 +36,10 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - The linked V7b image puts the reservation word before the relocation buffer. Updated the BSS and relocation checks and pinned both reviewed digests. The marker precedes the first zero store. The owner subsequently reported a sustained red lamp and failure to boot with the SD installed. Hardware tests are suspended. The recorded short–long–short group ends four frames before sustained red. The SD file still lacks an independent readback. The linked review found no V7b-specific fault. See the Prism hardware ledger.
 - Non-diagnostic boot objects matched after stripping debug information. The ordinary loader with fixed banner and V5 core was identical before and after the change. The full application still fails on undefined `PLAY_MODE` in console compilation on both trees. RWX linker warnings remain.
 - AI-assisted code, tests and documentation for this fork. Follow the upstream LLM policy before proposing any contribution.
+
+## 2026-12-18 • V7c BSS completion
+
+- Moved the [opt-in marker](README.md#v7c-bss-completion) past the last BSS store for stage 6. The new long–short–short group keeps the V7b delay, core size, BSS bounds and relocation base. V7b remains a separate target.
+- Three clean builds matched. All 53 tests passed including 14 V7c tests. The retained V5 through V7b packages matched. A separate Ghidra negative control rejected marker entry after just 127 stores. The ordinary application retains the existing `PLAY_MODE` error.
+- The owner recorded two long–short–short groups of 31, 11 and 11 lit frames each, followed by Canon sensor cleaning and responsive menus at power-on. The owner confirmed normal shutdown without battery removal. Independent SD readback and post-init attribution remain open.
+- AI-assisted diagnostics, tests, video analysis and documentation for this fork.
