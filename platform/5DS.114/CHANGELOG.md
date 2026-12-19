@@ -85,4 +85,5 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Added the opt-in [short–short–long–short marker](README.md#v7i-initialization-task-entry) inside `my_init_task()`. Halved the programmed wait unit and left the final lamp state OFF.
 - Verified four-argument preservation, the unchanged memory reservation and the pre-hook path under synthetic dispatch. Three builds matched and all 141 tests passed, including 16 V7i tests. Six altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
-- Camera observation and SD readback are pending. The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation and documentation.
+- V7i passed at insertion. The marker lasted 0.767 s with 6, 6, 16 and 6 lit frames. The lamp cleared at 7.820 s. Power-on, shooting, shutdown and SD readback remain unverified.
+- The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.
