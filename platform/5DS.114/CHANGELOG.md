@@ -73,3 +73,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Three clean builds matched and all 109 tests passed. Five additional emulator controls rejected missing or incorrect calls, lost Thumb state and register corruption. Older packages reproduced. Ordinary boot objects matched after stripping debug data.
 - V7g passed. Video shows long–long–short at insertion with 31, 31 and 11 lit frames. The lamp cleared at 7.670 s. The owner separately confirmed normal power-on, shutdown and successful SD readback. No independent card comparison was available.
 - The full application still stops on undefined `PLAY_MODE`. AI-assisted source, tests, video analysis and documentation.
+
+## 2026-12-19 • V7h task creation wrapper
+
+- Added an opt-in [four-pulse marker](README.md#v7h-task-creation-wrapper) before the first memory check in `my_create_init_task()`. It preserves all three arguments and uses no stack.
+- Three clean builds matched and all 125 tests passed, including 15 V7h tests. Six additional emulator controls rejected altered copies. Earlier packages and ordinary boot objects reproduced.
+- The full application remains blocked by undefined `PLAY_MODE`. AI-assisted implementation, tests and documentation. No V7h camera observation or SD readback yet.

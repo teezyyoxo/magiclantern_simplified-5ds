@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d, V7e, V7f and V7g are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d, V7e, V7f, V7g and V7h are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
 
 ## V6 build on the development Mac
 
@@ -167,3 +167,19 @@ make -C platform/5DS.114 prism-v7g-validate prism-v7g-test
 The default platform output is `build/prism-v7g/`. Override `PRISM_V7G_OUT` for a fresh destination. The complete package is `prism-v7g-startup.bin`, 5,408 bytes, SHA-256 `7f0a324416e420bb63887303845344dee05d5b08313578e80e3a6e2e3b9faf4d`. The core alone is incomplete.
 
 The relocation base moved four bytes earlier to `0x001CCA40`. The total memory reservation is unchanged. Validation checks the four adjusted targets, cache return, Thumb entry at `0x001CCA4C`, BLX to the marker at `0x001CC604` and the tail call to stock Thumb code. The probe avoids the new stack and restores R2 and flags. The stock path overwrites R0, R1 and R3 before consuming their previous values. The two long pulses each lasted 31 frames and the short pulse lasted 11 frames at roughly 60 fps. The marker alone cannot confirm return from the stock routine or task creation. The earlier V7b hang remains unresolved.
+
+## V7h task creation wrapper
+
+**Offline only.** Stage 11 uses the existing BLX from relocated cstart into `my_create_init_task()`. The marker precedes the descriptor checks. Its only scratch registers are R3 and R12. The following two loads and compare replace these and NZCV. All three arguments, the stack and return address are preserved. The V7g diagnostic is absent. The four branch edits and total memory reservation retain the V7g layout.
+
+Use the V7g environment and the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7h
+make -C platform/5DS.114 prism-v7h
+make -C platform/5DS.114 prism-v7h-validate prism-v7h-test
+```
+
+The full package is `build/prism-v7h/prism-v7h-creator.bin` under this platform, 5,408 bytes, SHA-256 `f39333e1064b3a235c918bced03b1d048d47d78625607e25bc4d4c738f60847f`. Use `PRISM_V7H_OUT` for a separate output directory. The 1,600-byte core alone is incomplete.
+
+**Short–short–short–long.** Two dark ticks precede four pulses. A dark tick follows each pulse. The opening indication and later return to red are separate. The 12-tick marker starts at `0x001CC534` and ends at `0x001CC620`. Validation checks the descriptor, guard instructions, task pointer and handoff to `0xFE3F3FC8` offline. A physical marker would support wrapper entry. Task creation, ML initialization and recovery remain unverified.

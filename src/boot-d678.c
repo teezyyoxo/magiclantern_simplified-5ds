@@ -123,6 +123,9 @@ static void my_bzero32(void *buf, size_t len)
 
 static void my_create_init_task(struct dryos_init_info *dryos, uint32_t init_task, uint32_t c)
 {
+#ifdef ML_DIAG_CREATE_ENTRY
+    ML_DIAG_CREATE_ENTRY;
+#endif
 #ifdef CONFIG_FIXUP_BOOT_MEMORY
     // DIGIC X (and 8?) re-use the same memory range for coprocessors and autoexec.bin
     // This leads into unexpected behaviour (camera crashes), as described below.

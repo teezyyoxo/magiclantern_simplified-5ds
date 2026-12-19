@@ -2,8 +2,8 @@
  * Included only in the privately staged 5DS.114 diagnostics. The restart probes use stack.
  * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
  */
-#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 10
-#error Expected a 5DS.114 diagnostic stage (0 through 10)
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 11
+#error Expected a 5DS.114 diagnostic stage (0 through 11)
 #endif
 
 #define PRISM_BEGIN \
@@ -70,9 +70,10 @@
     PRISM_OFF PRISM_WAIT(0x01000000) PRISM_PULSE(PRISM_SHORT) \
     PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_LONG) PRISM_ON \
     PRISM_END "pop {r0-r3}\n" "prism_cache_returned_end:\n"
-#elif PRISM_STAGE == 10
+#elif PRISM_STAGE >= 10
 /* Address only, for checking the cache return and the transfer in the ELF. */
 #define ML_DIAG_CACHE_RETURNED "prism_reloc_handoff:\n"
+#if PRISM_STAGE == 10
 /* V7g. The relocated Thumb BLX has switched to this ARM wrapper.
  * Avoid using the new SP. The wrapper loads R3 and the first two
  * pre_cstart instructions replace R0 and R1 before reading either. */
@@ -82,6 +83,28 @@
                   PRISM_PULSE(PRISM_LONG) PRISM_PULSE(PRISM_SHORT) PRISM_ON \
                   PRISM_END "mov r2, r3\n" "prism_relocated_startup_end:\n" \
                   ::: "r0", "r1", "r2", "r3", "cc", "memory")
+#elif PRISM_STAGE == 11
+/* V7h. Three arguments are live at the existing ARM wrapper. Use only
+ * R3, R12 and NZCV, overwritten by its first two loads and compare.
+ * Four pulses, still 12 ticks including the leading and final gaps.
+ * Reuse two literals to stay within the V7g core allocation. */
+#define PRISM_CREATE_ON \
+    "ldr r3, =0xd0002\n" "str r3, [r12]\n" "dsb sy\n"
+#define PRISM_CREATE_OFF \
+    "ldr r3, =0xc0003\n" "str r3, [r12]\n" "dsb sy\n"
+#define PRISM_CREATE_WAIT(count) \
+    "mov r3, #" #count "\n" "1: subs r3, r3, #1\n" "bne 1b\n"
+#define PRISM_CREATE_PULSE(count) \
+    PRISM_CREATE_ON PRISM_CREATE_WAIT(count) PRISM_CREATE_OFF PRISM_CREATE_WAIT(0x00800000)
+#define ML_DIAG_CREATE_ENTRY \
+    asm volatile ("prism_create_entry:\n" \
+                  "movw r12, #0x089c\n" "movt r12, #0xd20b\n" \
+                  PRISM_CREATE_OFF PRISM_CREATE_WAIT(0x01000000) \
+                  PRISM_CREATE_PULSE(0x00800000) PRISM_CREATE_PULSE(0x00800000) \
+                  PRISM_CREATE_PULSE(0x00800000) PRISM_CREATE_PULSE(0x01800000) \
+                  PRISM_CREATE_ON "prism_create_entry_end:\n" \
+                  ::: "r3", "r12", "cc", "memory")
+#endif
 #endif
 #elif PRISM_STAGE == 0
 #define ML_DIAG_ENTRY \

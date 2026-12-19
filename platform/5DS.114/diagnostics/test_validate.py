@@ -17,6 +17,7 @@ class BundleTests(unittest.TestCase):
     v7e = False
     v7f = False
     v7g = False
+    v7h = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -36,7 +37,7 @@ class BundleTests(unittest.TestCase):
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
             v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d,
-                       self.v7e, self.v7f, self.v7g)
+                       self.v7e, self.v7f, self.v7g, self.v7h)
 
 
 class ValidatorTests(BundleTests):
@@ -627,6 +628,62 @@ class V7gBundleTests(V7bBundleTests):
             struct.pack_into("<I", data, pc-v.CORE, op)
             with self.subTest(pc=pc), self.assertRaises(ValueError):
                 self.check(s, data)
+
+
+class V7hTests(unittest.TestCase):
+    def test_four_pulse_delays(self):
+        probe = v.inner_sequences()[v.V7H]
+        self.assertEqual(len(probe), 236)
+        self.assertEqual([v.word(probe, i) for i in range(20, 224, 24)],
+                         [0xe3a03401] + [0xe3a03502] * 6 + [0xe3a03506, 0xe3a03502])
+
+    def test_alternating_literal_targets(self):
+        probe = v.create_marker_bytes()
+        for i in range(10):
+            offset = 8 + i * 24
+            load, store, barrier = struct.unpack_from("<3I", probe, offset)
+            self.assertEqual((load >> 12, store, barrier), (0xe59f3, 0xe58c3000, 0xf57ff04f))
+            self.assertEqual(0x1cc534 + offset + 8 + (load & 4095), 0x1cc8ac + 4 * (i % 2))
+
+    def test_no_earlier_signal(self):
+        for variant, probe in v.inner_sequences().items():
+            if variant != v.V7H:
+                self.assertNotIn(probe, v.create_marker_bytes())
+
+
+class V7hBundleTests(V7gBundleTests):
+    v7g = False
+    v7h = True
+    variant = v.V7H
+    core = "prism-v7h-core"
+    marker = "prism_create_entry"
+    check = staticmethod(v.check_create_entry)
+
+    def test_each_wrapper_and_restart_word(self):
+        s, raw = self.linked()
+        for start, stop in ((s[self.marker], s["my_pre_cstart_func"] + 12),
+                            (s["copy_and_restart"], s["copy_and_restart"] + 0xf0)):
+            for pc in range(start, stop, 4):
+                data = bytearray(raw)
+                data[pc - v.CORE] ^= 1
+                with self.subTest(pc=pc), self.assertRaises(ValueError):
+                    self.check(s, data)
+
+    def test_stack_access_and_lost_thumb_state(self):
+        s, raw = self.linked()
+        for pc, op in ((s[self.marker], 0xe92d000f), (s[self.marker]+20, 0xe3a02000),
+                       (s["my_pre_cstart_func"]+8, s["pre_cstart_func"]-1),
+                       (s["copy_and_restart"]+0xe4, s["_reloc"]+12)):
+            data = bytearray(raw)
+            struct.pack_into("<I", data, pc-v.CORE, op)
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                self.check(s, data)
+
+    def test_task_destinations(self):
+        s, raw = self.linked()
+        for name in ("my_init_task", "create_init_task"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.check(dict(s, **{name: s[name]+4}), raw)
 
 
 if __name__ == "__main__":
