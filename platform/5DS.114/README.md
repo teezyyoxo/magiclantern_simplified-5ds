@@ -202,7 +202,7 @@ The full package is `build/prism-v7i/prism-v7i-taskrun.bin` under this platform,
 
 ## V7j pre-init hook
 
-**Offline checks passed. Camera observation pending.** Stage 13 rebuilds `boot_hooks.o` in the private diagnostic tree. The only marker runs in `diagnostics/boot_hooks.c` after the pre-init stage store and before the original lamp-off store and return. The task entry marker is absent. The reservation remains `0x840` bytes.
+**V7j passed at insertion.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7j-hardware-evidence) shows four pulses of 6, 16, 6 and 6 frames at about 60 fps. Six dark frames separate the marker from later light. The lamp cleared at 6.437 s. Power-on, shooting, shutdown and SD readback remain unverified. Stage 13 rebuilds `boot_hooks.o` in the private diagnostic tree. The only marker runs in `diagnostics/boot_hooks.c` after the pre-init stage store and before the original lamp-off store and return. The task entry marker is absent. The reservation remains `0x840` bytes.
 
 Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
 
@@ -214,4 +214,4 @@ make -C platform/5DS.114 prism-v7j-validate prism-v7j-test
 
 The complete package is `build/prism-v7j/prism-v7j-preinit.bin` under this platform, 5,408 bytes, SHA-256 `e50590ed32048798002e20294cd3296b0c6e65007f174d7b8df8533e04208b95`. Use `PRISM_V7J_OUT` for a separate output directory. The 1,600-byte core is incomplete.
 
-**Short–long–short–short.** The long pulse is second. A one-unit dark wait after the last pulse helps separate the marker from later light. V7j uses V7i’s short wait unit. The marker spans `[0x001CC89C, 0x001CC97C)` and adds no stack operations. Validation follows a synthetic task dispatch through the hook and verifies the four arguments at stock Thumb entry. A physical marker would support reaching the pre-init stage. Hook return, stock initialization and the post-hook remain unverified on hardware.
+**Short–long–short–short.** The long pulse is second. A one-unit dark wait after the last pulse helps separate the marker from later light. V7j uses V7i’s short wait unit. The marker spans `[0x001CC89C, 0x001CC97C)` and adds no stack operations. Validation follows a synthetic task dispatch through the hook and verifies the four arguments at stock Thumb entry. The observed marker supports reaching the pre-init stage. Hook return, stock initialization and the post-hook remain unverified on hardware.
