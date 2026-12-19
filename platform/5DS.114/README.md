@@ -120,7 +120,7 @@ After four dark ticks the probe emits two short flashes and one long flash, each
 
 ## V7e branch patching
 
-**Successful hardware observation.** The [V7e recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7e-hardware-evidence) shows two long–short–long groups, responsive Canon menus on 1.1.4 and apparent normal shutdown. Independent SD readback remains open. On the reviewed image, stage 8 marks return from the fourth existing patch call before inner cache synchronization. The V7b hang remains unexplained.
+**Successful hardware observation.** The [V7e recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7e-hardware-evidence) shows two long–short–long groups, responsive Canon menus on 1.1.4 and apparent normal shutdown. The owner confirmed a pass. No separate SD readback record was supplied. On the reviewed image, stage 8 marks return from the fourth existing patch call before inner cache synchronization. The V7b hang remains unexplained.
 
 Use the same environment as V7d with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. Run from the ML root.
 
@@ -138,7 +138,7 @@ Six synthetic tests and eight package tests cover the two loops, four calls, lit
 
 ## V7f cache return
 
-**Successful insertion observation.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7f-hardware-evidence) shows one short–long–long group and lamp clearance. The clip does not cover power-on or shutdown. SD readback remains open. Stage 9 checks whether the inner `sync_caches()` call returns before the branch to relocated startup. Use the V7e environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+**Successful insertion observation.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7f-hardware-evidence) shows one short–long–long group and lamp clearance. The owner did not test power-on, shutdown or SD readback on V7f. Stage 9 checks whether the inner `sync_caches()` call returns before the branch to relocated startup. Use the V7e environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
 
 ```sh
 make -C platform/5DS.114 prism-v7f
@@ -154,7 +154,7 @@ Ghidra uses synthetic cache geometry and checks maintenance instruction order, t
 
 ## V7g relocated startup
 
-**Offline only.** Stage 10 places one **long–long–short** marker at entry to the ARM pre-cstart wrapper. Its existing caller is in the relocated Thumb startup block. The earlier cache-return site now carries only a symbol for validation. The separate outer indication, two dark ticks before the group, one dark tick after each pulse and final return to red follow the V7f convention.
+**V7g passed.** The [insertion recording](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7g-hardware-evidence) shows long–long–short and lamp clearance. The owner separately confirmed normal power-on, shutdown and successful SD readback. Stage 10 places one **long–long–short** marker at entry to the ARM pre-cstart wrapper. Its existing caller is in the relocated Thumb startup block. The earlier cache-return site now carries only a symbol for validation. The separate outer indication, two dark ticks before the group, one dark tick after each pulse and final return to red follow the V7f convention.
 
 From the ML root, use the V7f toolchain and matching Prism `research/5ds/ghidra/PrismRelocCheck.java`.
 
@@ -166,4 +166,4 @@ make -C platform/5DS.114 prism-v7g-validate prism-v7g-test
 
 The default platform output is `build/prism-v7g/`. Override `PRISM_V7G_OUT` for a fresh destination. The complete package is `prism-v7g-startup.bin`, 5,408 bytes, SHA-256 `7f0a324416e420bb63887303845344dee05d5b08313578e80e3a6e2e3b9faf4d`. The core alone is incomplete.
 
-The relocation base moved four bytes earlier to `0x001CCA40`. The total memory reservation is unchanged. Validation checks the four adjusted targets, cache return, Thumb entry at `0x001CCA4C`, BLX to the marker at `0x001CC604` and the tail call to stock Thumb code. The probe avoids the new stack and restores R2 and flags. The stock path overwrites R0, R1 and R3 before consuming their previous values. Physical timing and LED access at this stage are unknown. The marker alone cannot confirm return from the stock routine or task creation. The earlier V7b hang remains unresolved.
+The relocation base moved four bytes earlier to `0x001CCA40`. The total memory reservation is unchanged. Validation checks the four adjusted targets, cache return, Thumb entry at `0x001CCA4C`, BLX to the marker at `0x001CC604` and the tail call to stock Thumb code. The probe avoids the new stack and restores R2 and flags. The stock path overwrites R0, R1 and R3 before consuming their previous values. The two long pulses each lasted 31 frames and the short pulse lasted 11 frames at roughly 60 fps. The marker alone cannot confirm return from the stock routine or task creation. The earlier V7b hang remains unresolved.

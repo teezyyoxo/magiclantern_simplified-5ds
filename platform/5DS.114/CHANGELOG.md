@@ -56,7 +56,7 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Added an [opt-in long–short–long marker](README.md#v7e-branch-patching) after all four RAM branch edits and before inner cache synchronization. The marker size, total delay and memory layout remain the same as V7d.
 - Three builds matched. All 81 offline tests passed, including 14 V7e checks. Validation rejected temporary copies with missing calls or an incorrect destination. V6 through V7d packages were unchanged.
-- The owner recorded long–short–long twice, with 32/11/39 and 31/11/39 lit frames. Each gap lasted nine frames. The last pulse ran longer than the first both times despite equal programmed delays. The lamp cleared, Canon menus responded and the shutdown sequence looked normal. Independent SD readback is pending.
+- The owner recorded long–short–long twice, with 32/11/39 and 31/11/39 lit frames. Each gap lasted nine frames. The last pulse ran longer than the first both times despite equal programmed delays. The lamp cleared, Canon menus responded and the shutdown sequence looked normal. The owner confirmed a pass. No separate readback record was supplied.
 - AI-assisted source, tests, video analysis and documentation. The V7b incident remains open.
 
 ## 2026-12-19 • V7f cache return
@@ -64,11 +64,12 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Added an [opt-in short–long–long marker](README.md#v7f-cache-return) immediately after the inner cache call. No changes to the default boot objects after stripping debug data or to the fixed-input loader.
 - Three clean builds matched. All 95 tests across Prism and the ML diagnostics passed. Five additional Ghidra controls rejected missed calls, incomplete cache processing and an incorrect Thumb destination. V5–V7e packages reproduced.
 - The ordinary application build still fails on undefined `PLAY_MODE`. Further missing definitions include button events and bitmap font tables. The diagnostic does not link the full application.
-- Observed short–long–long after insertion, with 11, 31 and 31 lit frames. The last light cleared at 9.053 s. Power-on and shutdown were outside the clip. Independent SD readback remains open.
+- Observed short–long–long after insertion, with 11, 31 and 31 lit frames. The last light cleared at 9.053 s. The owner did not test power-on, shutdown or SD readback for V7f.
 - AI-assisted code, tests, video analysis and documentation.
 
 ## 2026-12-19 • V7g relocated startup
 
 - Added the [long–long–short diagnostic](README.md#v7g-relocated-startup) at the existing call from relocated startup. The marker avoids stack writes. The linker moved the relocation buffer four bytes earlier within the same BSS bounds.
 - Three clean builds matched and all 109 tests passed. Five additional emulator controls rejected missing or incorrect calls, lost Thumb state and register corruption. Older packages reproduced. Ordinary boot objects matched after stripping debug data.
-- The full application still stops on undefined `PLAY_MODE`. AI-assisted source, tests and documentation. No V7g hardware observation or SD readback yet.
+- V7g passed. Video shows long–long–short at insertion with 31, 31 and 11 lit frames. The lamp cleared at 7.670 s. The owner separately confirmed normal power-on, shutdown and successful SD readback. No independent card comparison was available.
+- The full application still stops on undefined `PLAY_MODE`. AI-assisted source, tests, video analysis and documentation.
