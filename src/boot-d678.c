@@ -369,6 +369,10 @@ copy_and_restart(int offset)
     patch_thumb_branch(BR_BZERO32, (uint32_t)my_bzero32);
     patch_thumb_branch(BR_CREATE_ITASK, (uint32_t)my_create_init_task);
 
+#ifdef ML_DIAG_BRANCHES_PATCHED
+    asm volatile (ML_DIAG_BRANCHES_PATCHED);
+#endif
+
     // Make sure that our self-modifying code clears the cache
     sync_caches();
 

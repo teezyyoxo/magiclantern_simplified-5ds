@@ -51,3 +51,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - The recording shows two short–short–long groups with 11, 11 and 31 lit frames each and nine dark frames after each pulse. The lamp cleared and Canon reached sensor cleaning and SET UP4. The owner confirmed normal shutdown without battery removal.
 - Independent card readback and hardware confirmation of the later branch edits and post-init hook remain open. The V7b incident remains unresolved.
 - AI-assisted diagnostics, tests, video analysis and documentation for this fork.
+
+## 2026-12-19 • V7e branch patching
+
+- Added an [opt-in long–short–long marker](README.md#v7e-branch-patching) after all four RAM branch edits and before inner cache synchronization. The marker size, total delay and memory layout remain the same as V7d.
+- Three builds matched. All 81 offline tests passed, including 14 V7e checks. Validation rejected temporary copies with missing calls or an incorrect destination. V6 through V7d packages were unchanged.
+- AI-assisted source, tests and documentation. V7e awaits a hardware observation. The V7b incident remains open.

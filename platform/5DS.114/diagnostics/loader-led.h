@@ -2,8 +2,8 @@
  * Included only in the privately staged 5DS.114 diagnostics. The restart probes use stack.
  * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
  */
-#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 7
-#error Expected a 5DS.114 diagnostic stage (0 through 7)
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 8
+#error Expected a 5DS.114 diagnostic stage (0 through 8)
 #endif
 
 #define PRISM_BEGIN \
@@ -48,13 +48,21 @@
     PRISM_OFF PRISM_GAP PRISM_PULSE(PRISM_LONG) \
     PRISM_PULSE(PRISM_SHORT) PRISM_PULSE(PRISM_SHORT) PRISM_ON \
     PRISM_END "pop {r0-r3}\n" "prism_bss_cleared_end:\n"
-#else
+#elif PRISM_STAGE == 7
 /* V7d. Both ROM regions must be intact before any branch patch. */
 #define ML_DIAG_ROM_COPIED \
     "prism_rom_copied:\n" "push {r0-r3}\n" PRISM_BEGIN \
     PRISM_OFF PRISM_GAP PRISM_PULSE(PRISM_SHORT) \
     PRISM_PULSE(PRISM_SHORT) PRISM_PULSE(PRISM_LONG) PRISM_ON \
     PRISM_END "pop {r0-r3}\n" "prism_rom_copied_end:\n"
+#else
+/* V7e. Four patch calls have returned. Two dark ticks before the first
+ * long pulse keep the complete marker at 12 ticks like V7b through V7d. */
+#define ML_DIAG_BRANCHES_PATCHED \
+    "prism_branches_patched:\n" "push {r0-r3}\n" PRISM_BEGIN \
+    PRISM_OFF PRISM_WAIT(0x01000000) PRISM_PULSE(PRISM_LONG) \
+    PRISM_PULSE(PRISM_SHORT) PRISM_PULSE(PRISM_LONG) PRISM_ON \
+    PRISM_END "pop {r0-r3}\n" "prism_branches_patched_end:\n"
 #endif
 #elif PRISM_STAGE == 0
 #define ML_DIAG_ENTRY \

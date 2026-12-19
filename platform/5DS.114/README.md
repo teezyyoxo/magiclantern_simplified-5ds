@@ -1,6 +1,6 @@
 # EOS 5DS • firmware 1.1.4
 
-Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c and V7d are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c, V7a, V7b, V7c, V7d and V7e are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. DryOS hooks, GUI and photographic features await physical evidence.
 
 ## V6 build on the development Mac
 
@@ -117,3 +117,21 @@ make -C platform/5DS.114 prism-v7d-validate prism-v7d-test
 The opt-in target checks the reference payload first, recompiles the boot object at stage 7 and uses stage 4 for packaging. The second build compares seven files. Set `PRISM_V7D_OUT` to use a fresh directory. The complete package is `build/prism-v7d/prism-v7d-romcopy.bin`, 5,408 bytes, SHA-256 `e83522e91d1731a104df5772c457d1bda8e06e26362704490132b1789f5059b4`. The core alone is incomplete.
 
 After four dark ticks the probe emits two short flashes and one long flash, each followed by one dark tick. The final LED-on store is outside the group. Ghidra compares the full BSS with both original ROM regions in place before PUSH and after POP. The marker starts at `0x001CC728` and ends at `0x001CC814`. All four branch edits follow the marker. Six synthetic tests and eight bundle tests cover loop bodies, bounds, competing markers, delay literals, register handling, patch continuation, package consistency and digests.
+
+## V7e branch patching
+
+**Offline validation only.** V7d remains the latest hardware observation. On stock EOS 5DS 1.1.4 the stage 8 diagnostic marks the return from the fourth existing patch call, before inner cache synchronization. It adds no new branch destinations. No physical V7e observation or card readback is available. The V7b hang remains unexplained.
+
+Use the same environment as V7d with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. Run from the ML root.
+
+```sh
+make -C platform/5DS.114 prism-v7e
+make -C platform/5DS.114 prism-v7e
+make -C platform/5DS.114 prism-v7e-validate prism-v7e-test
+```
+
+The build reproduces the uninstrumented core, selects stage 8 for the boot object and packages with stage 4. A repeated build compares seven outputs. Set `PRISM_V7E_OUT` for a separate output directory. The complete 5,408-byte package is `build/prism-v7e/prism-v7e-patches.bin`, SHA-256 `03c91ea54702522ae67c56e2d3e9f58e29d9733e45ee1ecffc841823ccfe6e76`. The 1,600-byte core is incomplete.
+
+**Long–short–long.** The opening indication is separate. Two dark ticks precede the group, one dark tick follows each pulse, and a separate LED-on store follows the last gap. The total delay stays at 12 ticks. The marker starts at `0x001CC75C`, immediately after the fourth BL, and ends at `0x001CC848`. The inner cache call is at `0x001CC850`. A complete marker on the verified package would support reaching this point. It cannot prove the contents of RAM or subsequent startup.
+
+Six synthetic tests and eight package tests cover the two loops, four calls, literals, signal, continuation, competing markers, executable identity and file integrity. Ghidra checks both original copies at the first patch, each edit in sequence and preservation of the patched image across the probe. The host verifies the final four branch destinations and the rest of the copied bytes.

@@ -14,6 +14,7 @@ class BundleTests(unittest.TestCase):
     v7b = False
     v7c = False
     v7d = False
+    v7e = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -32,7 +33,7 @@ class BundleTests(unittest.TestCase):
 
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
-            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d)
+            v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d, self.v7e)
 
 
 class ValidatorTests(BundleTests):
@@ -384,6 +385,91 @@ class V7dBundleTests(V7bBundleTests):
         s, raw, _ = v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")
         end = s[self.marker + "_end"]
         for pc in (s[self.marker] - 0x24, end + 0x54, end + 12):
+            data = bytearray(raw)
+            struct.pack_into("<I", data, pc - v.CORE, 0xe320f000)
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                self.check(s, data)
+
+
+class V7eTests(unittest.TestCase):
+    """Synthetic ARM layout with four calls before the probe, no firmware data."""
+    def setUp(self):
+        self.c = dict(_start=v.CORE, copy_and_restart=v.CORE + 0x100,
+                      prism_branches_patched=v.CORE + 0x180, prism_branches_patched_end=v.CORE + 0x26c,
+                      _bss_start=v.CORE + 0x300, _bss_end=v.CORE + 0x500, _reloc=v.CORE + 0x304,
+                      patch_thumb_branch=v.CORE + 0x40, my_pre_cstart_func=v.CORE + 0x30,
+                      my_bzero32=v.CORE + 0x20, my_create_init_task=v.CORE + 0x10,
+                      sync_caches=v.CORE + 0x2d0)
+        self.data = bytearray(0x300)
+        struct.pack_into("<I", self.data, 0, 0xea00003e)
+        struct.pack_into("<19I", self.data, 0x100,
+                         0xe59f318c, 0xe3a01000, 0xe59f2188, 0xe1530002, 0x3a00005a,
+                         0xe59f4180, 0xe59f3180, 0xe1a02004, 0xe59f117c,
+                         0xe4930004, 0xe4820004, 0xe1530001, 0x1afffffb,
+                         0xe59f316c, 0xe59f216c, 0xe3c33001, 0xe28310a0, 0xe1530001, 0x1a00004e)
+        struct.pack_into("<13I", self.data, 0x14c, 0xe59f015c, 0xe2841d05, 0xe3811001, 0xebffffb8,
+                         0xe59f1150, 0xe59f0150, 0xebffffb5, 0xe59f114c, 0xe59f014c, 0xebffffb2,
+                         0xe59f1148, 0xe59f0148, 0xebffffaf)
+        self.data[0x180:0x26c] = v.marker_bytes(True, post_patch=True)
+        struct.pack_into("<10I", self.data, 0x26c, 0xe59f3058, 0xe284400d, 0xe12fff33, 0xe12fff34,
+                         0xeafffffe, 0xe4831004, 0xeaffffa0, 0xe4930004, 0xe5a20004, 0xeaffffab)
+        struct.pack_into("<15I", self.data, 0x294, self.c["_bss_start"], self.c["_bss_end"],
+                         self.c["_reloc"], 0xfe0a0000, 0xfe0a0140, 0xfe0ee2fd,
+                         self.c["_reloc"] + 0x13c, 0xfe0a00fe, self.c["my_pre_cstart_func"],
+                         0xfe0a00a4, self.c["my_bzero32"], 0xfe0ee31a, self.c["my_create_init_task"],
+                         0xfe0ee36e, self.c["sync_caches"])
+
+    def test_all_symbols(self):
+        v.check_branches_patched(self.c, self.data)
+        for name in self.c:
+            with self.subTest(symbol=name), self.assertRaises(ValueError):
+                v.check_branches_patched(dict(self.c, **{name: self.c[name] + 4}), self.data)
+
+    def test_each_instruction_and_literal(self):
+        for off in [0, *range(0x100, 0x2d0, 4)]:
+            data = self.data.copy()
+            data[off] ^= 1
+            with self.subTest(offset=off), self.assertRaises(ValueError):
+                v.check_branches_patched(self.c, data)
+
+    def test_skipped_patch(self):
+        for off in (0x158, 0x164, 0x170, 0x17c):
+            data = self.data.copy()
+            struct.pack_into("<I", data, off, 0xe320f000)
+            with self.subTest(offset=off), self.assertRaisesRegex(ValueError, "four patch calls"):
+                v.check_branches_patched(self.c, data)
+
+    def test_competing_markers(self):
+        for probe in (v.marker_bytes(False), v.marker_bytes(True), v.marker_bytes(True, post_bss=True),
+                      v.marker_bytes(True, post_copy=True), v.marker_bytes(True, post_patch=True)):
+            with self.assertRaises(ValueError):
+                v.check_branches_patched(self.c, self.data + probe)
+
+    def test_delay_and_levels(self):
+        probe = self.data[0x180:0x26c]
+        self.assertEqual([v.word(probe, i) for i in range(32, 216, 28)],
+                         [0xe3a02401, 0xe3a02506, 0xe3a02502, 0xe3a02502,
+                          0xe3a02502, 0xe3a02506, 0xe3a02502])
+        self.assertEqual([v.word(probe, i) for i in range(16, 216, 28)],
+                         [0xe3002003, 0xe3002002] * 4)
+
+    def test_cache_must_follow(self):
+        struct.pack_into("<I", self.data, 0x274, 0xe12fff34)
+        with self.assertRaisesRegex(ValueError, "cache synchronization"):
+            v.check_branches_patched(self.c, self.data)
+
+
+class V7eBundleTests(V7bBundleTests):
+    v7b = False
+    v7e = True
+    variant = v.V7E
+    core = "prism-v7e-core"
+    marker = "prism_branches_patched"
+    check = staticmethod(v.check_branches_patched)
+
+    def test_linked_patch_calls_and_cache(self):
+        s, raw, _ = v.check_elf(self.bundle / (self.core + ".elf"), v.CORE, self.tmp / "core")
+        for pc in [*(s[self.marker] - n for n in (40, 28, 16, 4)), s[self.marker + "_end"] + 8]:
             data = bytearray(raw)
             struct.pack_into("<I", data, pc - v.CORE, 0xe320f000)
             with self.subTest(pc=pc), self.assertRaises(ValueError):
