@@ -33,6 +33,9 @@ extern uint32_t _text_start[], _text_end[];
 
 static int my_init_task(int a, int b, int c, int d)
 {
+#ifdef ML_DIAG_INIT_ENTRY
+    ML_DIAG_INIT_ENTRY;
+#endif
 #ifdef ARMLIB_OVERFLOWING_BUFFER
     // An overflow in Canon code may write a zero right in the middle of ML code
     uint32_t * backup_address = 0;

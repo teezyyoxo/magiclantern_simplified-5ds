@@ -80,3 +80,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Three clean builds matched and all 125 tests passed, including 15 V7h tests. Six additional emulator controls rejected altered copies. Earlier packages and ordinary boot objects reproduced.
 - V7h passed. The four insertion pulses lasted 11, 11, 11 and 31 frames. The lamp cleared at 8.903 s. The owner confirmed power-on and shooting, with familiar startup lights and delay. Shutdown and SD readback remain unverified.
 - The full application remains blocked by undefined `PLAY_MODE`. AI-assisted implementation, tests, video analysis and documentation.
+
+## 2026-12-19 • V7i initialization task entry
+
+- Added the opt-in [short–short–long–short marker](README.md#v7i-initialization-task-entry) inside `my_init_task()`. Halved the programmed wait unit and left the final lamp state OFF.
+- Verified four-argument preservation, the unchanged memory reservation and the pre-hook path under synthetic dispatch. Three builds matched and all 141 tests passed, including 16 V7i tests. Six altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
+- Camera observation and SD readback are pending. The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation and documentation.

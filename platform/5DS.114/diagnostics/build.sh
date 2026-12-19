@@ -56,7 +56,7 @@ case "$series" in
         build_reference
         variants=(v6a-xor v6b-signature v6c-handoff)
         ;;
-    v7a|v7b|v7c|v7d|v7e|v7f|v7g|v7h)
+    v7a|v7b|v7c|v7d|v7e|v7f|v7g|v7h|v7i)
         if [[ $series != v7a ]]; then
             # Require the normal entry and boot code to still reproduce V5.
             make_diag build/prism-core.bin
@@ -85,9 +85,12 @@ PYTHON
             elif [[ $series == v7g ]]; then
                 make_diag STAGE=10 build/prism-core.bin
                 variants=(v7g-startup)
-            else
+            elif [[ $series == v7h ]]; then
                 make_diag STAGE=11 build/prism-core.bin
                 variants=(v7h-creator)
+            else
+                make_diag STAGE=12 build/prism-core.bin
+                variants=(v7i-taskrun)
             fi
         else
             make_diag STAGE=4 build/prism-core.bin
@@ -116,7 +119,7 @@ for variant in "${variants[@]}"; do
 done
 set -- "$publish" "$rom"
 if [[ $series != v6 ]]; then set -- "$@" "--$series"; fi
-if [[ $series == v7[b-h] ]]; then
+if [[ $series == v7[b-i] ]]; then
     (cd "$publish" && python3 - <<'PYTHON' > SHA256SUMS
 from hashlib import sha256
 from pathlib import Path

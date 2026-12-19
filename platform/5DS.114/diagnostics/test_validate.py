@@ -18,6 +18,7 @@ class BundleTests(unittest.TestCase):
     v7f = False
     v7g = False
     v7h = False
+    v7i = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -37,7 +38,7 @@ class BundleTests(unittest.TestCase):
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
             v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d,
-                       self.v7e, self.v7f, self.v7g, self.v7h)
+                       self.v7e, self.v7f, self.v7g, self.v7h, self.v7i)
 
 
 class ValidatorTests(BundleTests):
@@ -684,6 +685,53 @@ class V7hBundleTests(V7gBundleTests):
         for name in ("my_init_task", "create_init_task"):
             with self.subTest(name=name), self.assertRaises(ValueError):
                 self.check(dict(s, **{name: s[name]+4}), raw)
+
+
+class V7iTests(unittest.TestCase):
+    def test_short_short_long_short(self):
+        probe = v.inner_sequences()[v.V7I]
+        self.assertEqual(len(probe), 212)
+        self.assertEqual([v.word(probe, i) for i in range(20, 212, 24)],
+                         [0xe3a03502] + [0xe3a03501] * 4 + [0xe3a03503] + [0xe3a03501] * 2)
+
+    def test_alternating_literals_end_off(self):
+        probe = v.create_marker_bytes(task=True)
+        for i in range(9):
+            offset = 8 + i * 24
+            load, store, barrier = struct.unpack_from("<3I", probe, offset)
+            self.assertEqual((load >> 12, store, barrier), (0xe59f3, 0xe58c3000, 0xf57ff04f))
+            self.assertEqual(0x1cc62c + offset + 8 + (load & 4095), 0x1cc894 + 4 * (i % 2))
+
+    def test_no_earlier_signal(self):
+        for variant, probe in v.inner_sequences().items():
+            if variant != v.V7I:
+                self.assertNotIn(probe, v.create_marker_bytes(task=True))
+
+
+class V7iBundleTests(V7hBundleTests):
+    v7h = False
+    v7i = True
+    variant = v.V7I
+    core = "prism-v7i-core"
+    marker = "prism_init_entry"
+    check = staticmethod(v.check_init_entry)
+
+    def test_each_wrapper_and_restart_word(self):
+        s, raw = self.linked()
+        for start, stop in ((s["my_create_init_task"], s["my_pre_cstart_func"] + 12),
+                            (s["my_init_task"], s["copy_and_restart"] + 0xf0),
+                            (s["boot_pre_init_task"], s["boot_post_init_task"])):
+            for pc in range(start, stop, 4):
+                data = bytearray(raw)
+                data[pc - v.CORE] ^= 1
+                with self.subTest(pc=pc), self.assertRaises(ValueError):
+                    self.check(s, data)
+
+    def test_init_symbols_and_state(self):
+        s, raw = self.linked()
+        for name in ("boot_pre_init_task", "boot_post_init_task", "init_task", "prism_boot_stage"):
+            with self.subTest(name=name), self.assertRaises(ValueError):
+                self.check(dict(s, **{name: s[name] ^ 1}), raw)
 
 
 if __name__ == "__main__":

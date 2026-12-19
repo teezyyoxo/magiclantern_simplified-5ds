@@ -183,3 +183,19 @@ make -C platform/5DS.114 prism-v7h-validate prism-v7h-test
 The full package is `build/prism-v7h/prism-v7h-creator.bin` under this platform, 5,408 bytes, SHA-256 `f39333e1064b3a235c918bced03b1d048d47d78625607e25bc4d4c738f60847f`. Use `PRISM_V7H_OUT` for a separate output directory. The 1,600-byte core alone is incomplete.
 
 **Short–short–short–long.** Two dark ticks precede four pulses. A dark tick follows each pulse. The opening indication and later return to red are separate. The 12-tick marker starts at `0x001CC534` and ends at `0x001CC620`. Validation checks the descriptor, guard instructions, task pointer and handoff to `0xFE3F3FC8` offline. The observed marker supports wrapper entry. Task creation, ML initialization and recovery remain unverified.
+
+## V7i initialization task entry
+
+**Offline checks passed. Camera observation pending.** Stage 12 places a single marker at the first statement of `my_init_task()` in `src/boot.h`. Only the staged 5DS.114 diagnostic supplies `ML_DIAG_INIT_ENTRY`. The linked prologue saves all four arguments before the marker uses R3, R12 and flags. No extra stack space is used by the marker. The creator keeps the existing memory checks and `0x840` reservation.
+
+Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7i
+make -C platform/5DS.114 prism-v7i
+make -C platform/5DS.114 prism-v7i-validate prism-v7i-test
+```
+
+The full package is `build/prism-v7i/prism-v7i-taskrun.bin` under this platform, 5,408 bytes, SHA-256 `443e3432606f3a23eed5347de7d1283d2b71b7e1b2dcf38c356bd800d82e3dc4`. Use `PRISM_V7I_OUT` for a separate output directory. The 1,600-byte core is incomplete.
+
+**Short–short–long–short.** Two dark units precede the group, with one dark unit between pulses. Each unit uses half V7h’s short loop count. The last pulse ends dark. Later activity, including possible equal post-hook pulses, is separate. The marker runs at `0x001CC62C` before the usage store and pre-hook. Validation injects a synthetic task launch after checking the handoff to Canon’s creator. It follows the saved arguments to stock Thumb entry. Actual scheduling, timing, stock return and ML initialization remain unverified.
