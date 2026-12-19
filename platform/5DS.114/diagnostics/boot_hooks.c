@@ -20,6 +20,9 @@ void boot_pre_init_task(void)
 void boot_post_init_task(void)
 {
     prism_boot_stage = 0x50524902;
+#ifdef ML_DIAG_POST_INIT
+    ML_DIAG_POST_INIT;
+#endif
 
     for (int i = 0; i < 3; i++)
     {

@@ -94,3 +94,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Verified the stage write, hook return, memory reservation and all four forwarded arguments under synthetic dispatch. Three builds matched, all 158 tests passed including 17 V7j tests, and eight altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
 - V7j passed at insertion. The marker lasted 0.767 s with 6, 16, 6 and 6 lit frames. The dark gap before later light increased from one frame on V7i to six on V7j. The lamp cleared at 6.437 s. Power-on, shooting, shutdown and SD readback remain unverified.
 - The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.
+
+## 2026-12-19 • V7k post-init hook
+
+- Moved the opt-in [four-pulse marker](README.md#v7k-post-init-hook) to the post-init stage before the three-flash loop. The long pulse comes first.
+- Verified the call order, stages, six sleep requests and preserved task result with simulated returns. Three builds matched, all 176 tests passed including 18 V7k tests, and ten altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
+- Camera observation and SD readback are pending. The full application build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation and documentation.

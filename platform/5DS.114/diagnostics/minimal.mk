@@ -2,7 +2,7 @@
 build/reboot.o: CFLAGS += -include diagnostics/loader-led.h -DPRISM_STAGE=$(STAGE)
 ifeq ($(STAGE),4)
 build/entry.o: AFLAGS += -march=armv7-r -marm -I. -DCONFIG_$(MODEL)_$(FW_VERSION)=1 -include diagnostics/inner-entry.h
-else ifneq ($(filter 5 6 7 8 9 10 11 12 13,$(STAGE)),)
+else ifneq ($(filter 5 6 7 8 9 10 11 12 13 14,$(STAGE)),)
 build/boot-d678.o: CFLAGS += -marm -include diagnostics/loader-led.h -DPRISM_STAGE=$(STAGE)
 endif
 BUILD_DATE := 2026-12-10
@@ -10,7 +10,7 @@ CFLAGS += -fdebug-prefix-map=$(CURDIR)=platform/5DS.114
 .PHONY: diagnostic
 diagnostic: build/autoexec.bin
 
-ifeq ($(STAGE),13)
+ifneq ($(filter 13 14,$(STAGE)),)
 build/boot_hooks.o: private hook_flags := -I. -DCONFIG_$(MODEL)_$(FW_VERSION)=1 -include diagnostics/loader-led.h -DPRISM_STAGE=$(STAGE)
 endif
 build/boot_hooks.o: diagnostics/boot_hooks.c | build

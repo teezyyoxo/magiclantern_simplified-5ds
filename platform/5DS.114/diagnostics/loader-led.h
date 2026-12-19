@@ -2,8 +2,8 @@
  * Included only in the privately staged 5DS.114 diagnostics. The restart probes use stack.
  * One short tick is half of one v5 on-delay. Numeric labels are local to a wait.
  */
-#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 13
-#error Expected a 5DS.114 diagnostic stage (0 through 13)
+#if !defined(CONFIG_5DS_114) || !defined(PRISM_STAGE) || PRISM_STAGE < 0 || PRISM_STAGE > 14
+#error Expected a 5DS.114 diagnostic stage (0 through 14)
 #endif
 
 #define PRISM_BEGIN \
@@ -105,7 +105,7 @@
                   PRISM_CREATE_PULSE(0x00800000) PRISM_CREATE_PULSE(0x01800000) \
                   PRISM_TASK_ON "prism_create_entry_end:\n" \
                   ::: "r3", "r12", "cc", "memory")
-#elif PRISM_STAGE == 12 || PRISM_STAGE == 13
+#elif PRISM_STAGE >= 12
 #define PRISM_INIT_PULSE(count) PRISM_TASK_PULSE(count) PRISM_TASK_WAIT(0x00400000)
 #if PRISM_STAGE == 12
 /* V7i. R3 carries the fourth argument. The compiler must preserve it
@@ -118,7 +118,7 @@
                   PRISM_INIT_PULSE(0x00400000) PRISM_INIT_PULSE(0x00400000) \
                   PRISM_INIT_PULSE(0x00c00000) PRISM_TASK_PULSE(0x00400000) \
                   "prism_init_entry_end:\n" ::: "r3", "r12", "cc", "memory")
-#else
+#elif PRISM_STAGE == 13
 /* V7j. After the pre-init stage store, signal short-long-short-short.
  * Leave one dark unit before the original LED-off store and return. */
 #define ML_DIAG_PRE_INIT \
@@ -128,6 +128,16 @@
                   PRISM_INIT_PULSE(0x00400000) PRISM_INIT_PULSE(0x00c00000) \
                   PRISM_INIT_PULSE(0x00400000) PRISM_INIT_PULSE(0x00400000) \
                   "prism_pre_init_end:\n" ::: "r3", "r12", "cc", "memory")
+#elif PRISM_STAGE == 14
+/* V7k. After Canon init returns and the post-init stage is stored,
+ * signal long-short-short-short before the existing sleep-based loop. */
+#define ML_DIAG_POST_INIT \
+    asm volatile ("prism_post_init:\n" \
+                  "movw r12, #0x089c\n" "movt r12, #0xd20b\n" \
+                  PRISM_TASK_OFF PRISM_TASK_WAIT(0x00800000) \
+                  PRISM_INIT_PULSE(0x00c00000) PRISM_INIT_PULSE(0x00400000) \
+                  PRISM_INIT_PULSE(0x00400000) PRISM_INIT_PULSE(0x00400000) \
+                  "prism_post_init_end:\n" ::: "r3", "r12", "cc", "memory")
 #endif
 #endif
 #endif

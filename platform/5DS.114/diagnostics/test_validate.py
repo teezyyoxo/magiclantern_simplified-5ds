@@ -20,6 +20,7 @@ class BundleTests(unittest.TestCase):
     v7h = False
     v7i = False
     v7j = False
+    v7k = False
 
     def setUp(self):
         scratch = tempfile.TemporaryDirectory()
@@ -39,7 +40,7 @@ class BundleTests(unittest.TestCase):
     def reject(self, reason):
         with self.assertRaisesRegex(ValueError, reason):
             v.validate(self.bundle, self.rom, self.tmp, self.v7a, self.v7b, self.v7c, self.v7d,
-                       self.v7e, self.v7f, self.v7g, self.v7h, self.v7i, self.v7j)
+                       self.v7e, self.v7f, self.v7g, self.v7h, self.v7i, self.v7j, self.v7k)
 
 
 class ValidatorTests(BundleTests):
@@ -783,6 +784,62 @@ class V7jBundleTests(V7iBundleTests):
             struct.pack_into("<I", data, pc-v.CORE, 0xe320f000)
             with self.subTest(pc=pc), self.assertRaises(ValueError):
                 self.check(s, data)
+
+
+class V7kTests(unittest.TestCase):
+    def test_long_short_short_short_and_gaps(self):
+        probe = v.inner_sequences()[v.V7K]
+        self.assertEqual(len(probe), 224)
+        self.assertEqual([v.word(probe, i) for i in range(20, 224, 24)],
+                         [0xe3a03502, 0xe3a03503] + [0xe3a03501] * 7)
+
+    def test_alternating_literals_end_off(self):
+        probe = v.create_marker_bytes(v.V7K)
+        for i in range(9):
+            offset = 8 + i * 24
+            load, store, barrier = struct.unpack_from("<3I", probe, offset)
+            self.assertEqual((load >> 12, store, barrier), (0xe59f3, 0xe58c3000, 0xf57ff04f))
+            self.assertEqual(0x1cc8cc + offset + 8 + (load & 4095), 0x1cca00 + 4 * (i % 2))
+
+    def test_no_earlier_signal(self):
+        for variant, probe in v.inner_sequences().items():
+            if variant != v.V7K:
+                self.assertNotIn(probe, v.create_marker_bytes(v.V7K))
+
+
+class V7kBundleTests(V7iBundleTests):
+    v7i = False
+    v7k = True
+    variant = v.V7K
+    core = "prism-v7k-core"
+    marker = "prism_post_init"
+    check = staticmethod(v.check_post_init)
+
+    def test_each_wrapper_and_restart_word(self):
+        s, raw = self.linked()
+        for start, stop in ((s["my_create_init_task"], s["my_pre_cstart_func"] + 12),
+                            (s["my_init_task"], s["copy_and_restart"] + 0xe8),
+                            (s["boot_pre_init_task"], s[self.marker+"_end"] + 100)):
+            for pc in range(start, stop, 4):
+                data = bytearray(raw)
+                data[pc - v.CORE] ^= 1
+                with self.subTest(pc=pc), self.assertRaises(ValueError):
+                    self.check(s, data)
+
+    def test_stock_call_result_and_hook_order(self):
+        s, raw = self.linked()
+        # Skip stock init, its return-value save, the post-hook, the result
+        # restore, the post stage write or the completion write.
+        for pc in (0x1cc6a0, 0x1cc6a8, 0x1cc6ac, 0x1cc6b0, 0x1cc8c8, 0x1cc9e0):
+            data = bytearray(raw)
+            struct.pack_into("<I", data, pc-v.CORE, 0xe320f000)
+            with self.subTest(pc=pc), self.assertRaises(ValueError):
+                self.check(s, data)
+
+    def test_wrong_sleep_target(self):
+        s, raw = self.linked()
+        with self.assertRaises(ValueError):
+            self.check(dict(s, msleep=s["msleep"] + 4), raw)
 
 
 if __name__ == "__main__":

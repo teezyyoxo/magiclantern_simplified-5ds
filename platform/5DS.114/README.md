@@ -215,3 +215,21 @@ make -C platform/5DS.114 prism-v7j-validate prism-v7j-test
 The complete package is `build/prism-v7j/prism-v7j-preinit.bin` under this platform, 5,408 bytes, SHA-256 `e50590ed32048798002e20294cd3296b0c6e65007f174d7b8df8533e04208b95`. Use `PRISM_V7J_OUT` for a separate output directory. The 1,600-byte core is incomplete.
 
 **Short–long–short–short.** The long pulse is second. A one-unit dark wait after the last pulse helps separate the marker from later light. V7j uses V7i’s short wait unit. The marker spans `[0x001CC89C, 0x001CC97C)` and adds no stack operations. Validation follows a synthetic task dispatch through the hook and verifies the four arguments at stock Thumb entry. The observed marker supports reaching the pre-init stage. Hook return, stock initialization and the post-hook remain unverified on hardware.
+
+## V7k post-init hook
+
+**Offline checks passed. Camera observation pending.** Stage 14 puts the marker in `diagnostics/boot_hooks.c` after `boot_post_init_task()` stores its stage word and before the existing sleep loop. The pre-hook returns to its original stage store and lamp-off behavior. The reservation stays at `0x840` bytes.
+
+Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7k
+make -C platform/5DS.114 prism-v7k
+make -C platform/5DS.114 prism-v7k-validate prism-v7k-test
+```
+
+The complete package is `build/prism-v7k/prism-v7k-postinit.bin` under this platform, 5,408 bytes, SHA-256 `c5e14de3da10950815aa1e34dc5fd4d1296fa6854176380673ca55442a152aaa`. Use `PRISM_V7K_OUT` for a separate output directory. The 1,600-byte core is incomplete.
+
+**Long–short–short–short.** The first pulse is long. The marker at `[0x001CC8CC, 0x001CC9AC)` keeps V7j’s wait lengths and final dark interval. Three equal flashes may follow. They come from the original loop, which requests six 250 ms sleeps. The shared card lamp can obscure the sequence.
+
+The validator checks entry to Canon initialization with all four arguments and supplies a simulated return. It checks the post-hook stage, marker, sleep calls, completion stage and task return with the original result. A full marker on the camera would support reaching the post-hook. Its completion, actual timing and full ML initialization remain unverified.
