@@ -311,3 +311,9 @@ Codex assisted with the offline review and documentation for item 3.
 [Integrated replay](phase4/test_integration.py) retains the application state from relocation through worker launch and first waits. Checked 16 constructor frames and low stack guards with synthetic allocation and scheduling. The initialization and callback suites also passed, including 43 fault cases. This establishes descriptor compatibility for the exercised fields. It does not measure the camera's free task slots, peak stack use or scheduler timing.
 
 Codex assisted with the offline review and documentation for item 4.
+
+## 2026-12-20 • Phase 4 · Queued input and card interfaces
+
+[Interface replay](phase4/test_interfaces.py) passed. A single linked GUI loop consumed two erase events, opened and cleared the private frame, filtered invalid input and forwarded playback once. Two memory-backed file round trips and twelve fault cases passed. No live event, physical display or real card was involved. The application still excludes file writers.
+
+Codex assisted with the offline review and documentation for item 5.
