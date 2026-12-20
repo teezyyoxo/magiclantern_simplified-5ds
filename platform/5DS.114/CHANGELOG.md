@@ -195,3 +195,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Corrected the inherited `call` binding. FE465806 is inside semaphore setup. Canon calls the variadic Thumb wrapper at FE4658AE for DisablePowerSave at FE112176, the same event requested by ML startup.
 - The platform checks and service replay passed. A simulated registry miss exercised the stock failure return. A synthetic handler received register and stack arguments and returned a sentinel. No actual event ran. Three unresolved names remain at seven sites. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 engine mirror
+
+- Selected a 5DS reader for the named ENGINE_MIRROR allocation. It checks the window, alignment and installed pointer before reading. Only flags, start address and packed length from the two matching EDMAC banks are exposed. This excludes the generic live reads and speculative connection and geometry helpers.
+- All 78 cached fields matched the Canon Thumb reader under Unicorn. Bad pointers, holes, unsupported banks and out-of-range offsets failed closed. The application compiled with two unresolved write symbols at two sites. No live register or card access took place. Codex assisted with analysis, implementation, tests and documentation.

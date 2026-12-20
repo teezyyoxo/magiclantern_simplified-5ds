@@ -25,6 +25,11 @@
  * src/mem.c reads total (+8) and allocated (+0x1c). */
 #define MALLOC_STRUCT_ADDR 0x22bdc
 
+/* ENGINE_MIRROR at FEA09AF8, installed by FE4165D4. */
+#define ENGIO_MIRROR_SLOT 0xa6e8
+#define ENGIO_MIRROR_BASE 0x41d80000
+#define ENGIO_MIRROR_SIZE 0x60000
+
 /* GuiMainTask copies 28 bytes at FE12B1F4 and bounds the index at
  * FE12B222. The table contains Thumb pointers. */
 #define GMT_FUNCTABLE 0xfe743808

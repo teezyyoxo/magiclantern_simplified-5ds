@@ -311,6 +311,7 @@ endif
 # sensor timer mapping may select a read-only implementation instead.
 ML_FPS_TIMER_OBJ ?= fps-engio_per_cam.o
 ML_FPS_OBJ ?= fps-engio.o
+ML_EDMAC_OBJ ?= edmac.o
 
 ML_SRC_OBJS_00 = \
     task_utils.o \
@@ -327,7 +328,7 @@ ML_SRC_OBJS_00 = \
     fio-ml.o \
     mem.o \
     ico.o \
-    edmac.o \
+    $(ML_EDMAC_OBJ) \
     menu.o \
     debug.o \
     rand.o \

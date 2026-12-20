@@ -41,10 +41,14 @@ ML_BITRATE_OBJ = recording-guard.o
 ML_BOOTFLAGS_OBJ = n
 ML_FPS_TIMER_OBJ =
 ML_FPS_OBJ = fps-readonly.o
+ML_EDMAC_OBJ = edmac-readonly.o
 
 include ../Makefile
 ifneq ($(filter bootflags.o,$(notdir $(ML_OBJS))),)
 $(error 5DS.114 does not support writing card bootblocks)
+endif
+ifneq ($(ML_EDMAC_OBJ),edmac-readonly.o)
+$(error 5DS.114 requires the mirror-only EDMAC reader)
 endif
 .DEFAULT_GOAL := $(BUILD_DIR)/cam_complete
 
@@ -181,6 +185,14 @@ prism-phase4-platform-test: prism-phase4-compile
 .PHONY: prism-phase4-services-test
 prism-phase4-services-test: prism-phase4-platform-test
 	python3 -B phase4/test_services.py "$(ROM)"
+
+$(BUILD_DIR)/engine-test.o: phase4/test_engine.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -c $< -o $@
+$(BUILD_DIR)/engine-test.elf: $(BUILD_DIR)/engine-test.o $(BUILD_DIR)/edmac-readonly.o
+	$(LD) -N -Ttext=0x100000 -e test_engine -o $@ $^
+.PHONY: prism-phase4-engine-test
+prism-phase4-engine-test: prism-phase4-platform-test $(BUILD_DIR)/engine-test.elf
+	python3 -B phase4/test_engine.py "$(ROM)" "$(BUILD_DIR)/engine-test.elf"
 
 $(BUILD_DIR)/card-test.o: phase4/test_card_paths.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@

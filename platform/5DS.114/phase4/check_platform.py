@@ -169,6 +169,29 @@ def check_dialogs(rom, values):
                   rom.startswith(label + b"\0", ptr - ROM_BASE), key + " signature")
 
 
+def check_mirror(rom, values):
+    slot = int(values["ENGIO_MIRROR_SLOT"], 0)
+    base = int(values["ENGIO_MIRROR_BASE"], 0)
+    size = int(values["ENGIO_MIRROR_SIZE"], 0)
+    label, address, length = struct.unpack_from("<III", rom, 0xa09af8)
+    v.require(rom.startswith(b"ENGINE_MIRROR\0", label - ROM_BASE) and
+              address == base == v.word(rom, 0x43ffd8) and length == size == 0x60000,
+              "engine mirror descriptor")
+    v.require(slot == v.word(rom, 0x4166e0) and v.word(rom, 0xeaa720 + slot - 0x4000) == 0,
+              "initial engine mirror slot")
+    for pc, target in ((0xfe0f5b16, 0xfe4165d4), (0xfe21dc74, 0xfe416614),
+                       (0xfe21dcf6, 0xfe416646), (0xfe21dd0a, 0xfe416620)):
+        v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", target),
+                  f"mirror call at {pc:#x}")
+    v.require(v.word(rom, 0x21df08) == 0xfea35354, "EDMAC table")
+    for bank, first, start in ((0x4000, 0, 25), (0x26000, 7, 31)):
+        for index, count, offset in ((first, 7, 0), (start, 6, 0x800)):
+            for n in range(count):
+                record = 0xa35354 + 12 * (index + n)
+                v.require(v.word(rom, record + 4) == 0xd0000000 + bank + offset + n * 256,
+                          f"EDMAC record {index + n}")
+
+
 def check_tables(rom):
     header = Path(__file__).resolve().parents[1] / "consts.h"
     macros = v.tool("gcc", "-E", "-dM", "-x", "c", header)
@@ -176,6 +199,7 @@ def check_tables(rom):
               if len(parts) == 3 and parts[0] == "#define"}
     v.require(int(values["MALLOC_STRUCT_ADDR"], 0) == 0x22bdc, "allocator base")
     check_dialogs(rom, values)
+    check_mirror(rom, values)
     table = int(values["GMT_FUNCTABLE"], 0)
     v.require(table == 0xfe743808 and int(values["GMT_NFUNCS"], 0) == 7, "GUI table")
     v.require(struct.unpack_from("<7I", rom, table - ROM_BASE) == (
