@@ -76,6 +76,11 @@ THUMB_FN(0xFE68E57C, ShootOlcApp_handler)       // FE68EC64
 DATA_PTR(0x0000FF30, LiveViewApp_dialog)        // FE395CAA, FFD4 - A4
 THUMB_FN(0xFE48CEF2, dialog_redraw)             // FE307D2C and FE4DEF2E
 
+/* Read-only property delivery. FE1120CE registers the callbacks at
+ * FE112020 and FE112026. The latter tail-calls cleanup at FE11207E. */
+THUMB_FN(0xFE465C12, prop_register_slave)
+THUMB_FN(0xFE4661F4, _prop_cleanup)
+
 /** Interrupts **/
 DATA_PTR(   0x1A770,  isr_table_handler)
 DATA_PTR(   0x1A774,  isr_table_param)

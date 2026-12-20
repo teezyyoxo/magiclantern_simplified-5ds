@@ -46,6 +46,10 @@ def check_objects(build, rom):
         symbols[name] = int(address, 16)
     for name, expected in SYMBOLS.items():
         v.require(symbols.get(name) == expected, name)
+    v.require("_prop_request_change" not in symbols, "property writes must stay disabled")
+    for pc in (0xfe0a5ac6, 0xfe11207e):
+        v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("b.w", SERVICES["_prop_cleanup"][0]),
+                  f"property cleanup tail call at {pc:#x}")
     pc = 0xfe0f1a5e
     v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("b.w", SERVICES["GUI_Control"][0]),
               "GUI_Control tail call")

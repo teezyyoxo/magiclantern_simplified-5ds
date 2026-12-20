@@ -1,6 +1,8 @@
 """Reviewed 5DS.114 Thumb entry points and direct stock BL call sites."""
 
 SERVICES = {
+    "prop_register_slave": (0xfe465c12, (0xfe0a5afc, 0xfe1120ce, 0xfe111b26)),
+    "_prop_cleanup": (0xfe4661f4, (0xfe0f0660, 0xfe111afa, 0xfe1681a8)),
     "GUI_Control": (0xfe12b396, (0xfe0f1a1a, 0xfe1bab28)),
     "dialog_redraw": (0xfe48cef2, (0xfe307d2c, 0xfe426586, 0xfe4def2e, 0xfe68efca)),
     "_FIO_OpenFile": (0xfe46da6c, (0xfe0aec18, 0xfe12cf9a, 0xfe4b03ee)),
