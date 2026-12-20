@@ -80,27 +80,39 @@ uint32_t font_by_name(char *file, uint32_t fg_color, uint32_t bg_color)
     if((FIO_GetFileSize( filename, &size ) != 0) || (size == 0))
     {
         /* failed to load, return default font */
+#ifndef CONFIG_5DS_114
         beep();
         bmp_printf(FONT_CANON, 0, 0, "%s not found", file);
+#endif
         return FONT_CANON;
     }
     
-    void *font = new_font();
+    font *loaded = new_font();
+    if (!loaded)
+        return FONT_CANON;
     
     /* load the font here */
-    if(!rbf_font_load(filename, font, 0))
+    if(!rbf_font_load(filename, loaded, 0))
     {
+#ifndef CONFIG_5DS_114
         bmp_printf(FONT_CANON, 0, 0, "%s not loaded", file);
-        free(font);
+#endif
+        free(loaded);
         return FONT_CANON;
     }
 
     /* now updated cached font name (not filename) */
-    dyn_font_name[dyn_fonts] = malloc(strlen(filename) + 1);
+    dyn_font_name[dyn_fonts] = malloc(strlen(file) + 1);
+    if (!dyn_font_name[dyn_fonts])
+    {
+        free(loaded->cTable);
+        free(loaded);
+        return FONT_CANON;
+    }
     strcpy(dyn_font_name[dyn_fonts], file);
     
     /* and measure font sizes */
-    font_dynamic[dyn_fonts].bitmap = font;
+    font_dynamic[dyn_fonts].bitmap = (void *)loaded;
     font_dynamic[dyn_fonts].height = rbf_font_height((void*)font_dynamic[dyn_fonts].bitmap);
     font_dynamic[dyn_fonts].width = rbf_char_width((void*)font_dynamic[dyn_fonts].bitmap, '0');
     dyn_fonts++;
@@ -165,7 +177,8 @@ static int font_read(FILE* fd, unsigned char *dest, int len)
     {
         // Read block and copy to dest
         bytes_read += FIO_ReadFile(fd, ubuffer, len);
-        memcpy(dest, ubuffer, len);
+        if (bytes_read == len)
+            memcpy(dest, ubuffer, len);
         fio_free(ubuffer);
     }
 
@@ -196,7 +209,7 @@ static int rbf_font_load(char *file, font* f, int maxchar)
     // check size read is correct and magic numbers are valid
     if ((i != sizeof(font_hdr)) || (f->hdr.magic1 != RBF_HDR_MAGIC1) || (f->hdr.magic2 != RBF_HDR_MAGIC2))
     {
-        return 0;
+        goto fail;
     }
     
     if (maxchar != 0)
@@ -204,16 +217,44 @@ static int rbf_font_load(char *file, font* f, int maxchar)
         f->hdr.charLast = maxchar;
     }
 
+    /* Bound both the width table and the allocation before doing arithmetic. */
+    if (f->hdr.charFirst < 0 || f->hdr.charLast < f->hdr.charFirst ||
+        f->hdr.charLast > 255 || f->hdr.height <= 0 ||
+        f->hdr.charSize <= 0 || f->hdr.charSize > 0x7fffffff / 256)
+        goto fail;
+#ifdef CONFIG_5DS_114
+    /* The shipped RBF files have contiguous tables. Read sequentially. */
+    if (f->hdr.charFirst != 32 || f->hdr.charLast != 159 ||
+        f->hdr.height > 32 || f->hdr.charSize > 160 ||
+        f->hdr.charSize % f->hdr.height || f->hdr.charSize / f->hdr.height > 5 ||
+        f->hdr._wmapAddr != sizeof(font_hdr) ||
+        f->hdr._cmapAddr != sizeof(font_hdr) + 128)
+        goto fail;
+#endif
     alloc_cTable(f);
+    if (!f->cTable)
+        goto fail;
 
     // read width table (using uncached buffer)
     memset(&f->wTable[0], 0, sizeof(f->wTable));
+#ifndef CONFIG_5DS_114
     FIO_SeekSkipFile(fd, f->hdr._wmapAddr, SEEK_SET);
-    font_read(fd, (unsigned char*)&f->wTable[f->hdr.charFirst], f->charCount);
+#endif
+    if (font_read(fd, (unsigned char*)&f->wTable[f->hdr.charFirst], f->charCount) != f->charCount)
+        goto fail;
 
     // read cTable data (using uncached buffer)
+#ifdef CONFIG_5DS_114
+    if (!f->wTable[' '] || !f->wTable['0'])
+        goto fail;
+    for (int ch = f->hdr.charFirst; ch <= f->hdr.charLast; ch++)
+        if ((unsigned char)f->wTable[ch] > f->width)
+            goto fail;
+#else
     FIO_SeekSkipFile(fd, f->hdr._cmapAddr, SEEK_SET);
-    font_read(fd, (unsigned char*)f->cTable, f->charCount*f->hdr.charSize);
+#endif
+    if (font_read(fd, (unsigned char*)f->cTable, f->cTableSize) != f->cTableSize)
+        goto fail;
 
     FIO_CloseFile(fd);
 
@@ -221,6 +262,15 @@ static int rbf_font_load(char *file, font* f, int maxchar)
     f->wTable['\t'] = f->wTable[' '] * 4;
 
     return 1;
+
+fail:
+    FIO_CloseFile(fd);
+    if (f->cTable)
+    {
+        free(f->cTable);
+        f->cTable = NULL;
+    }
+    return 0;
 }
 
 //-------------------------------------------------------------------
@@ -602,7 +652,7 @@ struct font font_large;
 struct font font_canon;
 
 
-#ifdef CONFIG_NO_BFNT
+#if defined(CONFIG_NO_BFNT) && !defined(CONFIG_5DS_114)
 //-------------------------------------------------------------------
 // Load bitmap.bfn from card
 static int bfnt_load_from_card()
@@ -634,14 +684,41 @@ static int bfnt_load_from_card()
 #endif
 
 /* must be called before menu_init, otherwise it can't measure strings */
-void _load_fonts()
+int _load_fonts(void)
 {
     /* tolerate multiple calls, but only run the first */
     static int fonts_loaded = 0;
     if (fonts_loaded)
-        return;
-    fonts_loaded = 1;
+        return fonts_loaded > 0;
+    fonts_loaded = -1;
 
+#ifdef CONFIG_5DS_114
+    /* No verified Canon font on this port. Keep the fixed IDs in bmp.h
+     * intact. Do not try to draw a warning with the missing fonts. */
+    static char *const names[] = {"term12", "term20", "argnor23", "argnor28", "argnor32"};
+    if (dyn_fonts)
+        return 0;
+    for (unsigned i = 0; i < COUNT(names); i++)
+    {
+        if (FONT_ID(font_by_name(names[i], COLOR_BLACK, COLOR_WHITE)) != i)
+        {
+            while (dyn_fonts)
+            {
+                unsigned id = --dyn_fonts;
+                font *f = (void *)font_dynamic[id].bitmap;
+                free(f->cTable);
+                free(f);
+                free(dyn_font_name[id]);
+                dyn_font_name[id] = NULL;
+                font_dynamic[id] = (struct font){0};
+            }
+            return 0;
+        }
+    }
+    for (unsigned i = dyn_fonts; i <= MAX_DYN_FONTS; i++)
+        font_dynamic[i] = font_dynamic[dyn_fonts - 1];
+    font_canon = *fontspec_font(FONT_LARGE);
+#else
     int bfnt_status = -1;
 
     #ifdef CONFIG_NO_BFNT
@@ -669,6 +746,8 @@ void _load_fonts()
 
     /* fake font for Canon BFNT font backend, with the same metrics */
     font *canon_font = new_font();
+    if (!canon_font)
+        return 0;
     canon_font->hdr.height = 40;
     for (int i = 0; i < 256; i++)
         canon_font->wTable[i] = bfnt_char_get_width(i);
@@ -707,9 +786,12 @@ void _load_fonts()
         /* Replace missing FONT_CANON with FONT_LARGE */
         font_canon = *fontspec_font(FONT_LARGE);
     }
+#endif
 
     font_small = *fontspec_font(FONT_SMALL);
     font_med = *fontspec_font(FONT_MED);
     font_med_large = *fontspec_font(FONT_MED_LARGE);
     font_large = *fontspec_font(FONT_LARGE);
+    fonts_loaded = 1;
+    return 1;
 }

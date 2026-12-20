@@ -536,7 +536,15 @@ static void my_big_init_task()
         qprintf("Error from apply_normal_patches: %d\n", err);
 #endif
 
+#ifdef CONFIG_5DS_114
+    if (!_load_fonts())
+    {
+        magic_off = 1;
+        return;
+    }
+#else
     _load_fonts();
+#endif
 
     // SJE not sure on best place to do this.  Before HELLO_WORLD is nice
     // if possible, needs to be after DryOS inits task scheduler.  I assume
@@ -565,7 +573,9 @@ static void my_big_init_task()
     uart_printf("hello from ML, before early tasks");
 #endif
 
+#ifndef CONFIG_5DS_114
     call("DisablePowerSave");
+#endif
     _ml_cbr_init();
     menu_init();
     debug_init();
@@ -637,6 +647,10 @@ static void my_big_init_task()
     uart_printf("hello from ML, after late tasks");
 #endif
 
+#ifdef CONFIG_5DS_114
+    /* Leave Canon's power policy alone on every startup failure path. */
+    call("DisablePowerSave");
+#endif
     ml_started = 1;
 }
 

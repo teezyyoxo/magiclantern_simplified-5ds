@@ -4,7 +4,7 @@ Project Prism builds on upstream Magic Lantern. This platform targets the 5DS wi
 
 ## Phase 4 offline builds
 
-**The [ordinary application](phase4/README.md#application-compile-and-link-status) now links and packages for EOS 5DS firmware 1.1.4.** The offline replay reaches the request for `ml_init` using simulated Canon returns. It stops before running the main ML worker. Keep the application and the smaller task build off cards. V7k remains the last camera result.
+**The [ordinary application](phase4/README.md#application-compile-and-link-status) now links and packages for EOS 5DS firmware 1.1.4.** The [linked worker tests](phase4/README.md#ordinary-application-checks) exercise startup, memory, card selection, font loading and failure handling offline. Callback bodies, scheduling and live I/O remain unverified. Keep the ordinary application and the smaller task build off cards. V7k remains the last camera result.
 
 The first custom 5DS.114 target links the ML startup code, one task and an initialization callback with the built-in ML font. The task samples the active GUI mode and draws into a 224 × 48 one-bit buffer in private RAM. [Build and validation](phase4/README.md) cover synthetic task dispatch and the expected pixels. This build has no camera test result. Keep it off cards.
 

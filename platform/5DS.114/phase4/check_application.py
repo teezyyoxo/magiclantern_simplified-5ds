@@ -21,7 +21,8 @@ REPLAY = ("_bss_start", "_bss_end", "_reloc", "sync_caches", "my_bzero32",
           "ml_gui_main_task", "msg_queue_receive", "_disable_ml_startup", "_set_at_startup",
           "_mem_init", "mem_sem", "__mem_malloc", "__mem_free", "alloc_total",
           "alloc_total_with_memcheck", "GetFreeMemForMalloc", "GetFreeMemForAllocateMemory",
-          "_find_ml_card", "ML_CARD", "_load_fonts", "first_task", "_ml_cbr_init",
+          "_find_ml_card", "ML_CARD", "_load_fonts", "font_dynamic", "dyn_fonts",
+          "first_task", "_ml_cbr_init",
           "menu_init", "debug_init", "debug_init_stuff", "config_load", "_hold_your_horses",
           "_tasks_start", "_tasks_end", "_init_funcs_start", "_init_funcs_end")
 

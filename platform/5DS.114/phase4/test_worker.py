@@ -79,13 +79,16 @@ def probe(r, dirs, files, null=False):
 
 
 def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
-           bad=None, null=False, late=False, fail_task=None):
-    r = context(*data)
+           bad=None, null=False, late=False, fail_task=None, fonts=True, font_io=None):
+    # test_fonts supplies a machine with buffers and the expected FileIO calls.
+    r = context(*data) if font_io is None else font_io[0]
     s = data[2]
     inits = records(r, s, "init_funcs")
     tasks = records(r, s, "tasks")
-    boundaries = ("_load_fonts", "_ml_cbr_init", "menu_init", "debug_init",
+    boundaries = ("_ml_cbr_init", "menu_init", "debug_init",
                   "config_load", "debug_init_stuff")
+    if font_io is None:
+        boundaries += ("_load_fonts",)
     intercept(r, [s[k] for k in boundaries] + [entry for _, entry, *_ in inits])
     if pressed:
         r.call(s["_disable_ml_startup"], (), None)
@@ -93,7 +96,7 @@ def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
         r.store(*bad)
 
     def finish(started=False):
-        r.call(s["my_big_init_task"], (0,), None, *calls, limit=30000)
+        r.call(s["my_big_init_task"], (0,), None, *calls, limit=530000 if font_io else 30000)
         r.call(s["magic_is_off"], (), int(not started))
         v.require(r.load(s["ml_started"]) == started, "worker completion")
         v.require(r.load(s["_hold_your_horses"]) == (not started and fail_task is None),
@@ -125,8 +128,12 @@ def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
             r.store(COUNT, 104)
         return 0
 
-    calls += [(s["_load_fonts"], (), 0),
-              (SERVICES["call"][0], (None,), expect_name(r, "DisablePowerSave", 0))]
+    if font_io is None:
+        calls.append((s["_load_fonts"], (), int(fonts)))
+    else:
+        calls.extend(font_io[1])
+    if not fonts:
+        return finish()
     calls += [(s[k], (), 0) for k in ("_ml_cbr_init", "menu_init", "debug_init")]
     for name, entry, *_ in inits:
         calls += [(DEBUG, (50, 3, None, name, entry), 0), (entry, (), 0)]
@@ -140,6 +147,7 @@ def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
         if fail_task == i:
             return finish()
     calls.append((STUBS["msleep"], (500,), 0))
+    calls.append((SERVICES["call"][0], (None,), expect_name(r, "DisablePowerSave", 0)))
     finish(True)
     v.require(r.load(s["first_task"]) == TABLE and r.load(s["_set_at_startup"]) == require,
               "task array and SET policy")
@@ -150,6 +158,7 @@ def test_worker(data):
                  dict(dirs="AB", files="B"), dict(dirs="AB", files="A"),
                  dict(dirs="AB", files="AB"), dict(dirs="AB"), dict(dirs="", null=True),
                  dict(dirs=""), dict(pressed=True), dict(require=True), dict(late=True),
+                 dict(fonts=False),
                  dict(fail_task=0), dict(fail_task=8), dict(fail_task=15)):
         worker(data, **args)
         gc.collect()
@@ -198,6 +207,32 @@ def test_allocator(data):
     r.call(free, (ptr,), None, take, heap_take, heap_release, give, limit=5000)
     v.require(r.load(s["alloc_total"]) == r.load(s["alloc_total_with_memcheck"]) ==
               r.load(HEAP + 0x1c) == 0 and r.load(pool + 8) == size - 8, "heap restored")
+
+    # Exercise fio_malloc's DMA + temporary request before ml_started. Only
+    # AllocateMemory may serve it. The shooting pool must not be queried.
+    dma = 0x40500000
+    r.cpu.mem_map(dma, 0x6000, UC_PROT_READ | UC_PROT_WRITE)
+
+    def report(total, available):
+        r.store(total, 0x400000)
+        r.store(available, 0x300000)
+        return 0
+
+    def largest(out):
+        r.store(out, 0x100000)
+        return 0
+
+    info = (0xfe3f41d8, (None, None), report)
+    region = (0xfe3f41e0, (None,), largest)
+    # Largest glyph table in the startup font set, plus ML's guards.
+    for result in (0, 5, dma):
+        expected = dma + 16 if result == dma else 0
+        r.call(alloc, (20480, 3, NAME, 22), expected, take, info, region,
+               (0xfe3f43f0, (20512,), result), give, limit=10000)
+        v.require(r.load(s["alloc_total"]) == (20480 if expected else 0), "DMA accounting")
+    r.call(free, (dma + 16,), None, take, (0xfe3f44c8, (dma,), 0), give, limit=5000)
+    v.require(r.load(s["alloc_total"]) == r.load(s["alloc_total_with_memcheck"]) == 0,
+              "DMA accounting restored")
     r.store(HEAP + 0x1c, size + 1)
     r.call(s["GetFreeMemForMalloc"], (), 0)
     # Run the low-RAM GetMemoryInformation veneer with the stock invalid
@@ -207,7 +242,7 @@ def test_allocator(data):
     r.code += [(0xfe3f41d8, 0xfe3f41dc), (0xf94, 0xfae)]
     r.call(s["GetFreeMemForAllocateMemory"], (), 0)
     r.call(alloc, request, 0, take, give, limit=20000)
-    print("PASS: semaphore errors, guarded ML allocation, stock heap release, invalid pool reports")
+    print("PASS: semaphore errors, stock heap release, startup DMA allocation, invalid pool reports")
 
 
 if __name__ == "__main__":

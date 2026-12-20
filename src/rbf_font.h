@@ -94,6 +94,6 @@ extern int rbf_draw_string(font *rbf_font, int x, int y, const char *str, int cl
 //-------------------------------------------------------------------
 
 /* to be called at startup, before init funcs */
-void _load_fonts();
+int _load_fonts(void);
 
 #endif
