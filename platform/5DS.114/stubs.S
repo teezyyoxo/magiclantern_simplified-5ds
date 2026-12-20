@@ -101,6 +101,10 @@ THUMB_FN(0xFE1B1690,  dump_file)
 /** Eventprocs (call by name) **/
 THUMB_FN(0xFE465806,  call)
 
+/* FE460FA0 takes one struct tm pointer. The adjacent routine at FE461008
+ * also sets system time and must not be used for a calendar read. */
+THUMB_FN(0xFE460FA0, LoadCalendarFromRTC)
+
 /** GUI timers **/
 THUMB_FN(0xFE52B6AA,  SetHPTimerNextTick)                   // same "worker" function as SetHPTimerAfterNow
 THUMB_FN(0xFE52B65A,  SetHPTimerAfterNow)                   // from error message

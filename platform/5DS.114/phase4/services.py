@@ -1,6 +1,9 @@
 """Reviewed 5DS.114 Thumb entry points and direct stock BL call sites."""
 
 SERVICES = {
+    # No direct caller identified. Check the request, callback, cache and
+    # diagnostic in the wrapper itself and replay both paths in test_clock.
+    "LoadCalendarFromRTC": (0xfe460fa0, ()),
     "prop_register_slave": (0xfe465c12, (0xfe0a5afc, 0xfe1120ce, 0xfe111b26)),
     "_prop_cleanup": (0xfe4661f4, (0xfe0f0660, 0xfe111afa, 0xfe1681a8)),
     "GUI_Control": (0xfe12b396, (0xfe0f1a1a, 0xfe1bab28)),

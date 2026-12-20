@@ -150,3 +150,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Added [Auto Lighting Optimizer, Highlight Tone Priority and mirror lockup](phase4/README.md#properties-and-custom-functions) from the 5DS menu tables and display handlers. ML declines automatic release on an unknown or active mirror setting. Property writes remain disabled.
 - The clean compile passed. Ten linker names remain at 18 sites. The ROM replay and ML fixture passed, and four deliberately altered builds failed. V7k, the task preview, 80D.103 and the previous service fixtures passed their offline checks. No camera test took place. Codex assisted with analysis, implementation, testing and documentation.
+
+## 2026-12-19 • Phase 4 calendar read
+
+- Bound the single-argument reader at FE460FA0. The new `prism-phase4-clock-test` runs a compiled ML caller through the cached and queued ROM paths. Both passed the 40-byte layout, leap-day and guard checks.
+- The clean application link has nine missing names at 13 sites. The RTC, scheduler and semaphore responses were simulated. Codex assisted with analysis, code, tests and documentation.

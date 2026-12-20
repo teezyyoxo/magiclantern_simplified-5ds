@@ -8,7 +8,7 @@ from unicorn.arm_const import UC_ARM_REG_SP, UC_ARM_REG_LR, UC_ARM_REG_PC, UC_AR
 from verify import v
 
 
-def replay(path):
+def read_image(path):
     elf = path.read_bytes()
     v.require(elf[:7] == b"\x7fELF\x01\x01\x01" and
               struct.unpack_from("<HH", elf, 16) == (2, 40), "expected ARM ELF32")
@@ -17,9 +17,14 @@ def replay(path):
     kind, offset, base, _, size, memsize = struct.unpack_from("<6I", elf, phoff)
     v.require(kind == 1 and base == 0x100000 and base <= entry < base + size and
               offset + size <= len(elf) and size <= memsize <= 0x10000, "test image layout")
+    return entry, base, elf[offset:offset + size]
+
+
+def replay(path):
+    entry, base, image = read_image(path)
     cpu = Uc(UC_ARCH_ARM, UC_MODE_ARM)
     cpu.mem_map(base, 0x20000)
-    cpu.mem_write(base, elf[offset:offset + size])
+    cpu.mem_write(base, image)
     stop = base + 0x1fff8
     cpu.reg_write(UC_ARM_REG_SP, stop - 8)
     cpu.reg_write(UC_ARM_REG_LR, stop)

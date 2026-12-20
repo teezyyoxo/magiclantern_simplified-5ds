@@ -47,6 +47,13 @@ def check_objects(build, rom):
     for name, expected in SYMBOLS.items():
         v.require(symbols.get(name) == expected, name)
     v.require("_prop_request_change" not in symbols, "property writes must stay disabled")
+    v.require(v.word(rom, 0x46117c) == 0x22918 and v.word(rom, 0x461180) == 0xfe460eab
+              and rom.startswith(b"[RTC] LoadCalenderFromRTC ", 0x461194), "RTC reader")
+    for pc, kind, target in ((0xfe460fb2, "blx", 0xfe3f44e8),
+                             (0xfe460fc0, "bl", 0xfe45efe8),
+                             (0xfe460ec8, "blx", 0xfe3f44e8)):
+        v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == (kind, target),
+                  f"RTC call at {pc:#x}")
     for pc in (0xfe0a5ac6, 0xfe11207e):
         v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("b.w", SERVICES["_prop_cleanup"][0]),
                   f"property cleanup tail call at {pc:#x}")
