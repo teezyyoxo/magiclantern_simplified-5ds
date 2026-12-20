@@ -389,6 +389,15 @@ static void dumper_bootflag()
 }
 #endif
 
+#ifdef CONFIG_5DS_114
+/* A late 5DS timer invokes its overrun callback synchronously. Rescheduling
+ * here could re-enter the fade before the previous tick returns. */
+static void led_fade_stop(int expiry, void *arg)
+{
+    _card_led_off();
+}
+#endif
+
 static void led_fade(int arg1, void * on)
 {
     /* emulate a fade-out PWM using a HPTimer */
@@ -400,9 +409,29 @@ static void led_fade(int arg1, void * on)
         else
             _card_led_off();
         int next_delay = (on ? k : 16000 - k);   /* cycle: 16000 us => 62.5 Hz */
+#ifdef CONFIG_5DS_114
+        if (SetHPTimerNextTick(arg1, next_delay, led_fade, led_fade_stop, (void *) !on) & 1)
+            _card_led_off();
+#else
         SetHPTimerNextTick(arg1, next_delay, led_fade, led_fade, (void *) !on);
+#endif
         k -= MAX(16, k/32);  /* adjust fading speed and shape here */
     }
+#ifdef CONFIG_5DS_114
+    else
+        _card_led_off();
+#endif
+}
+
+static void start_led_fade(void)
+{
+#ifdef CONFIG_5DS_114
+    /* Start on the lit half of the cycle to avoid an initial zero delay. */
+    if (SetHPTimerAfterNow(1000, led_fade, led_fade_stop, (void *)1) & 1)
+        _card_led_off();
+#else
+    SetHPTimerAfterNow(1000, led_fade, led_fade, 0);
+#endif
 }
 
 /* This runs ML initialization routines and starts user tasks.
@@ -438,7 +467,7 @@ static void my_big_init_task()
     #endif
 
         /* some very basic feedback - fade out the SD led */
-        SetHPTimerAfterNow(1000, led_fade, led_fade, 0);
+        start_led_fade();
 
         /* do not continue loading ML */
         return;

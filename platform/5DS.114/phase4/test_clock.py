@@ -7,7 +7,7 @@ import sys
 from unicorn import UC_PROT_READ, UC_PROT_WRITE, UC_PROT_EXEC
 from unicorn.arm_const import UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_PC
 
-from run_fixture import read_image
+from run_fixture import read_image, replay as replay_fixture
 from test_services import Replay
 from verify import v
 
@@ -187,3 +187,5 @@ if __name__ == "__main__":
     check_calendar(replay, Path(sys.argv[2]))
     check_date_timer(replay, rom)
     check_high_precision(replay)
+    # The complete fade runs 142 scheduling steps plus error cases.
+    replay_fixture(Path(sys.argv[3]), instruction_limit=25000)

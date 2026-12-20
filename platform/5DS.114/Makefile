@@ -193,9 +193,13 @@ $(BUILD_DIR)/clock-test.o: phase4/test_clock.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
 $(BUILD_DIR)/clock-test.elf: $(BUILD_DIR)/clock-test.o $(BUILD_DIR)/stubs.o
 	$(LD) -N -Ttext=0x100000 -e test_clock --gc-sections -o $@ $^
+$(BUILD_DIR)/fade-test.o: phase4/test_fade.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/fade-test.elf: $(BUILD_DIR)/fade-test.o
+	$(LD) -N -Ttext=0x100000 -e test_fade --gc-sections -o $@ $^
 .PHONY: prism-phase4-clock-test
-prism-phase4-clock-test: prism-phase4-platform-test $(BUILD_DIR)/clock-test.elf
-	python3 -B phase4/test_clock.py "$(ROM)" "$(BUILD_DIR)/clock-test.elf"
+prism-phase4-clock-test: prism-phase4-platform-test $(BUILD_DIR)/clock-test.elf $(BUILD_DIR)/fade-test.elf
+	python3 -B phase4/test_clock.py "$(ROM)" "$(BUILD_DIR)/clock-test.elf" "$(BUILD_DIR)/fade-test.elf"
 
 $(BUILD_DIR)/property-test.o: phase4/test_properties.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@

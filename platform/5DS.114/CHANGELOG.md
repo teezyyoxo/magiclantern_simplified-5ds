@@ -165,3 +165,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Corrected both timer entries used by ML's startup fade. Replayed the 20-bit counter, fifth argument, overrun callbacks, queue insertion and channel assignment. The timer register and hardware programming call were simulated.
 - All six deliberately changed clock or timer bindings failed the platform check. A caller using the wrong month failed the calendar replay. The remaining link count is unchanged. Codex assisted with analysis, code, tests and documentation.
+
+## 2026-12-19 • Phase 4 startup timer overrun
+
+- The 5DS application fade starts on the lit interval, stops on a missed deadline without rescheduling and clears the lamp on completion or scheduling failure. The ARM test caught an altered callback that could re-enter the scheduler.
+- [Clock and timer tests](phase4/README.md#clock-and-timers), prior offline fixtures, V7k and the 80D.103 control passed. The separate task binaries and RAM preview matched. The full build still needs eight linker symbols at 12 sites. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.

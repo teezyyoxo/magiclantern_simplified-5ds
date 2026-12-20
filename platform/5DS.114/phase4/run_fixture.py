@@ -20,7 +20,7 @@ def read_image(path):
     return entry, base, elf[offset:offset + size]
 
 
-def replay(path):
+def replay(path, instruction_limit=10000):
     entry, base, image = read_image(path)
     cpu = Uc(UC_ARCH_ARM, UC_MODE_ARM)
     cpu.mem_map(base, 0x20000)
@@ -28,7 +28,7 @@ def replay(path):
     stop = base + 0x1fff8
     cpu.reg_write(UC_ARM_REG_SP, stop - 8)
     cpu.reg_write(UC_ARM_REG_LR, stop)
-    cpu.emu_start(entry, stop, count=10000)
+    cpu.emu_start(entry, stop, count=instruction_limit)
     v.require(cpu.reg_read(UC_ARM_REG_PC) == stop, "test did not return")
     line = cpu.reg_read(UC_ARM_REG_R0)
     v.require(line == 0, f"{path.name} failed at line {line}")

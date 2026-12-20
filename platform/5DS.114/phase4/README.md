@@ -40,7 +40,7 @@ The replay neither executes a Canon scheduler nor predicts actual task timing. T
 
 ## Application compile and link status
 
-The standard 5DS.114 application compiles with Arm GNU 13.3.Rel1. In a clean LF checkout, use the environment above and run these commands from the ML root. The compile target builds the same inputs as the normal inner application link. The services, GUI and property tests include `prism-phase4-platform-test` and check the local ROM. The GUI, property, I/O and video tests also run isolated ML code under Unicorn.
+The standard 5DS.114 application compiles with Arm GNU 13.3.Rel1. In a clean LF checkout, use the environment above and run these commands from the ML root. The compile target builds the same inputs as the normal inner application link. The services, GUI, property and clock tests include `prism-phase4-platform-test` and check the local ROM. The GUI, property, clock, I/O and video tests also run isolated ML code under Unicorn.
 
 ```bash
 export READELF=arm-none-eabi-readelf
@@ -48,20 +48,20 @@ make -C platform/5DS.114 -j4 prism-phase4-compile
 make -C platform/5DS.114 prism-phase4-services-test
 make -C platform/5DS.114 prism-phase4-gui-test
 make -C platform/5DS.114 prism-phase4-property-test
+make -C platform/5DS.114 prism-phase4-clock-test
 make -C platform/5DS.114 prism-phase4-io-test
 make -C platform/5DS.114 prism-phase4-video-test
 make -C platform/5DS.114 -j4 build/autoexec.bin
 ```
 
-**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to **10 at 18 sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
+**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to 10 at 18 sites. Calendar reads reduced it to nine at 13 sites and date timer cancellation to **eight at 12 sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
 
 | Remaining area | Names | Reported sites |
 | --- | ---: | ---: |
 | Shared memory and ENGIO | 3 | 7 |
 | Tasks and debug output | 3 | 3 |
-| Clock and timers | 2 | 6 |
 | Card and partition access | 2 | 2 |
-| **Total** | **10** | **18** |
+| **Total** | **8** | **12** |
 
 ### File and memory tests
 
@@ -97,9 +97,20 @@ The 5DS port receives these settings through the existing ML property dispatcher
 
 Four altered builds failed as expected with a wrong cleanup address, a four-byte ALO read, acceptance of mirror value 2 and a disabled release guard. The restored test ELF matched the clean build. The actual callback lengths, initial delivery order, camera menus and shutter timing still need hardware confirmation. No property write or shutter operation was issued.
 
+### Clock and timers
+
+The ordinary application uses six reviewed bindings for this group. Two resolve the remaining clock references. Four replace inherited addresses that landed inside other routines. [The replay](test_clock.py) runs selected ROM paths under Unicorn using synthetic RAM and a simulated timer register.
+
+- [The ARM caller](test_clock.c) passes one pointer to `LoadCalendarFromRTC`. Both the 40-byte cache copy and the queued completion callback delivered a synthetic February 29, 2024 timestamp with guard words intact. The adjacent routine that also sets system time is excluded.
+- Canon's menu timer saves a handle at FC64. `CancelDateTimer` calls `CancelTimer` with that handle and restores 0x17. The replay scheduled another timer with a colliding hash, canceled the menu timer and checked that the other timer remained active. It also tested repeated cancellation, invalid handles, exhaustion and a zero delay.
+- The high-precision wrappers use a 20-bit counter. Checks cover callback arguments, wraparound, an expired deadline, disabled timers and channel assignment. The replay stops at the hardware programming call. No external stock caller was identified for `SetHPTimerNextTick` or the single-argument calendar reader. Their evidence comes from their own code, shared callees and offline behavior.
+- A missed deadline can invoke the overrun callback immediately. On 5DS.114, ML's optional startup fade now ends with the lamp off on error, overrun or normal completion. [The ARM test](test_fade.c) substitutes the lamp and timer services. It does not change the V7 markers.
+
+Six wrong bindings, a caller with the wrong month convention and a fade that reused its scheduling callback on overrun each failed their checks. Physical RTC accuracy, time zone handling, interrupt timing and live menu behavior remain untested.
+
 ### What the checks establish
 
-- [The platform check](check_platform.py) covers 23 platform symbols and 26 service symbols. It verifies the ARM veneers, stock branch destinations, dialog callbacks, initialized signature pointers, seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base, the read-only providers' imports and both stock property cleanup tail calls. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
+- [The platform check](check_platform.py) covers 23 platform symbols and 32 service symbols. It verifies the ARM veneers, stock branch destinations, dialog callbacks, initialized signature pointers, seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base, the read-only providers' imports, both stock property cleanup tail calls, the RTC copy and request paths and the timer dispatch calls. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
 - `test_video.c` exercises the real video property handler and recording guard in emulation. It checks the nominal rate and rounded integer for 29.97 and 59.94 fps, Live View and mode changes, null and truncated inputs, invalid rates, recovery and both recording flags. The 5DS build uses nominal property values only. It has no calibrated sensor clock or FPS override.
 - The port defers optional work during recording. It leaves AF button reassignment, focus confirmation, HD DMA access, Canon front buffer control, SRM and dynamic range calibration unavailable. The standard application still contains unreviewed calls and inherited addresses. The eight imports and private renderer of the separate task core are unchanged.
 - Two fresh task builds reproduced the pinned binaries. Both ELF files matched the earlier files after removing debug information. Use a fresh `PRISM_PHASE4_OUT` to preserve a previous archive if the publisher detects different files. The 80D.103 control linked, the V7k binaries reproduced byte for byte and the 18 V7k checks passed.
