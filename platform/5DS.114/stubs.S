@@ -103,7 +103,8 @@ THUMB_FN(0xFE465788, uart_printf)
 THUMB_FN(0xFE1B1690,  dump_file)
 
 /** Eventprocs (call by name) **/
-THUMB_FN(0xFE465806,  call)
+/* FE112176 uses this variadic dispatcher for DisablePowerSave. */
+THUMB_FN(0xFE4658AE,  call)
 
 /* FE460FA0 takes one struct tm pointer. The adjacent routine at FE461008
  * also sets system time and must not be used for a calendar read. */

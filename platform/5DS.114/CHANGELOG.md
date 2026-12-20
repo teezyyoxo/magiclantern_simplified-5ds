@@ -190,3 +190,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Removed the ineffective preferred-card setting from the 5DS application. Ignore malformed shooting-card selections and bound the DCIM suffix copy by the payload and destination sizes.
 - The [ARM path fixture](phase4/README.md#card-and-partition-access) passed CF, SD, ambiguous and missing-card cases and rejected three altered builds. The earlier fixtures and 18 V7k tests passed. Both task binaries, both V7k binaries and the RAM preview matched. The 80D.103 reference linked. Physical card behavior remains unverified. Three symbols still block the full 5DS link at seven sites. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 event dispatcher
+
+- Corrected the inherited `call` binding. FE465806 is inside semaphore setup. Canon calls the variadic Thumb wrapper at FE4658AE for DisablePowerSave at FE112176, the same event requested by ML startup.
+- The platform checks and service replay passed. A simulated registry miss exercised the stock failure return. A synthetic handler received register and stack arguments and returned a sentinel. No actual event ran. Three unresolved names remain at seven sites. Codex assisted with analysis, implementation, tests and documentation.

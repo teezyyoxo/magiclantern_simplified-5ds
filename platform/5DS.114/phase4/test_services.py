@@ -79,6 +79,35 @@ class Replay:
             v.require(result == expected, f"{name} returned {result:#x}, expected {expected:#x}")
 
 
+def check_eventproc(rom):
+    r = Replay(rom)
+    r.cpu.mem_map(0x5000, 0x1000, UC_PROT_READ | UC_PROT_WRITE)
+    # Include the stock failure return, no-op trace and default descriptor.
+    r.cpu.mem_write(0x5394, rom[0xeabab4:0xeabad8])
+    r.code = [(0xfe4658ae, 0xfe4658dc), (0xfe4657c8, 0xfe4657d0)]
+    r.cpu.mem_write(PATH, b"synthetic\0")
+    r.store(0x5398, 0x1234)
+    lookup = (0x1234, PATH, STACK - 32)
+    r.call("call", (PATH,), FAIL, (0xfe304eea, lookup, FAIL))
+
+    def resolve(handle, name, out):
+        v.require(r.load(out) == 0x53b0, "initial event descriptor")
+        r.store(out, BUF)
+        return 0
+
+    def dispatch(args):
+        v.require([r.load(args + i * 4) for i in range(4)] == [11, 22, 33, 44],
+                  "variadic arguments across register/stack boundary")
+        return 0x12345678
+
+    # Hook the synthetic destination before its first instruction.
+    r.cpu.mem_map(0x200000, 0x1000, UC_PROT_READ | UC_PROT_EXEC)
+    r.store(BUF + 4, 0x200001)
+    r.call("call", (PATH, 11, 22, 33, 44), 0x12345678,
+           (0xfe304eea, lookup, resolve), (0x200000, (STACK - 12,), dispatch))
+    print("PASS: event lookup miss, argument vector and synthetic result")
+
+
 def check_files(r):
     fd = 7
     for drive in (b"A", b"B"):
@@ -212,6 +241,7 @@ if __name__ == "__main__":
     rom = Path(sys.argv[1]).read_bytes()
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
     replay = Replay(rom)
+    check_eventproc(rom)
     check_files(replay)
     check_heap(replay, rom)
     check_dma(replay)

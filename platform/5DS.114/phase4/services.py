@@ -1,6 +1,7 @@
 """Reviewed 5DS.114 Thumb entry points and direct stock BL call sites."""
 
 SERVICES = {
+    "call": (0xfe4658ae, (0xfe112176, 0xfe0a0900, 0xfe0a5b30)),
     "uart_printf": (0xfe465788, (0xfe0a3820, 0xfe0a3744)),
     # No direct caller identified. Check the request, callback, cache and
     # diagnostic in the wrapper itself and replay both paths in test_clock.

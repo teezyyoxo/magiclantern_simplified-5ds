@@ -65,6 +65,11 @@ def check_objects(build, rom):
               and struct.unpack_from("<II", rom, 0xea45a0) == (0xe51ff004, symbols["uart_printf"])
               and rom.startswith(b"!!! ERROR !!!\n\0", 0xea4c54), "console diagnostic")
     v.require(v.word(rom, 0x4657c4) == 0x1b570, "console stream")
+    v.require(rom.startswith(b"DisablePowerSave\0", 0x112510) and
+              struct.unpack_from("<H", rom, 0x112174)[0] == 0xa0e6 and
+              v.word(rom, 0x465968) == 0x5394 and
+              v.decode_thumb(rom, 0x4658c2, 0xfe4658c2) == ("bl", 0xfe304eea),
+              "event procedure lookup and startup caller")
     for pc, target in ((0xfe465794, 0xfe127850), (0xfe46579c, 0xfe1277d4)):
         v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", target),
                   f"console call at {pc:#x}")
