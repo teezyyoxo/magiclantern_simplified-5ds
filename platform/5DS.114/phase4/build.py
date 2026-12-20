@@ -13,7 +13,7 @@ CAM = Path(__file__).resolve().parents[1]
 ROOT = CAM.parents[1]
 
 
-def build(work, dest):
+def build(work, dest, *, v8a=False):
     for name in ("src", "include", "build_tools", "platform/5DS.114"):
         shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("build", "__pycache__"))
     for name in ("Makefile.globals", "platform/Makefile"):
@@ -21,17 +21,22 @@ def build(work, dest):
 
     cam = work / "platform/5DS.114"
     output = cam / "build"
-    command = [os.getenv("GMAKE", "make"), "-s", "-f", "Makefile", "-f", "phase4/core.mk",
+    stem = "v8a" if v8a else "phase4"
+    rules = "phase4/v8a.mk" if v8a else "phase4/core.mk"
+    command = [os.getenv("GMAKE", "make"), "-s", "-f", "Makefile", "-f", rules,
                "CONFIG_TCC=n", "CONFIG_MODULES=n", "CONFIG_CONSOLE=n",
                "READELF=" + str(verify.v.TOOLS / "arm-none-eabi-readelf")]
-    subprocess.run(command + ["build/phase4.bin"], cwd=cam, check=True)
-    shutil.copyfile(output / "phase4.bin", output / "magiclantern.bin")
-    (output / "version.bin").write_bytes(b"\nPrism Phase 4 | EOS 5DS 1.1.4 | offline task core\n")
+    subprocess.run(command + [f"build/{stem}.bin"], cwd=cam, check=True)
+    shutil.copyfile(output / f"{stem}.bin", output / "magiclantern.bin")
+    label = (b"\nMagic Lantern V8a | EOS 5DS 1.1.4 | single task\n" if v8a else
+             b"\nPrism Phase 4 | EOS 5DS 1.1.4 | offline task core\n")
+    (output / "version.bin").write_bytes(label)
     subprocess.run(command + ["-o", "build/magiclantern.bin", "-o", "build/version.bin",
                               "build/autoexec.bin"], cwd=cam, check=True)
-    for name in ("phase4.bin", "phase4.elf", "phase4.map"):
+    for name in (f"{stem}.bin", f"{stem}.elf", f"{stem}.map"):
         shutil.copyfile(output / name, dest / name)
-    for source, target in (("autoexec", "loader.elf"), ("autoexec.bin", verify.IMAGE),
+    image = "5DS-114-v8a-task.bin" if v8a else verify.IMAGE
+    for source, target in (("autoexec", "loader.elf"), ("autoexec.bin", image),
                            ("autoexec.map", "loader.map")):
         shutil.copyfile(output / source, dest / target)
 

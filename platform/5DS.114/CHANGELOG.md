@@ -343,3 +343,9 @@ Codex assisted with the offline review and documentation for item 7.
 See [remaining checks](phase4/README.md#cold-starts-and-remaining-checks) for required live evidence. The loader still waits for the peer, shared registrations persist through shutdown and no physical layer release is established. Do not deploy these builds. No on-camera work was performed.
 
 Codex assisted with the offline review and documentation for item 8.
+
+## 2026-12-20 • V8a · Single worker and lamp marker
+
+Add an isolated [V8a worker](phase4/v8a.c) and [minimal link](phase4/v8a.mk). The first build produced a 1,664-byte core and a 5,472-byte package. Only the worker emits short, short, long, long, short. There are no menu hooks, property subscriptions, file operations or other registered tasks in the core. The outer loader keeps the ordinary exact identity guard. Initial compile only. Linked validation and camera evidence are separate.
+
+Codex assisted with implementation and offline validation for V8a step 1.
