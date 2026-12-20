@@ -4964,12 +4964,23 @@ static void
 menu_redraw_task()
 {
     DryosDebugMsg(0, 15, "starting menu_redraw_task");
+#ifndef CONFIG_5DS_114
     menu_redraw_queue = (struct msg_queue *) msg_queue_create("menu_redraw_mq", 1);
+#endif
     TASK_LOOP
     {
         /* this loop will only receive redraw messages */
         int msg;
         int err = msg_queue_receive(menu_redraw_queue, (struct event**)&msg, 500);
+#ifdef CONFIG_5DS_114
+        if (ml_shutdown_requested) return;
+        if (err)
+        {
+            if (err != DRYOS_WAIT_TIMEOUT) msleep(50);
+            continue;
+        }
+        if (msg != MENU_REDRAW) continue;
+#else
         if (err) {
             //DryosDebugMsg(0, 15, "err from queue, continuing anyway: 0x%x", err);
             //SJE FIXME - we see 0x9 errors.
@@ -4985,6 +4996,7 @@ menu_redraw_task()
             //DryosDebugMsg(0, 15, "*fec8: 0x%x", *(int *)0xfec8);
             //clrscr();
         }
+#endif
         
         if (gui_menu_shown())
         {
@@ -5020,6 +5032,9 @@ TASK_CREATE( "menu_redraw_task", menu_redraw_task, 0, 0x1a, 0x8000 );
 void
 menu_redraw()
 {
+#ifdef CONFIG_5DS_114
+    if (!ml_tasks_running()) return;
+#endif
     if (!DISPLAY_IS_ON)
         return;
     if (ml_shutdown_requested)
@@ -5033,6 +5048,9 @@ menu_redraw()
 static void
 menu_redraw_full()
 {
+#ifdef CONFIG_5DS_114
+    menu_redraw();
+#else
     if (!DISPLAY_IS_ON)
         return;
     if (ml_shutdown_requested)
@@ -5042,6 +5060,7 @@ menu_redraw_full()
     if (menu_redraw_queue) {
         msg_queue_post(menu_redraw_queue, MENU_REDRAW);
     }
+#endif
 }
 
 
@@ -5541,6 +5560,9 @@ menu_init( void )
     menu_redraw_sem = create_named_semaphore("menu_r", SEM_CREATE_UNLOCKED);
 #ifdef CONFIG_5DS_114
     if (magic_is_off()) return;
+    /* One pending repaint is enough. Publish it before releasing any task. */
+    menu_redraw_queue = msg_queue_create("menu_redraw_mq", 1);
+    if (magic_is_off()) return;
 #endif
 
     menu_find_by_name( "Audio",     ICON_ML_AUDIO   );
@@ -5812,6 +5834,14 @@ menu_task( void* unused )
                     (transparent_menu_magic_zoom ? 2000 : 500 );
 
         int rc = take_semaphore( gui_sem, dt );
+#ifdef CONFIG_5DS_114
+        if (ml_shutdown_requested) return;
+        if (rc && rc != DRYOS_WAIT_TIMEOUT)
+        {
+            msleep(50);
+            continue;
+        }
+#endif
 
         if( rc == 0 )
         {

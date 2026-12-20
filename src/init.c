@@ -218,6 +218,13 @@ void ml_startup_failed(void)
     if (!ml_started)
         magic_off = 1;
 }
+
+/* The release store publishes the queues and locks to their producers. */
+int ml_tasks_running(void)
+{
+    return !__atomic_load_n(&_hold_your_horses, __ATOMIC_ACQUIRE) &&
+           !magic_off && !ml_shutdown_requested;
+}
 #else
 static int magic_off = 0; // Set to 1 to disable ML
 static int magic_off_request = 0;

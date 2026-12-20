@@ -240,3 +240,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Stop the worker on failed callback resources, including invalid semaphores, the display lock, the vsync queue, missing menu nodes and failed allocations. Return the first allocation when its paired callback pool or display buffer fails. Avoid the prior display retry loop and the null patch submenu access.
 - The [callback replay](phase4/README.md#ordinary-application-checks) ran 21 bodies in order, observed 101 unique property IDs and reached 15 gated task requests. All 41 injected faults stopped before launches. Three memory budgets exercised the linked allocator with a private stock heap. Published resources may persist after failure.
 - The 218,240-byte core and 222,080-byte package passed offline audits. Ten altered inputs and six unsupported configurations were rejected. The other application replays, ten interface fixtures, task bundle, RAM preview, V7k diagnostics and 80D.103 reference passed. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-20 • Phase 4 queue ownership and waits
+
+- Create menu and shooting redraw queues and the shooting lock during initialization. Prevent posts before task release and during shutdown. Keep the capture lock free during receives and handle error returns. Omit the unused vsync queue on this timed-wait port.
+- The [queue replay](phase4/README.md#task-synchronization) exercised the ROM veneers with synthetic kernel replies. All 43 callback failures and three simulated memory budgets passed. No device was used. Codex assisted with analysis, implementation, tests and documentation.

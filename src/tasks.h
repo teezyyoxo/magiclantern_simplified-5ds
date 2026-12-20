@@ -381,6 +381,10 @@ task_create_##ENTRY = { \
 }
 
 extern int ml_shutdown_requested;
+#ifdef CONFIG_5DS_114
+/* 304C and 19B6 translate the kernel's -2 wait result to 9. */
+#define DRYOS_WAIT_TIMEOUT 9
+#endif
 
 #define TASK_LOOP for (int k = 0; !ml_shutdown_requested ; k++)
 

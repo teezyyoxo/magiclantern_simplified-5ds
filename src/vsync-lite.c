@@ -5,12 +5,16 @@
 
 #include "dryos.h"
 
+#ifndef CONFIG_5DS_114
 static struct msg_queue * vsync_msg_queue = 0;
+#endif
 
 
 void _lv_vsync_signal()
 {
+#ifndef CONFIG_5DS_114
     msg_queue_post(vsync_msg_queue, 1);
+#endif
 }
 
 void _lv_vsync(int mz)
@@ -26,7 +30,9 @@ void _lv_vsync(int mz)
 
 static void vsync_init()
 {
+#ifndef CONFIG_5DS_114
     vsync_msg_queue = (void*)msg_queue_create("vsync_mq", 1);
+#endif
 }
 
 INIT_FUNC("vsync", vsync_init);

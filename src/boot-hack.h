@@ -7,6 +7,7 @@ void _disable_ml_startup();
 /* The first button event may arrive long after the GUI starts. */
 extern volatile int ml_gui_running;
 void ml_startup_failed(void);
+int ml_tasks_running(void);
 #endif
 
 /* Blocks execution until config is read */

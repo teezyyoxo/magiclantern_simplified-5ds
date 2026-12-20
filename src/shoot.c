@@ -56,6 +56,9 @@
 #include "battery.h"
 #include "tskmon.h"
 #include "module.h"
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 
 static struct recursive_lock * shoot_task_rlock = NULL;
 
@@ -5346,6 +5349,9 @@ static struct msg_queue * shoot_task_mqueue = NULL;
 /* cause an immediate redraw of the shooting task infos. not used yet, but can be triggered by model-specific code */
 void shoot_task_redraw()
 {
+#ifdef CONFIG_5DS_114
+    if (!ml_tasks_running()) return;
+#endif
     if(shoot_task_mqueue)
     {
         msg_queue_post(shoot_task_mqueue, 1);
@@ -5442,6 +5448,9 @@ shoot_task( void* unused )
     /* this is used to determine if a feature is active that requires high task rate */
     int priority_feature_enabled = 0;
 
+#ifdef CONFIG_5DS_114
+    if (AcquireRecursiveLock(shoot_task_rlock, 0)) return;
+#else
     /* creating a message queue primarily for interrupting sleep to repaint immediately */
     shoot_task_mqueue = (void*)msg_queue_create("shoot_task_mqueue", 1);
 
@@ -5449,6 +5458,7 @@ shoot_task( void* unused )
     /* fixme: refactor and use semaphores, with thread safety annotations */
     shoot_task_rlock = CreateRecursiveLock(NULL);
     AcquireRecursiveLock(shoot_task_rlock, 0);
+#endif
 
     #ifdef FEATURE_MLU
     mlu_selftimer_update();
@@ -5484,9 +5494,23 @@ shoot_task( void* unused )
         }
 
         /* allow other tasks to take pictures while we are sleeping */
+#ifdef CONFIG_5DS_114
+        if (ReleaseRecursiveLock(shoot_task_rlock)) return;
+        int err = msg_queue_receive(shoot_task_mqueue, &msg, delay);
+        if (ml_shutdown_requested) return;
+        if (err && err != DRYOS_WAIT_TIMEOUT)
+        {
+            /* An immediate queue error must not turn into a tight loop. */
+            msleep(50);
+            if (ml_shutdown_requested) return;
+        }
+        if (!err && msg != 1) err = DRYOS_WAIT_TIMEOUT;
+        if (AcquireRecursiveLock(shoot_task_rlock, 0)) return;
+#else
         ReleaseRecursiveLock(shoot_task_rlock);
         int err = msg_queue_receive(shoot_task_mqueue, (struct event**)&msg, delay);        
         AcquireRecursiveLock(shoot_task_rlock, 0);
+#endif
 
         priority_feature_enabled = 0;
 
@@ -6198,12 +6222,26 @@ shoot_task( void* unused )
 #endif
         }
     }
+#ifdef CONFIG_5DS_114
+    ReleaseRecursiveLock(shoot_task_rlock);
+#endif
 }
 
 TASK_CREATE( "shoot_task", shoot_task, 0, 0x1a, 0x2000 );
 
 static void shoot_init()
 {
+#ifdef CONFIG_5DS_114
+    /* Prepare resources before any producers or the capture task run. */
+    shoot_task_mqueue = msg_queue_create("shoot_task_mqueue", 1);
+    if (magic_is_off()) return;
+    shoot_task_rlock = CreateRecursiveLock(NULL);
+    if (!shoot_task_rlock || IS_ERROR(shoot_task_rlock))
+    {
+        ml_startup_failed();
+        return;
+    }
+#endif
     set_maindial_sem = create_named_semaphore("set_maindial_sem", SEM_CREATE_UNLOCKED);
 
     menu_add( "Shoot", shoot_menus, COUNT(shoot_menus) );

@@ -80,7 +80,7 @@ class Callbacks(Replay):
             return a
         elif pc == VENEERS["CreateRecursiveLock"][0]:
             self.locks += 1
-            return 5 if self.fault == "lock" else 0x120
+            return 5 if self.fault == ("lock", self.locks) else 0x11e + 2 * self.locks
         elif pc in (VENEERS["AcquireRecursiveLock"][0], VENEERS["ReleaseRecursiveLock"][0]):
             v.require(a == 0x120, "display lock")
         elif pc == STUBS["bzero32"]:
@@ -88,8 +88,9 @@ class Callbacks(Replay):
             self.cpu.mem_write(a, bytes(b))
         elif pc == VENEERS["msg_queue_create"][0]:
             self.queues += 1
-            v.require(self.string(a) == "vsync_mq" and b == 1, "vsync queue")
-            return 0 if self.fault == "queue" else 0x144
+            name = ("menu_redraw_mq", "shoot_task_mqueue")[self.queues - 1]
+            v.require(self.string(a) == name and b == 1, "startup queue")
+            return 0 if self.fault == ("queue", self.queues) else 0x142 + 2 * self.queues
         elif pc == SERVICES["prop_register_slave"][0]:
             self.registrations += 1
             v.require(b == 101 and c and not d, "property registration")
@@ -134,7 +135,7 @@ def run(data, fault=None):
                 v.require(r.freed == [r.allocations[-2][0]], "paired allocation cleanup")
         return
     v.require(r.called == r.init and len(r.init) == 21, "callback order")
-    v.require(tuple(r.sems) == SEMAPHORES and r.locks == r.queues == r.registrations == 1,
+    v.require(tuple(r.sems) == SEMAPHORES and r.locks == r.queues == 2 and r.registrations == 1,
               "startup resource set")
     v.require(r.tasks == 15 and r.power == 1, "successful startup")
     v.require(r.paths == ["A:/ML", "B:/ML", "B:/ML/SETTINGS/REQUIRE.SET",
@@ -193,7 +194,8 @@ if __name__ == "__main__":
     check_pools(data)
     run(data)
     for fault in [("alloc", i) for i in range(1, 22)] + [
-            ("sem", i) for i in range(1, 16)] + ["lock", "queue", "take", "menu", "shutdown"]:
+            ("sem", i) for i in range(1, 16)] + [
+            ("lock", 1), ("lock", 2), ("queue", 1), ("queue", 2), "take", "menu", "shutdown"]:
         run(data, fault)
         gc.collect()
-    print("PASS: 41 startup faults stopped before task launch and power policy changes")
+    print("PASS: 43 startup faults stopped before task launch and power policy changes")
