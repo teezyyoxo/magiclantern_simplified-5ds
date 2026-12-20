@@ -2,6 +2,12 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## Phase 4 offline task core
+
+The first custom 5DS.114 target links the ML startup code, one task and an initialization callback with the built-in ML font. The task samples the active GUI mode and draws into a 224 × 48 one-bit buffer in private RAM. [Build and validation](phase4/README.md) cover synthetic task dispatch and the expected pixels. This build has no camera test result. Keep it off cards.
+
+The full application compiles past `PLAY_MODE`. Display, memory, GUI dispatch, movie and state-object interfaces remain incomplete. The GUI and button constants are static candidates. The ordinary application still has unreviewed stubs. The V7 records below describe the earlier diagnostic builds.
+
 ## V6 build on the development Mac
 
 Run these checks from the Magic Lantern root against the existing `platform/5DS.114/build/prism-v6/` outputs and the adjacent Prism checkout. Neither command rebuilds the images.
@@ -238,4 +244,4 @@ The complete package is `build/prism-v7k/prism-v7k-postinit.bin` under this plat
 
 The validator checks entry to Canon initialization with all four arguments and supplies a simulated return. It checks the post-hook stage, marker, sleep calls, completion stage and task return with the original result. The observed marker supports entry to the post-hook after the stock call returned. The recording shows 86 consecutive lit frames after the gap, then a final one-frame flash after 14 dark frames. This does not resolve three separate sleep-based pulses. Hook completion, the final task return and full ML initialization remain unverified on hardware.
 
-**Next build.** This closes the planned V7 observations. The full application still stops at undefined `PLAY_MODE`. Verify GUI state, button events and bitmap fonts for 5DS.114. Canon playback working on the camera does not establish the port’s constants. The unresolved V7b startup failure remains a reliability concern and does not block offline compilation.
+This closes the planned V7 observations. At V7k the full application stopped at undefined `PLAY_MODE`. The [Phase 4 build](#phase-4-offline-task-core) addresses that compiler error. The unresolved V7b startup failure remains a reliability concern.

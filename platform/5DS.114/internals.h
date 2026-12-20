@@ -1,9 +1,19 @@
 /**
- * Camera internals for 5DS R 1.1.2
+ * Camera internals for EOS 5DS 1.1.4
  */
 
 /** This camera has both a CF and an SD slot **/
 #define CONFIG_DUAL_SLOT
+
+/* No verified Canon bitmap font table. Use ML's file-font configuration.
+ * The offline task build uses the built-in 8x8 font in private RAM. */
+#define CONFIG_NO_BFNT
+
+/* Unverified callbacks, file writes and task monitoring stay disabled. */
+#undef CONFIG_CRASH_LOG
+#undef CONFIG_AUTOBACKUP_ROM
+#undef CONFIG_CONFIG_FILE
+#undef CONFIG_TSKMON
 
 /** Properties are persistent (saved in NVRAM) => a mistake can cause permanent damage. Undefine this for new ports. */
 //~ #define CONFIG_PROP_REQUEST_CHANGE
@@ -93,8 +103,7 @@
 /** This camera has no trouble saving Kelvin and/or WBShift in movie mode **/
 //~ #define CONFIG_WB_WORKAROUND
 
-/** We can restore ML files after formatting the card in the camera **/
-#define CONFIG_RESTORE_AFTER_FORMAT
+/* No format interception on this port. */
 
 /** We know how to use DMA_MEMCPY, of course :) **/
 //~ #define CONFIG_DMA_MEMCPY

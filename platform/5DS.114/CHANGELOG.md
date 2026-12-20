@@ -102,3 +102,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - V7k passed at insertion. Its 16 / 6 / 6 / 6 frame pattern supports entry to the diagnostic post-hook after Canon initialization returned. The lamp cleared at 7.087 s. The video leaves hook completion unconfirmed.
 - The owner confirmed normal startup, shooting, Canon menu access, reviewing captured photos with the Play button, and shutdown. Startup lights were also reported at power-on. SD readback remains unverified.
 - This closes the planned V7 marker observations. The V7b incident remains open. The full application build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.
+
+## 2026-12-19 • Phase 4 offline task core
+
+- Added a [separate task build](phase4/README.md) with a restricted set of firmware imports and a private RAM renderer. Two clean builds matched. Ghidra checked the four relocated calls and branches. Unicorn exercised both wrappers and the ML worker with synthetic stock returns and dispatch.
+- Traced the active GUI mode and candidate button events in 5DS.114. Selected the no-BFNT path and disabled unreviewed file and monitoring features. Guarded config-only variables in `src/config.c`. The full 5DS application still fails to compile. The 80D.103 control linked.
+- Rebuilt both V7k binaries byte for byte and passed all 18 V7k tests. No new physical tests. Codex assisted with analysis, implementation, validation and documentation.

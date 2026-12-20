@@ -32,13 +32,16 @@
 #include "shoot.h"
 #include "zebra.h"
 
+#ifdef CONFIG_CONFIG_FILE
 static int config_selected = 0;
 static char config_selected_by_key[9] = "";
 static char config_selected_by_mode[9] = "";
 static char config_selected_by_name[9] = "";
+static int config_deleted = 0;
+static struct semaphore *config_save_sem = 0;
+#endif
 
 static int config_ok = 0;
-static int config_deleted = 0;
 
 static char* config_file_buf = 0;
 static int config_file_size = 0;
@@ -46,7 +49,6 @@ static int config_file_pos = 0;
 
 extern struct config_var _config_vars_start[];
 extern struct config_var _config_vars_end[];
-static struct semaphore *config_save_sem = 0;
 
 
 static struct config *config_parse_line(const char *line)

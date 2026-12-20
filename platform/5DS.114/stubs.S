@@ -1,8 +1,8 @@
 /** \file
  * Entry points into the firmware image.
  *
- * These are the functions that we can call from our tasks
- * in the Canon 1.1.2 firmware for the 5DS R.
+ * EOS 5DS 1.1.4. This list contains inherited 5DS R candidates.
+ * The Phase 4 core links only the reviewed startup and task subset.
  *
  */
 /*
@@ -37,10 +37,13 @@ ARM32_FN(0xFE3F3FC8,  create_init_task)
 THUMB_FN(0xFE0EE524,  init_task)
 
 /** Tasks **/
+#ifndef PRISM_TASK_CORE
 DATA_PTR(    0x44D4,  current_interrupt)
 DATA_PTR(    0x44F4,  current_task)
+#endif
 ARM32_FN(0xFE3F4500,  msleep)
 ARM32_FN(0xFE3F4478,  task_create)
+#ifndef PRISM_TASK_CORE
 THUMB_FN(0x80001358,  get_task_info_by_id)
 
 /** Interrupts **/
@@ -89,3 +92,4 @@ THUMB_FN(0xFE3339D8,  sysmem_info)
 
 /** Misc **/
 ARM32_FN(    0x1D70,  vsnprintf)
+#endif

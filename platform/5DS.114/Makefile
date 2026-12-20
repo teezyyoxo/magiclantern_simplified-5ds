@@ -150,3 +150,14 @@ prism-v7k-validate:
 	python3 -B diagnostics/validate.py --v7k "$(PRISM_V7K_OUT)" "$(ROM)"
 prism-v7k-test:
 	OUT="$(PRISM_V7K_OUT)" python3 -B diagnostics/test_validate.py V7kTests V7kBundleTests
+
+# Opt-in offline task build. Never publishes to the normal autoexec path.
+PRISM_PHASE4_OUT ?= $(CURDIR)/build/prism-phase4
+.PHONY: prism-phase4 prism-phase4-validate prism-phase4-test
+prism-phase4:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build.py "$(PRISM_PHASE4_OUT)" "$(ROM)"
+prism-phase4-validate:
+	python3 -B phase4/verify.py "$(PRISM_PHASE4_OUT)" "$(ROM)"
+prism-phase4-test:
+	python3 -B phase4/test_bundle.py "$(PRISM_PHASE4_OUT)"
+	python3 -B phase4/replay.py "$(PRISM_PHASE4_OUT)"
