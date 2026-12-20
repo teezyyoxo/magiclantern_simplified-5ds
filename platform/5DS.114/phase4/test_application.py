@@ -15,7 +15,7 @@ from test_services import Replay, STACK
 INFO, SURFACE = 0x100000, 0x101000
 
 
-def machine(rom, payload, s):
+def machine(rom, payload, s, *, clear=False):
     r = Replay(rom)
     page = CORE & ~4095
     start, end = s["_bss_start"], s["_bss_end"]
@@ -24,7 +24,8 @@ def machine(rom, payload, s):
     for section in (0x4000, 0xd000):
         r.cpu.mem_map(section, 4096, UC_PROT_READ | UC_PROT_WRITE)
     r.cpu.mem_write(CORE, payload)
-    r.cpu.mem_write(start, b"\xa5" * (end - start))
+    if not clear:
+        r.cpu.mem_write(start, b"\xa5" * (end - start))
     r.code = [(CORE, CORE + len(payload))]
     return r
 
@@ -78,6 +79,8 @@ def replay(rom, payload, s, case):
         return case if isinstance(case, int) else 0x82
 
     wait = STUBS["msleep"]
+    r.store(0x46b0, 119)
+    r.store(0x4644, 119 if case == "full" else 42)
     # Run the linked GUI prologue up to its first receive. No button
     # event is needed to distinguish a running GUI from a missing hook.
     if not occupied and case != "no GUI":
@@ -100,7 +103,7 @@ def replay(rom, payload, s, case):
             if case in ("no button", "no GUI"):
                 calls += [(wait, (50,), 0)] * 50
             calls += [(wait, (50,), lost if case == "lost" else 0)]
-            if case not in ("lost", "no GUI"):
+            if case not in ("lost", "no GUI", "full"):
                 calls += [(STUBS["task_create"], (None, 30, 0x4000, s["my_big_init_task"], 0), worker)]
     r.call(s["my_init_task"], args, 0x13579bdf, *calls, limit=3000)
     v.require(r.load(slot) == hook and not r.load(s["ml_started"]), "post-init state")
@@ -122,7 +125,7 @@ def inputs():
 if __name__ == "__main__":
     data = inputs()
     for case in ("ready", "no button", "occupied", "no GUI", "no surface",
-                 "no bitmap", "unaligned", "lost", 0, 3, 5):
+                 "no bitmap", "unaligned", "lost", "full", 0, 3, 5):
         replay(*data, case)
     print("PASS: relocation, reservation, hook, GUI readiness, bounded display wait, "
           "ml_init creation failures, Canon return and neutral gain")

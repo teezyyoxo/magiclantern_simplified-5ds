@@ -127,7 +127,7 @@ def check_paths(r, elf, rom):
             return value
         return check
 
-    def route(dirs, files, drive, path, cards, expected, warnings=0, length=4):
+    def route(dirs, files, drive, path, cards, expected, length=4):
         calls = []
         for letter in ("A", "B"):
             present = letter in dirs
@@ -144,7 +144,10 @@ def check_paths(r, elf, rom):
         r.cpu.mem_write(name, path + b"\0")
         r.cpu.mem_write(result, b"\xa5" * 131)
         r.call(entry, (name, selection if drive is not None else 0, length, result),
-               warnings, *calls, limit=15000)
+               int(cards is None), *calls, limit=15000)
+        if cards is None:
+            v.require(r.cpu.mem_read(result, 131) == b"\xa5" * 131, "unsafe drive fallback")
+            return
         v.require(r.cpu.mem_read(result, 2) == cards, "ML and shooting drives")
         v.require(r.cpu.mem_read(result + 2, len(expected) + 1) == expected + b"\0",
                   f"routed path {expected!r}")
@@ -155,9 +158,11 @@ def check_paths(r, elf, rom):
     route("A", "", 2, b"DCIM/TEST.JPG", b"AB", b"B:/DCIM/TEST.JPG")
     route("AB", "A", 2, b"AUTOEXEC.BIN", b"AB", b"A:/AUTOEXEC.BIN")
     route("AB", "B", 1, b"A:/ML/FONT.DAT", b"BA", b"A:/ML/FONT.DAT")
-    route("AB", "AB", 2, b"ML/TEST", b"BB", b"B:/ML/TEST", warnings=1)
-    route("AB", "", 2, b"ML/TEST", b"BB", b"B:/ML/TEST", warnings=1)
-    route("", "", None, b"ML/TEST", b"BB", b"B:/ML/TEST", warnings=1)
+    route("AB", "AB", 2, b"ML/TEST", None, None)
+    route("AB", "", 2, b"ML/TEST", None, None)
+    route("", "", None, b"ML/TEST", None, None)
+    # Establish the last valid shooting drive independently of failed probes.
+    route("A", "", 2, b"DCIM/TEST", b"AB", b"B:/DCIM/TEST")
     for value, length in ((0, 4), (4, 4), (0xffffffff, 4), (1, 1), (1, 8)):
         route("A", "", value, b"DCIM/TEST", b"AB", b"B:/DCIM/TEST", length=length)
     print("PASS: CF and SD discovery, tie breaks, path routing, selection and suffix bounds")

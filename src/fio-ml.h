@@ -174,7 +174,7 @@ extern int FIO_MoveFile(const char * src, const char * dst);   /* copy and erase
 extern int FIO_CreateDirectory(const char * dirname);
 
 /* for ML startup */
-void _find_ml_card();
+int _find_ml_card(void);
 void _card_tweaks();
 
 /* dump anything from RAM to a file */

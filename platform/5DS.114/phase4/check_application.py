@@ -18,7 +18,12 @@ REPLAY = ("_bss_start", "_bss_end", "_reloc", "sync_caches", "my_bzero32",
           "my_task_dispatch_hook", "my_big_init_task", "ml_used_mem", "ml_reserved_mem",
           "ml_gui_initialized", "rgb_vram_info", "get_digic_iso_gain_movie",
           "get_digic_iso_gain_photo", "ml_gui_running", "magic_is_off", "ml_started",
-          "ml_gui_main_task", "msg_queue_receive")
+          "ml_gui_main_task", "msg_queue_receive", "_disable_ml_startup", "_set_at_startup",
+          "_mem_init", "mem_sem", "__mem_malloc", "__mem_free", "alloc_total",
+          "alloc_total_with_memcheck", "GetFreeMemForMalloc", "GetFreeMemForAllocateMemory",
+          "_find_ml_card", "ML_CARD", "_load_fonts", "first_task", "_ml_cbr_init",
+          "menu_init", "debug_init", "debug_init_stuff", "config_load", "_hold_your_horses",
+          "_tasks_start", "_tasks_end", "_init_funcs_start", "_init_funcs_end")
 
 
 def check_core(c, flat, end):

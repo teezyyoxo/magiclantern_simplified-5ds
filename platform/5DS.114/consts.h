@@ -30,6 +30,13 @@
 #define ENGIO_MIRROR_BASE 0x41d80000
 #define ENGIO_MIRROR_SIZE 0x60000
 
+/* Task array, configured capacity and active count. See RAM 800015E4,
+ * 80001632, 800016DC and 80001824. FE0EE33E requests 119 slots. */
+#define DRYOS_TASK_TABLE 0x467c
+#define DRYOS_TASK_LIMIT 0x46b0
+#define DRYOS_TASK_COUNT 0x4644
+#define DRYOS_TASK_MAX 119
+
 /* GuiMainTask copies 28 bytes at FE12B1F4 and bounds the index at
  * FE12B222. The table contains Thumb pointers. */
 #define GMT_FUNCTABLE 0xfe743808

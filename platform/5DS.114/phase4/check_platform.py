@@ -212,6 +212,13 @@ def check_tables(rom):
     values = {parts[1]: parts[2] for parts in map(str.split, macros.splitlines())
               if len(parts) == 3 and parts[0] == "#define"}
     v.require(int(values["MALLOC_STRUCT_ADDR"], 0) == 0x22bdc, "allocator base")
+    for key, literal in (("DRYOS_TASK_TABLE", 0x19a4), ("DRYOS_TASK_LIMIT", 0x19a8),
+                         ("DRYOS_TASK_COUNT", 0x19b4)):
+        v.require(int(values[key], 0) == v.word(rom, 0xe9ddd4 + literal - 0x800), key)
+    v.require(struct.unpack_from("<H", rom, 0xee33e)[0] ==
+              0x2000 | int(values["DRYOS_TASK_MAX"], 0), "stock task capacity")
+    v.require(struct.unpack_from("<II", rom, 0x3f41d8) == (0xe51ff004, 0xf95),
+              "memory information veneer")
     check_dialogs(rom, values)
     check_mirror(rom, values)
     table = int(values["GMT_FUNCTABLE"], 0)

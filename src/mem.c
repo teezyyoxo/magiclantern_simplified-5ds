@@ -106,8 +106,15 @@ extern int GetSizeOfMaxRegion(int *max_region);
 
 int GetFreeMemForAllocateMemory()
 {
+#ifdef CONFIG_5DS_114
+    /* RAM 0F94 can return 0x17 without writing either result. */
+    int total = 0, free = 0;
+    if (GetMemoryInformation(&total, &free) || free < 0 || free > total)
+        return 0;
+#else
     int total, free;
     GetMemoryInformation(&total, &free);
+#endif
     return free;
 }
 
@@ -123,7 +130,12 @@ static int GetMaxRegionForAllocateMemory()
 int GetFreeMemForMalloc()
 {
     struct malloc_status *m_status = (struct malloc_status *)MALLOC_STRUCT_ADDR;
+#ifdef CONFIG_5DS_114
+    uint32_t total = m_status->total_size_external, used = m_status->used_size;
+    return total <= INT_MAX && used <= total ? total - used : 0;
+#else
     return m_status->total_size_external - m_status->used_size;
+#endif
 }
 
 // This is for tracking allocs from malloc_aligned(),
@@ -771,6 +783,13 @@ static int search_for_allocator(int size, int require_preferred_size, int requir
         int has_non_dma = allocators[a].malloc ? 1 : 0;
         int has_dma = allocators[a].malloc_dma ? 1 : 0;
         int preferred_for_tmp = allocators[a].is_preferred_for_temporary_space;
+#ifdef CONFIG_5DS_114
+        /* During startup do not borrow Canon's shooting buffers, even
+         * as a last resort for file reads or persistent allocations. */
+        extern int ml_started;
+        if (!ml_started && preferred_for_tmp)
+            continue;
+#endif
         if (!preferred_for_tmp) preferred_for_tmp = -1;
 
         /* do we need DMA? */
@@ -941,8 +960,13 @@ void* __mem_malloc(size_t size, unsigned int flags, const char *file, unsigned i
     if (mem_sem == NULL)
         mem_sem = create_named_semaphore("mem_sem", SEM_CREATE_UNLOCKED);
 #endif
+#ifdef CONFIG_5DS_114
+    if (!mem_sem || IS_ERROR(mem_sem) || take_semaphore(mem_sem, 0))
+        return NULL;
+#else
     ASSERT(mem_sem);
     take_semaphore(mem_sem, 0);
+#endif
 
     dbg_printf("alloc(%s) from %s:%d task %s\n",
                format_memory_size_and_flags(size, flags), file, line,
@@ -1016,7 +1040,12 @@ void __mem_free(void *buf)
     if (!buf)
         return;
 
+#ifdef CONFIG_5DS_114
+    if (!mem_sem || IS_ERROR(mem_sem) || take_semaphore(mem_sem, 0))
+        return;
+#else
     take_semaphore(mem_sem, 0);
+#endif
 
     unsigned int ptr = (unsigned int)buf - MEM_SEC_ZONE;
 
@@ -1087,11 +1116,18 @@ struct memSuite *shoot_malloc_suite_contig(size_t size)
 
 /* initialize memory pools, if any of them needs that */
 /* should be called before any mallocs */
-void _mem_init()
+int _mem_init(void)
 {
     if (mem_sem == NULL)
         mem_sem = create_named_semaphore("mem_sem", SEM_CREATE_UNLOCKED);
 
+#ifdef CONFIG_5DS_114
+    if (!mem_sem || IS_ERROR(mem_sem))
+    {
+        mem_sem = NULL;
+        return 0;
+    }
+#endif
     for (int a = 0; a < COUNT(allocators); a++)
     {
         if (allocators[a].init)
@@ -1099,6 +1135,7 @@ void _mem_init()
             allocators[a].init();
         }
     }
+    return 1;
 }
 
 

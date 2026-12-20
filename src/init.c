@@ -458,13 +458,46 @@ static void start_led_fade(void)
 #endif
 }
 
+#ifdef CONFIG_5DS_114
+/* Admission checks are snapshots. Still check every creation result. */
+static int startup_slots_available(unsigned needed)
+{
+    unsigned limit = MEM(DRYOS_TASK_LIMIT);
+    unsigned used = MEM(DRYOS_TASK_COUNT);
+    return limit && limit <= DRYOS_TASK_MAX && used && used <= limit && needed <= limit - used;
+}
+
+static int startup_task_valid(void)
+{
+    uintptr_t base = MEM(DRYOS_TASK_TABLE);
+    struct task *task = current_task;
+    uintptr_t delta = (uintptr_t)task - base;
+    if (!task || !base || (base & 3) || (uintptr_t)task < base ||
+        delta % sizeof(*task) || delta / sizeof(*task) >= MEM(DRYOS_TASK_LIMIT))
+        return 0;
+    return task->self == task && (task->taskId & 0xffff) == delta / sizeof(*task) + 1;
+}
+#endif
+
 /* This runs ML initialization routines and starts user tasks.
  * Unlike init_task, from here we can do file I/O and others.
  */
 static void my_big_init_task()
 {
+    extern struct task_create _tasks_start[];
+    extern struct task_create _tasks_end[];
+#ifdef CONFIG_5DS_114
+    unsigned needed = _tasks_end - _tasks_start;
+    if (!startup_slots_available(needed) || !startup_task_valid() ||
+        !_mem_init() || !_find_ml_card())
+    {
+        magic_off = 1;
+        return;
+    }
+#else
     _mem_init();
     _find_ml_card();
+#endif
 
     /* should we require SET for loading ML, or not? */
     extern int _set_at_startup;
@@ -512,7 +545,11 @@ static void my_big_init_task()
     // DryOS keeps task structs in an array, the first task is created
     // very early and never removed (the "idle" task).  TaskId is index
     // into the array, so we can find first item knowing any other.
+#ifdef CONFIG_5DS_114
+    first_task = (struct task *) MEM(DRYOS_TASK_TABLE);
+#else
     first_task = current_task->self - ((current_task->taskId & 0xffff) - 1);
+#endif
 
 #ifdef CONFIG_HELLO_WORLD
     hello_world();
@@ -554,11 +591,16 @@ static void my_big_init_task()
     gps_tweaks_startup_hook();
     #endif
 
+#ifdef CONFIG_5DS_114
+    if (!startup_slots_available(needed))
+    {
+        magic_off = 1;
+        return;
+    }
+#endif
     _hold_your_horses = 0; // config read, other overriden tasks may start doing their job
 
     // Create all of our auto-create tasks, defined via TASK_CREATE()
-    extern struct task_create _tasks_start[];
-    extern struct task_create _tasks_end[];
     struct task_create * task = _tasks_start;
 
     int ml_tasks = 0;
@@ -569,6 +611,9 @@ static void my_big_init_task()
         task->entry = PIC_RESOLVE(task->entry);
         task->arg = PIC_RESOLVE(task->arg);
 #endif
+#ifdef CONFIG_5DS_114
+        uint32_t handle =
+#endif
         task_create(
             task->name,
             task->priority,
@@ -576,6 +621,14 @@ static void my_big_init_task()
             task->entry,
             task->arg
         );
+#ifdef CONFIG_5DS_114
+        if (!handle || IS_ERROR(handle))
+        {
+            /* Tasks already accepted by DryOS may still run. */
+            magic_off = 1;
+            return;
+        }
+#endif
         ml_tasks++;
     }
     
@@ -799,7 +852,8 @@ void boot_post_init_task(void)
 
 #ifdef CONFIG_5DS_114
     /* RAM 203C returns a shifted task ID or an odd error (3 or 5). */
-    if (!ml_gui_running || task_dispatch_hook != my_task_dispatch_hook || !rgb_vram_preinit())
+    if (!ml_gui_running || task_dispatch_hook != my_task_dispatch_hook ||
+        !rgb_vram_preinit() || !startup_slots_available(1))
     {
         magic_off = 1;
         return;

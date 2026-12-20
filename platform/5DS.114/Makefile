@@ -196,6 +196,7 @@ prism-phase4-application-check: prism-phase4-platform-test $(BUILD_DIR)/autoexec
 	python3 -B phase4/check_application.py "$(BUILD_DIR)" "$(ROM)"
 prism-phase4-application-test: prism-phase4-application-check
 	python3 -B phase4/test_application.py "$(BUILD_DIR)" "$(ROM)"
+	python3 -B phase4/test_worker.py "$(BUILD_DIR)" "$(ROM)"
 
 $(BUILD_DIR)/engine-test.o: phase4/test_engine.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -c $< -o $@

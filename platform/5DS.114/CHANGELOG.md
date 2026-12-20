@@ -211,3 +211,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Bound the 5DS display wait and distinguish the GUI task starting from its first button event. Skip ML on a different dispatch hook, missing GUI or missing display. Treat zero or odd task creation results as failures. Disabled dispatch ignores new tasks.
 - The [linked application replay](phase4/README.md#ordinary-application-checks) passed eleven cases including descriptor loss and task errors 3 and 5. The timeout is an offline policy choice. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 main worker, memory and card checks
+
+- Check the 5DS task table before startup and again before launching the registered tasks. Stop on failed task creation. Already launched tasks may continue.
+- Check memory semaphore creation and locks, reject invalid free-space reports and defer use of the shooting pool until ML starts. Skip ML when card discovery finds no ML directory or cannot break a tie.
+- The [worker replay](phase4/README.md#ordinary-application-checks) passed 27 scenarios with simulated services, callbacks and task creation. A separate allocation and release test restored a private Canon heap. All twelve wrapper cases and the card fixture passed. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.

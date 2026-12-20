@@ -202,6 +202,7 @@ static MENU_UPDATE_FUNC(card_test_update)
 }
 #endif
 
+#ifndef CONFIG_5DS_114
 static void startup_warning(char* msg)
 {
     /* note: this function is called before load_fonts, so in order to print something, we need to load them */
@@ -217,8 +218,9 @@ static void startup_warning(char* msg)
     bmp_printf(FONT_LARGE, 0, 0, msg);
     redraw_after(5000);
 }
+#endif
 
-void _find_ml_card()
+int _find_ml_card(void)
 {
     int ml_cf = is_dir("A:/ML");
     int ml_sd = is_dir("B:/ML");
@@ -240,6 +242,14 @@ void _find_ml_card()
     {
         ML_CARD = &available_cards[CARD_B];
     }
+#ifdef CONFIG_5DS_114
+    else
+    {
+        /* Neither drive or a tie. Do not load fonts, request playback,
+         * or use a stale drive for subsequent settings and log writes. */
+        return 0;
+    }
+#else
     else if (ml_cf && ml_sd)
     {
         /* still ambiguity? */
@@ -251,6 +261,8 @@ void _find_ml_card()
     {
         startup_warning("Could not find ML files.");
     }
+#endif
+    return 1;
 }
 
 PROP_HANDLER(PROP_CARD_SELECT)
@@ -811,7 +823,7 @@ int is_dir(const char* path)
 {
     struct fio_file file;
     struct fio_dirent * dirent = FIO_FindFirstEx( path, &file );
-    if( IS_ERROR(dirent) )
+    if (!dirent || IS_ERROR(dirent))
     {
         return 0; // this dir does not exist
     }
