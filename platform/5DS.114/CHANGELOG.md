@@ -130,3 +130,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - ML now copies only initialized bytes after a buffered read. Both suite request paths handle a missing allocation or callback result. An empty or undersized contiguous result is released. A null release returns without waiting. Bounded the allocator fallback for configurations without SRM.
 - The [ARM caller fixture](phase4/test_io.c) passed. Separate altered builds failed when the read copied the entire requested length and when a chunk lacked room for its header. The 5DS application compiled, 80D.103 linked, the offline task binaries matched and all 18 V7k tests passed. Codex assisted with these changes and offline checks.
+
+## 2026-12-19 • Phase 4 startup key and GUI queue
+
+- Made the ML startup SET flag available independently of preset menus. Bound GUI_Control from stock BL and B.W callers. The replay follows the producer to a simulated queue and a synthetic SET record to the button dispatcher.
+- Checked the 16-byte event layout, ring wrap, queue count and type-zero dispatch under ARM emulation. The ordinary link is down to 21 missing names at 33 sites. Codex assisted with analysis, code, tests and documentation.

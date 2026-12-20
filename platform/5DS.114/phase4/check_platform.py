@@ -33,12 +33,19 @@ SYMBOLS = {
 
 
 def check_objects(build, rom):
+    # REQUIRE.SET is ML state even on a port without preset menus.
+    cfg = v.tool("nm", "-S", "--defined-only", build / "config.o")
+    v.require(any(row.split()[1:] == ["00000004", "B", "_set_at_startup"]
+                  for row in cfg.splitlines()), "SET startup flag storage")
     symbols = {}
     for line in v.tool("nm", "--defined-only", build / "stubs.o").splitlines():
         address, _, name = line.split(maxsplit=2)
         symbols[name] = int(address, 16)
     for name, expected in SYMBOLS.items():
         v.require(symbols.get(name) == expected, name)
+    pc = 0xfe0f1a5e
+    v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("b.w", SERVICES["GUI_Control"][0]),
+              "GUI_Control tail call")
     for name, (entry, callers) in SERVICES.items():
         v.require(symbols.get(name) == entry | 1, name + " Thumb entry")
         for pc in callers:

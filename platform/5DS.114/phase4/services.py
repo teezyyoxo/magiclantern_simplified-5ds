@@ -1,6 +1,7 @@
 """Reviewed 5DS.114 Thumb entry points and direct stock BL call sites."""
 
 SERVICES = {
+    "GUI_Control": (0xfe12b396, (0xfe0f1a1a, 0xfe1bab28)),
     "_FIO_OpenFile": (0xfe46da6c, (0xfe0aec18, 0xfe12cf9a, 0xfe4b03ee)),
     "_FIO_CreateFile": (0xfe46dae2, (0xfe0aebfa, 0xfe4b03aa)),
     "_FIO_RemoveFile": (0xfe46db4c, (0xfe0aec34, 0xfe3cdb66)),

@@ -305,6 +305,9 @@ error:
 
 int config_autosave = 1;
 
+/* init.c loads REQUIRE.SET even when preset menus are disabled. */
+int _set_at_startup = 0;
+
 int config_flag_file_setting_load(const char * file)
 {
     uint32_t size;
@@ -868,9 +871,6 @@ static char* config_choose_startup_preset()
     return 0;
 }
 
-
-/* initialized and used in boot-hack.c */
-int _set_at_startup = 0;
 
 static MENU_SELECT_FUNC(set_at_startup_toggle)
 {

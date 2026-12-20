@@ -176,6 +176,10 @@ prism-phase4-platform-test: prism-phase4-compile
 prism-phase4-services-test: prism-phase4-platform-test
 	python3 -B phase4/test_services.py "$(ROM)"
 
+.PHONY: prism-phase4-gui-test
+prism-phase4-gui-test: prism-phase4-platform-test
+	python3 -B phase4/test_gui.py "$(ROM)"
+
 # Keep fixture objects separate from both application and task builds.
 $(BUILD_DIR)/video-test.o: phase4/test_video.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@

@@ -63,6 +63,8 @@ DATA_PTR(0x00004B80, gui_main_struct)        // queue +30, count +0C
 THUMB_FN(0xFE12B1F0, gui_main_task)          // task entry supplied at FE12B2BC
 THUMB_FN(0xFE461728, gui_init_end)
 THUMB_FN(0xFE480074, SetGUIRequestMode)
+/* FE12B396 forwards R0..R2 to the type-zero queue producer FE12B188. */
+THUMB_FN(0xFE12B396, GUI_Control)
 
 /** Interrupts **/
 DATA_PTR(   0x1A770,  isr_table_handler)

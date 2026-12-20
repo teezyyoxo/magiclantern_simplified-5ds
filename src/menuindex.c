@@ -135,7 +135,11 @@ static struct menu_entry help_menus[] = {
         .max  = 1,
         .icon_type = IT_ACTION,
         .choices = CHOICES("Bypass loading ML", "Required to load ML"),
+        #ifdef CONFIG_CONFIG_FILE
         .help = "To change this setting: Prefs -> Config options",
+        #else
+        .help = "Startup behavior follows ML/SETTINGS/REQUIRE.SET.",
+        #endif
     },
     {
         .name = "Key Shortcuts",
