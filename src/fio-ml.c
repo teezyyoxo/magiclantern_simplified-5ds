@@ -75,7 +75,14 @@ int get_free_space_32k(const struct card_info* card)
 
 
 static CONFIG_INT("card.test", card_test_enabled, 1);
+
+// The 5DS port observes Canon's selection but cannot change it.
+#ifndef CONFIG_5DS_114
 static CONFIG_INT("card.force_type", card_force_type, 0);
+#ifdef CONFIG_DUAL_SLOT
+#define ML_CARD_PREFERENCES
+#endif
+#endif
 
 #ifndef CONFIG_INSTALLER
 #ifdef CONFIG_5D3
@@ -163,7 +170,7 @@ void _card_tweaks()
     }
 #endif
     
-#ifdef CONFIG_DUAL_SLOT
+#ifdef ML_CARD_PREFERENCES
     /* on startup enforce selected card.
        if that card type is not available, canon will ignore this change */
     if (card_force_type)
@@ -248,6 +255,12 @@ void _find_ml_card()
 
 PROP_HANDLER(PROP_CARD_SELECT)
 {
+#ifdef CONFIG_5DS_114
+    // FE5BA786 reads a one-based drive number. Keep the last valid drive
+    // if an incomplete or unknown selection arrives during startup.
+    if (!buf || len != sizeof(*buf) || !buf[0] || buf[0] > COUNT(available_cards))
+        return;
+#endif
     int card_select = buf[0] - 1;
     if (card_select >= 0 && card_select < COUNT(available_cards))
     {
@@ -319,7 +332,21 @@ PROP_HANDLER(PROP_FOLDER_NUMBER_C)
 
 PROP_HANDLER(PROP_DCIM_DIR_SUFFIX)
 {
+#ifdef CONFIG_5DS_114
+    // Treat the payload as bytes and respect its length even without a NUL.
+    if (!buf || !len)
+        return;
+    const char *suffix = (const char *)buf;
+    unsigned i = 0;
+    while (i < len && i < sizeof(dcim_dir_suffix) - 1 && suffix[i])
+    {
+        dcim_dir_suffix[i] = suffix[i];
+        i++;
+    }
+    dcim_dir_suffix[i] = 0;
+#else
     snprintf(dcim_dir_suffix, sizeof(dcim_dir_suffix), (const char *)buf);
+#endif
 }
 
 const char * get_dcim_dir_suffix()
@@ -923,7 +950,7 @@ my_fprintf(
     return len;
 }
 
-#ifdef CONFIG_DUAL_SLOT
+#ifdef ML_CARD_PREFERENCES
 struct menu_entry card_menus[] = {
     {
         .name = "Card settings",
@@ -969,7 +996,7 @@ struct menu_entry card_menus[] = {
 
 static void fio_init()
 {
-    #ifdef CONFIG_DUAL_SLOT
+    #ifdef ML_CARD_PREFERENCES
     menu_add( "Prefs", card_menus, COUNT(card_menus) );
     #endif
     

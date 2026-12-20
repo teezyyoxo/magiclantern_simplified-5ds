@@ -182,9 +182,13 @@ prism-phase4-platform-test: prism-phase4-compile
 prism-phase4-services-test: prism-phase4-platform-test
 	python3 -B phase4/test_services.py "$(ROM)"
 
+$(BUILD_DIR)/card-test.o: phase4/test_card_paths.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/card-test.elf: $(BUILD_DIR)/card-test.o $(BUILD_DIR)/debug-stdio.o $(BUILD_DIR)/stubs.o $(ML_LIBC)
+	$(LD) -N -Ttext=0x100000 -e test_card_paths --gc-sections -o $@ $^
 .PHONY: prism-phase4-card-test
-prism-phase4-card-test: prism-phase4-platform-test
-	python3 -B phase4/test_card.py "$(ROM)"
+prism-phase4-card-test: prism-phase4-platform-test $(BUILD_DIR)/card-test.elf
+	python3 -B phase4/test_card.py "$(ROM)" "$(BUILD_DIR)/card-test.elf"
 
 .PHONY: prism-phase4-gui-test
 prism-phase4-gui-test: prism-phase4-platform-test $(BUILD_DIR)/gui-test.elf

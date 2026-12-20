@@ -72,6 +72,10 @@ The ordinary 5DS application uses Canon FileIO. Its only references to `sd_devic
 
 The tests exercise FAT16, both common FAT32 types and type 07, missing devices, allocation failure, short reads, bad signatures and unsupported types. An extent beyond capacity logs a warning yet returns zero. A successful return alone cannot validate partition bounds. The test simulates the controller, CF callback, allocation, synchronization and logging. It never accesses physical cards.
 
+The [ML path fixture](test_card_paths.c) tests the ordinary dual-slot logic with simulated directory and file results. ML paths use the card containing ML. DCIM paths follow Canon's shooting selection. Explicit drive paths retain their prefix. If both cards have ML and an autoexec, ML warns and picks SD. This is ML's tie break. Canon boot priority remains unverified.
+
+The 5DS port hides the preferred-card control and omits its write request. A missing, malformed or unknown selection leaves the last valid drive unchanged. DCIM suffixes use at most five payload bytes and a terminator. Offline checks rejected a wrong path, acceptance of a short selection and a read past the reported suffix length. No physical media or live property delivery was tested.
+
 ### Task dispatch
 
 [The replay](test_dispatch.py) builds one task using the 5DS.114 constructor at 80001746, the ARM veneer at 80006DD8 and the Thumb context builder at FE0F782C. A synthetic free list and stack replace the live system. The saved PC is 80001723. The dispatcher at 80000836 calls the slot at 46EC with the reason, previous task and next task. The [compiled ML hook](test_dispatch.c) uses one inert test mapping for the real GUI entry.

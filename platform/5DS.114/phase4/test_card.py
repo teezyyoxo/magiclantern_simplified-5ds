@@ -1,15 +1,16 @@
 """Trace stock 5DS.114 card reads with a synthetic device and one RAM sector.
 
-The test has no card backend. Only stock read paths and the listed simulated
-services may run. Neither the ML bootblock writer nor a Canon writer runs.
+The test has no card backend. ML path discovery uses simulated directories
+and file sizes. Neither the ML bootblock writer nor a Canon writer runs.
 """
 from hashlib import sha256
 from pathlib import Path
 import struct
 import sys
 
-from unicorn import UC_PROT_READ
+from unicorn import UC_PROT_READ, UC_PROT_WRITE, UC_PROT_EXEC
 
+from run_fixture import read_image
 from test_dispatch import machine
 from verify import v
 
@@ -106,9 +107,68 @@ def check_partitions(r):
     print("PASS: sector zero, FAT16, FAT32, type 07, read failures and capacity warning")
 
 
+def check_paths(r, elf, rom):
+    # FE5BA786 reads the drive property as a word and uses a one-based
+    # index into the cluster-size property table at FE9FB4D0.
+    v.require(v.word(rom, 0x5baa40) == 0x80040002 and v.word(rom, 0x5baa3c) == 0xfe9fb4d0
+              and struct.unpack_from("<3I", rom, 0x9fb4d0) == (0x2010006, 0x2010007, 0x2010008),
+              "drive selection and cluster-size IDs")
+    entry, base, image = read_image(elf)
+    r.cpu.mem_write(base, image)
+    r.cpu.mem_protect(base, 0x10000, UC_PROT_READ | UC_PROT_WRITE | UC_PROT_EXEC)
+    r.code = [(base, base + len(image)), (0x1d70, 0x1d74), (0x8000704c, 0x80007290)]
+    r.cpu.mem_write(0x4bb5, b"\0")  # display already on in the warning paths
+    name, selection, result = 0x112000, 0x113000, 0x114000
+
+    def expect(path, value):
+        def check(addr):
+            v.require(r.cpu.mem_read(addr, len(path) + 1) == path + b"\0",
+                      f"expected discovery path {path!r}")
+            return value
+        return check
+
+    def route(dirs, files, drive, path, cards, expected, warnings=0, length=4):
+        calls = []
+        for letter in ("A", "B"):
+            present = letter in dirs
+            calls.append((0xfe46e6ee, (None,), expect(letter.encode() + b":/ML",
+                                                     0x115000 if present else 1)))
+            if present:
+                calls.append((0xfe46e804, (0x115000,), 0))
+        if dirs == "AB":
+            for letter in ("A", "B"):
+                status = 0 if letter in files else 0xffffffff
+                calls.append((0xfe46de24, (None,), expect(letter.encode() + b":/AUTOEXEC.BIN", status)))
+        if drive is not None:
+            r.store(selection, drive)
+        r.cpu.mem_write(name, path + b"\0")
+        r.cpu.mem_write(result, b"\xa5" * 131)
+        r.call(entry, (name, selection if drive is not None else 0, length, result),
+               warnings, *calls, limit=15000)
+        v.require(r.cpu.mem_read(result, 2) == cards, "ML and shooting drives")
+        v.require(r.cpu.mem_read(result + 2, len(expected) + 1) == expected + b"\0",
+                  f"routed path {expected!r}")
+        v.require(r.cpu.mem_read(result + 130, 1) == b"\xa5", "path buffer end")
+
+    route("B", "", 1, b"ML/SETTINGS/TEST.CFG", b"BA", b"B:/ML/SETTINGS/TEST.CFG")
+    route("B", "", 1, b"DCIM/100CANON", b"BA", b"A:/DCIM/100CANON")
+    route("A", "", 2, b"DCIM/TEST.JPG", b"AB", b"B:/DCIM/TEST.JPG")
+    route("AB", "A", 2, b"AUTOEXEC.BIN", b"AB", b"A:/AUTOEXEC.BIN")
+    route("AB", "B", 1, b"A:/ML/FONT.DAT", b"BA", b"A:/ML/FONT.DAT")
+    route("AB", "AB", 2, b"ML/TEST", b"BB", b"B:/ML/TEST", warnings=1)
+    route("AB", "", 2, b"ML/TEST", b"BB", b"B:/ML/TEST", warnings=1)
+    route("", "", None, b"ML/TEST", b"BB", b"B:/ML/TEST", warnings=1)
+    for value, length in ((0, 4), (4, 4), (0xffffffff, 4), (1, 1), (1, 8)):
+        route("A", "", value, b"DCIM/TEST", b"AB", b"B:/DCIM/TEST", length=length)
+    print("PASS: CF and SD discovery, tie breaks, path routing, selection and suffix bounds")
+
+
 if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit("usage: test_card.py ROM1 card-test.elf")
     rom = Path(sys.argv[1]).read_bytes()
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
     replay = machine(rom)
     check_device(replay, rom)
     check_partitions(replay)
+    check_paths(replay, Path(sys.argv[2]), rom)

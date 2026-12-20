@@ -185,3 +185,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Excluded the optional bootblock writer on 5DS.114. The two missing raw symbols belonged only to this object. The SD controller handle at 1344C cannot serve as a second device pointer. Ordinary FileIO remains linked into the application object list.
 - [Offline card tests](phase4/README.md#card-and-partition-access) covered the SD constructor, CF and SD partition reads, invalid sectors and an out-of-range warning. Five altered configurations failed as expected. A stale writer object stayed out of the link. Three names remain at seven sites. No camera or card was used. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 dual-slot routing
+
+- Removed the ineffective preferred-card setting from the 5DS application. Ignore malformed shooting-card selections and bound the DCIM suffix copy by the payload and destination sizes.
+- The [ARM path fixture](phase4/README.md#card-and-partition-access) passed CF, SD, ambiguous and missing-card cases and rejected three altered builds. The earlier fixtures and 18 V7k tests passed. Both task binaries, both V7k binaries and the RAM preview matched. The 80D.103 reference linked. Physical card behavior remains unverified. Three symbols still block the full 5DS link at seven sites. Codex assisted with analysis, implementation, tests and documentation.

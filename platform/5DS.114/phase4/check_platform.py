@@ -79,6 +79,10 @@ def check_objects(build, rom):
     forbidden = {"bootflag_write_bootblock", "sd_device", "cf_device",
                  "cf_device_ptr", "fsuDecodePartitionTable"}
     v.require(forbidden.isdisjoint(imports | symbols.keys()), "raw card bootblock access")
+    fio = {row.split()[-1] for row in v.tool("nm", build / "fio-ml.o").splitlines() if row.split()}
+    v.require({"_find_ml_card", "get_ml_card", "get_shooting_card"} <= fio and
+              {"card_menus", "card_force_type", "prop_request_change"}.isdisjoint(fio),
+              "read-only card selection")
     v.require(v.word(rom, 0x64ab14) == 0xfe64a9f9 and v.word(rom, 0x64ab18) == 0xfc64
               and rom.startswith(b"CancelDateTimer\0", 0x64ab64), "MenuMain date timer")
     for pc, target in ((0xfe52b722, 0xfe50f32e), (0xfe52b77c, 0xfe50f32e),
