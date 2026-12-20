@@ -215,6 +215,7 @@ prism-phase4-application-test: prism-phase4-application-check
 	python3 -B phase4/test_tasks.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_screen.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_display.py "$(BUILD_DIR)" "$(ROM)"
+	python3 -B phase4/test_delivery.py "$(BUILD_DIR)" "$(ROM)"
 
 $(BUILD_DIR)/engine-test.o: phase4/test_engine.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -c $< -o $@
