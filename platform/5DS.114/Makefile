@@ -6,24 +6,6 @@ TOP_DIR = ../..
 AUTOEXEC_BASE = 0x800000
 FIR_BASE = 0x800120
 
-#UPDATE_NAME_FIR = LOG_5DSR.FIR
-
-#dummy-master-fir: dummy-master.o
-#	$(call build,LD,$(LD) \
-#		-o $@ \
-#		-nostdlib \
-#		-e _start \
-#		-Ttext 0x40800120 \
-#		$^ \
-#	);
-#
-#clean:: 
-#	$(call rm_files, $(UPDATE_NAME_FIR) *.bin dummy-master-fir)
-#
-#build_fir: autoexec-fir.bin dummy-master-fir.bin
-#	python ../../../dumper/build_fir7.py -r -s autoexec-fir.bin -m dummy-master-fir.bin ../../../dumper/$(CANON_FIR) $(UPDATE_NAME_FIR)
-
-#CANON_FIR = 5DSR0112.FIR
 FIRMWARE_ID = 0x80000382
 MAIN_FIRMWARE_ADDR = 0xFE0A0000
 
@@ -33,6 +15,11 @@ RESTARTSTART = 0x1cc400
 # Cortex R4
 CFLAGS_PLATFORM += -mlong-calls
 PLATFORM_ARCH = armv7-r
+
+# Refuse mixed model, memory layout and architecture overrides at parse time.
+ifneq ($(MODEL).$(FW_VERSION):$(FIRMWARE_ID):$(MAIN_FIRMWARE_ADDR):$(RESTARTSTART):$(AUTOEXEC_BASE):$(PLATFORM_ARCH),5DS.114:0x80000382:0xFE0A0000:0x1cc400:0x800000:armv7-r)
+$(error 5DS.114 requires the reviewed 5DS identity and address layout)
+endif
 
 ML_BOOT_OBJ = boot-d678.o
 ML_BITRATE_OBJ = recording-guard.o
@@ -206,6 +193,7 @@ prism-phase4-services-test: prism-phase4-platform-test
 prism-phase4-application-check: prism-phase4-platform-test $(BUILD_DIR)/autoexec.bin
 	python3 -B phase4/check_application.py "$(BUILD_DIR)" "$(ROM)" $(ML_OBJS)
 prism-phase4-application-test: prism-phase4-application-check
+	python3 -B phase4/test_identity.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_application.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_worker.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_fonts.py "$(BUILD_DIR)" "$(ROM)"

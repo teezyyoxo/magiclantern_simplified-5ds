@@ -134,7 +134,30 @@ asm(
 #ifdef ML_DIAG_XOR_OK
     ML_DIAG_XOR_OK
 #endif
+#if defined(CONFIG_5DS_114) && !defined(PRISM_STAGE) && !defined(PRISM_TASK_CORE)
+    /* Ordinary 5DS application only. Compare the product word loaded at
+     * FE1415D6 and the complete version string referenced by FE0F048E.
+     * Mismatches take the existing checksum rejection path before cstart.
+     * Keep the independent firmware window check in cstart. */
+    ".globl eos5ds_identity_check\n"
+    "eos5ds_identity_check:\n"
+    "ADR     R0, 1f\n"
+    "LDM     R0, {R1-R4}\n"
+    "LDR     R0, [R1]\n"
+    "CMP     R0, R2\n"
+    "BXNE    R10\n"
+    "LDR     R0, [R3]\n"
+    "CMP     R0, R4\n"
+    "BXNE    R10\n"
+    "LDRH    R0, [R3, #4]\n"
+    "CMP     R0, #0x34\n"
+    "BXNE    R10\n"
     "B       cstart\n"
+    "1: .word 0xFE141674, 0x80000382, 0xFE0EEB74, 0x2E312E31\n"
+    ".word 0\n" /* preserve the 32-byte package alignment */
+#else
+    "B       cstart\n"
+#endif
     
     "checksum_area:"
     ".word   _start\n"

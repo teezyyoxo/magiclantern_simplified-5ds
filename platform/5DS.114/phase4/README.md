@@ -66,7 +66,7 @@ make -C platform/5DS.114 -j4 prism-phase4-application-test
 
 ### Ordinary application checks
 
-The [application audit](check_application.py) checks both ARMv7-R ELFs against their flat files. It checks the exception index, firmware signature, embedded application, transfer, footer and XOR. It also checks the GUI override, 15 tasks, 21 initialization records and 127 property records. The reviewed build has a 220,288-byte core and a 224,128-byte package. Version strings, time and host identity can change sizes and hashes across builds.
+The [application audit](check_application.py) checks both ARMv7-R ELFs against their flat files. It checks the exception index, firmware signature, embedded application, transfer, footer and XOR. It also checks the GUI override, 15 tasks, 21 initialization records and 127 property records. The reviewed build has a 220,352-byte core and a 224,256-byte package. Version strings, time and host identity can change sizes and hashes across builds.
 
 The ordinary startup reserves 251,136 bytes from the synthetic DryOS user pool. The remaining 881,908 bytes exceed the compiled floor of 524,304. Registered task stacks total 151,552 bytes. Runtime heap pressure, Canon allocations and scheduler capacity remain unmeasured.
 
@@ -84,7 +84,7 @@ The task table holds 119 entries on this firmware. The stock startup code sets t
 
 The [settings replay](test_settings.py) exercises the linked read-only loader on both drives. The 5DS reads optional `ML/SETTINGS/magic.cfg` up to 16 KiB. Only `menu.first` (−1 through −10) and `menu.upside.down` (0 or 1) apply. Unknown assignments are ignored. Invalid or duplicate supported values reject the entire file. Presets, MENUS.CFG and autosave remain disabled. The loader counts candidate .mo or .MO filenames with stems up to eight bytes across at most 128 directory entries. Counts in `startup_inventory` are diagnostic. It neither opens modules nor modifies LOADING.LCK. TCC and external module execution are excluded. The application check rejects low-level FileIO writer imports and the replay verifies that ML rejects writable opens and write requests. Canon can still use its own storage services.
 
-For separate tool hosts, run `make -j4 prism-phase4-application-check` here, then run `python3 -B phase4/test_application.py build "$ROM"`, `python3 -B phase4/test_worker.py build "$ROM"`, `python3 -B phase4/test_fonts.py build "$ROM"`, `python3 -B phase4/test_settings.py build "$ROM"`, `python3 -B phase4/test_callbacks.py build "$ROM"`, `python3 -B phase4/test_queues.py build "$ROM"`, `python3 -B phase4/test_tasks.py build "$ROM"`, `python3 -B phase4/test_screen.py build "$ROM"`, `python3 -B phase4/test_display.py build "$ROM"`, `python3 -B phase4/test_delivery.py build "$ROM"`, `python3 -B phase4/test_menu.py build "$ROM"` and `python3 -B phase4/test_teardown.py build "$ROM"` with Unicorn and the matching `build/application.json` and `build/magiclantern.bin`. The JSON records a digest and symbol addresses for one build. Re-run the check after a rebuild. Keep all outputs local.
+For separate tool hosts, run `make -j4 prism-phase4-application-check` here, then copy the matching `build/autoexec.bin` alongside the core and JSON and run `python3 -B phase4/test_identity.py build "$ROM"`, `python3 -B phase4/test_application.py build "$ROM"`, `python3 -B phase4/test_worker.py build "$ROM"`, `python3 -B phase4/test_fonts.py build "$ROM"`, `python3 -B phase4/test_settings.py build "$ROM"`, `python3 -B phase4/test_callbacks.py build "$ROM"`, `python3 -B phase4/test_queues.py build "$ROM"`, `python3 -B phase4/test_tasks.py build "$ROM"`, `python3 -B phase4/test_screen.py build "$ROM"`, `python3 -B phase4/test_display.py build "$ROM"`, `python3 -B phase4/test_delivery.py build "$ROM"`, `python3 -B phase4/test_menu.py build "$ROM"` and `python3 -B phase4/test_teardown.py build "$ROM"` with Unicorn and the matching `build/application.json` and `build/magiclantern.bin`. The JSON records a digest and symbol addresses for one build. Re-run the check after a rebuild. Keep all outputs local.
 
 The ordinary build passes the firmware base to the assembler. Six optional exports lacked both callers and providers. The 5DS Makefile skips their forced linker requests. Restoring those requests with the same objects produced identical application bytes. A real unresolved call still failed. No external modules were tested.
 
@@ -147,6 +147,12 @@ The linked 5DS application drew these 960 × 540 frames in private memory with b
 | ![Transparency grid after menu dismissal](menu-preview/closed-grid.png) | All 518,400 pixels in the [original frame](menu-preview/closed.png) were transparent black. The checkerboard marks transparent pixels in this inspection view. Restoring Canon’s physical display remains unverified. |
 
 Run `python3 -B phase4/test_menu.py build "$ROM" --gallery build/menu-frames` with a new output directory to reproduce the gallery. The test checks full-frame hashes for Shoot, Shoot Preferences, Focus and Prefs. The two screens showing build metadata can vary across builds.
+
+### Platform identity
+
+The ordinary loader compares the ROM product word at `FE141674` with `80000382` and all six bytes of `1.1.4\0` at `FE0EEB74` before entering C. This supplements the existing firmware signature. The diagnostic paths retain their original code. [Identity replay](test_identity.py) enters the packaged loader in both instruction sets and stops at C startup or the stock entry. This checks routing on readable ROM pages, without running stock startup on a mismatched model.
+
+The replay also checks the stock literals behind the shutter button, BV control, display request, current GUI mode and display descriptor. It compares the daylight matrix with the 5DS entry in the DNG table. The 21 event codes, exposure limits, rating and sleep interval remain review values. Freezing them detects edits but cannot confirm their live semantics.
 
 ### Engine mirror
 

@@ -97,6 +97,11 @@ def check_package(s, raw, end, image, payload):
     v.require(reduce(operator.xor, (w for w, in struct.iter_unpack("<I", image))) == 0,
               "loader XOR")
     start = s["cstart"] - v.LOADER
+    guard = s["eos5ds_identity_check"] - v.LOADER
+    v.require(s["_start"] == v.LOADER and 0 < guard and
+              guard + 84 == s["blob_start"] - v.LOADER and
+              struct.unpack_from("<4I", image, guard + 48) ==
+              (0xfe141674, 0x80000382, 0xfe0eeb74, 0x2e312e31), "5DS product/version guard")
     v.require(v.LOADER < s["blob_start"] < s["blob_end"] == s["cstart"] and
               image[s["blob_start"] - v.LOADER:start] == payload, "embedded application")
     v.require(struct.unpack_from("<III", image, start + 0x228) ==
@@ -130,6 +135,8 @@ def audit(build, rom_path):
         check_package(*outer, image, flat)
     # Permit split-host replay where the ARM tools and Unicorn live apart.
     record = {"sha256": sha256(flat).hexdigest(), "symbols": {k: c[k] for k in REPLAY}}
+    record["loader"] = {k: outer[0][k] for k in ("_start", "eos5ds_identity_check", "cstart")}
+    record["loader"]["sha256"] = sha256(image).hexdigest()
     (build / "application.json").write_text(json.dumps(record, indent=2) + "\n")
     print(f"PASS: {len(flat)}-byte core, {len(image)}-byte package, no undefined symbols")
     print("Package SHA-256", sha256(image).hexdigest())

@@ -289,3 +289,11 @@ The [shutdown test](phase4/test_teardown.py) ran all 15 task bodies with the men
 Published allocations, locks, queues and the subscription token stay valid through shutdown. Never delete a shared handle or detach a token while a peer can still use it. Physical reclamation on reset and live scheduling remain unknown.
 
 Codex assisted with the offline review and documentation for item 1.
+
+## 2026-12-20 • Phase 4 · Platform constants and identity
+
+Pin the 5DS.114 build layout and check model and exact firmware text at ordinary loader entry. [Identity replay](phase4/test_identity.py) passed both matching entry modes and rejected ten mutations including the 5DS R product word and a non-terminated version. Seven build overrides failed as expected. The archived task probe and V7k still match. The 18 diagnostic tests and 80D.103 reference build passed.
+
+ROM literal checks cover five state locations. GUI codes, physical limits and live behavior still require independent observations. See [scope](phase4/README.md#platform-identity).
+
+Codex assisted with the offline review and documentation for item 2.
