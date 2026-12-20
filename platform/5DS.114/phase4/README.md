@@ -178,6 +178,16 @@ With bit 4 clear for 16 polls, both paths were still waiting. The limit is in th
 
 The application audit rejects explicit ML RPC symbols. The build excludes foreign boot fixups and master mode. Keep image-engine changes, frame submission, transfers and raw capture off. The presence of the ordinary property registration function or DMA-capable allocation does not identify a remote processor. No claim about indirect stock dependencies follows from these guards.
 
+### QEMU scope
+
+Run `python3 -B phase4/check_qemu.py /path/to/qemu-eos` against Git revision `4b667a1d3c08ab7a55835d15ddbd884fa754946d`. The check reads tracked objects only. A LIMIT result documents coverage gaps. Another revision requires a new review.
+
+* No 5DS profile was found in `hw/eos` or `magiclantern/cam_config`. The 7D2 and 7D2S profiles are separate machines with different current-task addresses. DIGIC 6 defaults to one CPU. CPU1 creation requires more than one.
+* The D0034020 case in `hw/eos/eos.c` returns random data. A lucky bit 4 could release the loader without a peer. No explicit switch cases for D0034014 or D20C0084 were found there. Generic MMIO handling cannot establish delivery.
+* Historical dumper change `b1ee727bc76a468c1a114d582c18e6aa5f1d8a3b` reports a 5DS bootloader test of SD selection (drive 2). The change supplies no coupled machine, trace, CF validation or full application result.
+
+The deterministic [loader tests](test_dual.py) exercise the known CPU instructions. A complete emulator would also need measured peer transitions, cache behavior, interrupts, display ownership, button routing and card controllers. No substitute camera model was booted.
+
 ### Engine mirror
 
 The [5DS reader](../edmac-readonly.c) accepts aligned 32-bit reads in D0000000–D005FFFF only when RAM A6E8 holds 41D80000. The ENGINE_MIRROR descriptor at FEA09AF8 reserves 60000 hex bytes. Stock Thumb FE416614 masks to 19 bits, a larger window. ML checks the window before using one snapshot of the pointer. Failure returns all ones, which can also be a valid cached word.

@@ -329,3 +329,9 @@ Codex assisted with the offline review and documentation for item 1b.
 [Stock and loader comparison](phase4/test_dual.py) passed six cases. Both send 00020040 only after status bit 4 becomes ready. Neither advanced in the bounded absent-ready test. Any real peer response and the behavior of an indefinitely busy link remain unknown. The clean application audit rejected three injected RPC symbols. Build guards exclude incompatible processor configurations. [Scope and gates](phase4/README.md#dual-digic-dependency).
 
 Codex assisted with the offline review and documentation for item 6.
+
+## 2026-12-20 • Phase 4 · QEMU and processor coupling
+
+[Pinned source audit](phase4/check_qemu.py) confirmed the lack of a 5DS profile in the inspected EOS paths. DIGIC 6 defaults to one CPU and the D0034020 case returns random data. The historical SD selection report cannot establish coupled execution. See [coverage](phase4/README.md#qemu-scope). No emulator tree changes or camera ROM boot.
+
+Codex assisted with the offline review and documentation for item 7.
