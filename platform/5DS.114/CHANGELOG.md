@@ -125,3 +125,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Bound the heap, fallible DMA path, resource manager and chunk accessors. The offline test ran the stock heap routines on a synthetic 4 KiB arena and checked exhaustion, accounting and coalescing. It also checked the DMA alias, matching release and allocation failure with simulated system services.
 - Verified the callback slots and a synthetic two-chunk list. Scheduling, callback lifetime and ring buffers still need validation. The separate SRM allocator stays disabled.
 - The ordinary link now has 23 unresolved names at 37 sites. No new hardware result. Codex assisted with tracing, implementation, tests and documentation.
+
+## 2026-12-19 • Buffered reads and allocation failure handling
+
+- ML now copies only initialized bytes after a buffered read. Both suite request paths handle a missing allocation or callback result. An empty or undersized contiguous result is released. A null release returns without waiting. Bounded the allocator fallback for configurations without SRM.
+- The [ARM caller fixture](phase4/test_io.c) passed. Separate altered builds failed when the read copied the entire requested length and when a chunk lacked room for its header. The 5DS application compiled, 80D.103 linked, the offline task binaries matched and all 18 V7k tests passed. Codex assisted with these changes and offline checks.

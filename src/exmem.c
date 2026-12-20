@@ -5,6 +5,7 @@
 #include "property.h"
 #include "lens.h"
 #include "raw.h"
+#include "limits.h"
 
 extern void* _malloc(size_t size);
 extern void _free(void* ptr);
@@ -81,12 +82,10 @@ void _shoot_free_suite(struct memSuite *hSuite)
         shoot_full_suite = 0;
     }
 
-    if (hSuite != NULL)
-    {
-        // FreeMemoryResource is not null pointer safe on D678, crashes
-        FreeMemoryResource(hSuite, freeCBR, 0);
-        hSuite = NULL;
-    }
+    /* With no request there will be no release callback to wait for. */
+    if (!hSuite)
+        return;
+    FreeMemoryResource(hSuite, freeCBR, 0);
     take_semaphore_nc(free_sem, 0);
 }
 
@@ -162,17 +161,23 @@ unsigned int exmem_clear(struct memSuite *hSuite, char fill)
 }
 
 
-/* when size is set to zero, it will try to allocate the maximum possible block */
-static struct memSuite *shoot_malloc_suite_int(size_t size)
+static struct memSuite *request_suite(size_t size, int contiguous)
 {
+    if (!alloc_sem || !free_sem || !size || size > INT_MAX)
+        return NULL;
     alloc_msg_t *suite_info = _malloc(sizeof(alloc_msg_t));
+    if (!suite_info)
+        return NULL;
     
     suite_info->ret = NULL;
     suite_info->timed_out = 0;
     suite_info->size = size;
     suite_info->sem = alloc_sem;
     
-    AllocateMemoryResource(size, allocCBR, (unsigned int)suite_info, 0x50);
+    if (contiguous)
+        AllocateContinuousMemoryResource(size, allocCBR, (unsigned int)suite_info, 0x50);
+    else
+        AllocateMemoryResource(size, allocCBR, (unsigned int)suite_info, 0x50);
     
     int r = take_semaphore_nc(suite_info->sem, 100);
     if (r)
@@ -184,10 +189,20 @@ static struct memSuite *shoot_malloc_suite_int(size_t size)
     
     struct memSuite *hSuite = suite_info->ret;
     _free(suite_info);
-    
-    ASSERT((int)size <= hSuite->size);
+    if (!hSuite)
+        return NULL;
+    if (hSuite->size < (int)size)
+    {
+        _shoot_free_suite(hSuite);
+        return NULL;
+    }
     
     return hSuite;
+}
+
+static struct memSuite *shoot_malloc_suite_int(size_t size)
+{
+    return request_suite(size, 0);
 }
 
 static size_t largest_chunk_size(struct memSuite *hSuite)
@@ -304,6 +319,9 @@ struct memSuite *_shoot_malloc_suite(size_t size)
 REQUIRES(mem_sem)
 struct memSuite * _shoot_malloc_suite_contig(size_t size)
 {
+    if (size > INT_MAX)
+        return NULL;
+
     //qprintf("_shoot_malloc_suite_contig(%x)\n", size);
 
     if (size == 0 || size > 1024*1024)
@@ -323,42 +341,27 @@ struct memSuite * _shoot_malloc_suite_contig(size_t size)
         }
     }
 
-    /* we now know for sure how much to allocate */
-    //qprintf("_shoot_malloc_suite_contig(trying %x)\n", size);
-
-    alloc_msg_t *suite_info = _malloc(sizeof(alloc_msg_t));
-    
-    suite_info->ret = NULL;
-    suite_info->timed_out = 0;
-    suite_info->size = size;
-    suite_info->sem = alloc_sem;
-    
-    AllocateContinuousMemoryResource(size, allocCBR, (unsigned int)suite_info, 0x50);
-
-    int r = take_semaphore_nc(suite_info->sem, 100);
-    if (r)
-    {
-        suite_info->timed_out = 1;
-        return NULL;
-    }
-    
-    struct memSuite * hSuite = suite_info->ret;
-    _free(suite_info);
-    
-    ASSERT((int)size <= hSuite->size);
-    return hSuite;
+    return request_suite(size, 1);
 }
 
 REQUIRES(mem_sem)
 void* _shoot_malloc(size_t size)
 {
+    if (size > INT_MAX - 4)
+        return NULL;
     struct memSuite *theSuite = _shoot_malloc_suite_contig(size + 4);
     if (!theSuite)
         return 0;
     
     /* now we only have to tweak some things so it behaves like plain malloc */
-    void* hChunk = (void*)GetFirstChunkFromSuite(theSuite);
-    void* ptr = (void*)GetMemoryAddressOfMemoryChunk(hChunk);
+    struct memChunk *hChunk = GetFirstChunkFromSuite(theSuite);
+    void *ptr = hChunk && hChunk->size >= (int)(size + 4)
+              ? GetMemoryAddressOfMemoryChunk(hChunk) : NULL;
+    if (!ptr)
+    {
+        _shoot_free_suite(theSuite);
+        return NULL;
+    }
     *(struct memSuite **)ptr = theSuite;
     //~ printf("shoot_malloc(%s) => %x hSuite=%x\n", format_memory_size(size), ptr+4, theSuite);
     return ptr + 4;
@@ -373,9 +376,7 @@ void _shoot_free(void *ptr)
         return;
     struct memSuite *hSuite = *(struct memSuite **)(ptr - 4);
     //~ printf("shoot_free(%x) hSuite=%x\n", ptr, hSuite);
-    if (hSuite != NULL)
-        FreeMemoryResource(hSuite, freeCBR, 0);
-    take_semaphore_nc(free_sem, 0);
+    _shoot_free_suite(hSuite);
 }
 
 /* just a dummy heuristic for now */

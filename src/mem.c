@@ -929,6 +929,11 @@ static int choose_allocator(int size, unsigned int flags)
 /* returns 0 if it couldn't allocate */
 void* __mem_malloc(size_t size, unsigned int flags, const char *file, unsigned int line)
 {
+    /* search_for_allocator subtracts size and a further 1024 bytes
+     * using signed arithmetic. This also leaves room for both guards. */
+    if (size > INT_MAX - 1024)
+        return NULL;
+
 #if defined(CONFIG_INSTALLER)
     // This would normally get created in init.c, my_big_init_task(),
     // but installer.c doesn't use init.c.  If we don't create it,
@@ -967,7 +972,9 @@ void* __mem_malloc(size_t size, unsigned int flags, const char *file, unsigned i
         
         void* ptr = memcheck_malloc(size, file, line, allocator_index, flags);
         
-        if (!ptr && allocators[allocator_index].try_next_allocator)
+        /* A port with SRM disabled can end the table at shoot_malloc. */
+        if (!ptr && allocator_index + 1 < COUNT(allocators) &&
+            allocators[allocator_index].try_next_allocator)
         {
             ptr = memcheck_malloc(size, file, line, allocator_index + 1, flags);
         }

@@ -647,7 +647,11 @@ int FIO_ReadFile( FILE* stream, void* ptr, size_t count )
         }
         ASSERT(stream != NULL) // no sensible way to return error given how we use it
         int ans = _FIO_ReadFile(stream, ubuf, count);
-        memcpy(ptr, ubuf, count);
+        /* Only the bytes reported by DryOS are initialized. */
+        if (ans > 0 && (size_t)ans > count)
+            ans = -1;
+        if (ans > 0)
+            memcpy(ptr, ubuf, ans);
         free(ubuf);
         return ans;
     }

@@ -40,32 +40,41 @@ The replay neither executes a Canon scheduler nor predicts actual task timing. T
 
 ## Application compile and link status
 
-The standard 5DS.114 application now compiles with Arm GNU 13.3.Rel1. In a clean LF checkout, use the environment above and run these commands from the ML root. The compile target builds the same inputs as the normal inner application link. The second target adds checks against the local ROM. The third runs a small ARM test under Unicorn.
+The standard 5DS.114 application compiles with Arm GNU 13.3.Rel1. In a clean LF checkout, use the environment above and run these commands from the ML root. The compile target builds the same inputs as the normal inner application link. The services test includes `prism-phase4-platform-test` and checks the local ROM. The other tests run isolated ARM fixtures under Unicorn.
 
 ```bash
 export READELF=arm-none-eabi-readelf
 make -C platform/5DS.114 -j4 prism-phase4-compile
-make -C platform/5DS.114 prism-phase4-platform-test
+make -C platform/5DS.114 prism-phase4-services-test
+make -C platform/5DS.114 prism-phase4-io-test
 make -C platform/5DS.114 prism-phase4-video-test
 make -C platform/5DS.114 -j4 build/autoexec.bin
 ```
 
-**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
+**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
 
 | Remaining area | Names | Reported sites |
 | --- | ---: | ---: |
-| File and directory I/O | 12 | 32 |
-| Heap, DMA and memory suites | 10 | 30 |
 | GUI, dialogs and startup keys | 8 | 11 |
 | Properties and custom functions | 5 | 8 |
 | Shared memory and ENGIO | 3 | 7 |
 | Tasks and debug output | 3 | 3 |
 | Clock and timers | 2 | 6 |
 | Card and partition access | 2 | 2 |
+| **Total** | **23** | **37** |
+
+### File and memory tests
+
+The 22 bindings are confined to the ordinary application. [The service table](services.py) pairs each symbol with stock 5DS.114 call sites. The object check verifies 47 new BL or BLX destinations and the Thumb bits or ARM veneers. [The ROM replay](test_services.py) executes the selected wrappers from the pinned local ROM. Lower-level file operations, locks, cache maintenance and resource callbacks are simulated. No card or camera is connected to the test.
+
+- The stock sequence at FE0AEBFA creates, writes, closes, opens, reads, closes and removes the same file. FE4D4110 uses the 64-bit seek wrapper with the offset in R2/R3 and the origin on the stack. The test exercises A and B paths, short transfers, failure returns, file size and directory iteration.
+- The stock heap runs on a synthetic 4 KiB arena. The test checks block splitting, exhaustion, accounting and coalescing. The DMA pair at FE0CB92A and FE0CB968 returns a 32-byte-aligned alias and recovers the original allocation for release. The selected allocation path returns zero on failure.
+- The suite dispatchers use three slots starting at 5440. Tests check callback arguments, empty and two-chunk lists, and ordinary chunk addresses. Actual allocation ownership, scheduling, concurrent timeout behavior, ring buffers, cache coherence, media integrity and lower-level card access remain open.
+- [The ML caller fixture](test_io.c) links the buffered read path and tests the suite logic with synthetic responses. It checks short reads, EOF, errors, invalid counts, failed allocations, empty or undersized chunks, matched release and a callback delivered after a timeout. The shared allocator now bounds the fallback index when SRM is unavailable.
 
 ### What the checks establish
 
-- `check_platform.py` compares 18 object symbols, nine ARM veneers, 11 stock call sites, the seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base and the two reporting objects' imports. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
+- In addition to the file and memory checks, `check_platform.py` compares 18 object symbols, nine ARM veneers, 11 stock call sites, the seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base and the two reporting objects' imports. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
 - `test_video.c` exercises the real video property handler and recording guard in emulation. It checks the nominal rate and rounded integer for 29.97 and 59.94 fps, Live View and mode changes, null and truncated inputs, invalid rates, recovery and both recording flags. The 5DS build uses nominal property values only. It has no calibrated sensor clock or FPS override.
 - The port defers optional work during recording. It leaves AF button reassignment, focus confirmation, HD DMA access, Canon front buffer control, SRM and dynamic range calibration unavailable. The standard application still contains unreviewed calls and inherited addresses. The eight imports and private renderer of the separate task core are unchanged.
 - Two fresh task builds reproduced the pinned binaries. Both ELF files matched the earlier files after removing debug information. Use a fresh `PRISM_PHASE4_OUT` to preserve a previous archive if the publisher detects different files. The 80D.103 control linked, the V7k binaries reproduced byte for byte and the 18 V7k checks passed.

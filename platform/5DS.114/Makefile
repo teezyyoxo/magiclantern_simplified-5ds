@@ -186,3 +186,13 @@ $(BUILD_DIR)/video-test.elf: $(BUILD_DIR)/video-test.o $(BUILD_DIR)/video-test-f
 .PHONY: prism-phase4-video-test
 prism-phase4-video-test: $(BUILD_DIR)/video-test.elf
 	python3 -B phase4/test_video.py "$<"
+
+$(BUILD_DIR)/io-test.o: phase4/test_io.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/io-test-fio.o: $(SRC_DIR)/fio-ml.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/io-test.elf: $(BUILD_DIR)/io-test.o $(BUILD_DIR)/io-test-fio.o
+	$(LD) -N -Ttext=0x100000 -e test_io --gc-sections -o $@ $^
+.PHONY: prism-phase4-io-test
+prism-phase4-io-test: $(BUILD_DIR)/io-test.elf
+	python3 -B phase4/run_fixture.py "$<"
