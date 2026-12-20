@@ -99,6 +99,22 @@ THUMB_FN(0xFE323B9E,  mpu_send)                             // "dwSize < TXBD_DA
 DATA_PTR(   0x30784,  mpu_send_ring_buffer)                 // ring buffer used in mpu_send
 DATA_PTR(    0xA29C,  mpu_send_ring_buffer_tail)            // ring buffer index incremented in mpu_send
 
+/* 5DS.114 FileIO wrappers. FE0AEBFA..FE0AEC34 covers the complete
+ * create/write/close/open/read/close/remove sequence. Use the 64-bit
+ * seek at FE46DC28, not the 32-bit adapter at FE46DCA8. */
+THUMB_FN(0xFE46DA6C, _FIO_OpenFile)
+THUMB_FN(0xFE46DAE2, _FIO_CreateFile)
+THUMB_FN(0xFE46DB4C, _FIO_RemoveFile)
+THUMB_FN(0xFE46DBB8, _FIO_ReadFile)
+THUMB_FN(0xFE46DC28,  FIO_SeekSkipFile)
+THUMB_FN(0xFE46DCCA, _FIO_WriteFile)
+THUMB_FN(0xFE46DD38,  FIO_CloseFile)
+THUMB_FN(0xFE46DE24, _FIO_GetFileSize)
+THUMB_FN(0xFE46E326, _FIO_CreateDirectory)
+THUMB_FN(0xFE46E6EE, _FIO_FindFirstEx)
+THUMB_FN(0xFE46E782,  FIO_FindNextEx)
+THUMB_FN(0xFE46E804,  FIO_FindClose)
+
 /** Memory allocation **/
 ARM32_FN(0xFE3F4510, _AllocateMemory)
 ARM32_FN(0xFE3F4520, _FreeMemory)

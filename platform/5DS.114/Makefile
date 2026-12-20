@@ -172,6 +172,10 @@ prism-phase4-compile: $(ML_LD_SCRIPT) $(ML_ENTRY_OBJ) $(ML_OBJS) $(ML_LIBC) | $(
 prism-phase4-platform-test: prism-phase4-compile
 	python3 -B phase4/check_platform.py "$(BUILD_DIR)" "$(ROM)"
 
+.PHONY: prism-phase4-services-test
+prism-phase4-services-test: prism-phase4-platform-test
+	python3 -B phase4/test_services.py "$(ROM)"
+
 # Keep fixture objects separate from both application and task builds.
 $(BUILD_DIR)/video-test.o: phase4/test_video.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
