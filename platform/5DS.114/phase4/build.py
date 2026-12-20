@@ -41,14 +41,17 @@ def build(work, dest, *, v8a=False):
         shutil.copyfile(output / source, dest / target)
 
 
-def main(out, rom):
+def main(out, rom, *, v8a=False):
+    validator = verify
+    if v8a:
+        import verify_v8a as validator
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as stage:
         bundle = Path(stage) / "bundle"
         bundle.mkdir()
         with tempfile.TemporaryDirectory() as work:
-            build(Path(work), bundle)
-        verify.verify(bundle, rom)
+            build(Path(work), bundle, v8a=v8a)
+        validator.verify(bundle, rom)
         sums = "".join(f"{sha256(f.read_bytes()).hexdigest()}  {f.name}\n"
                        for f in sorted(bundle.iterdir()))
         (bundle / "SHA256SUMS").write_text(sums)
@@ -57,11 +60,13 @@ def main(out, rom):
         if out.exists():
             for f in bundle.iterdir():
                 if not (out / f.name).is_file() or (out / f.name).read_bytes() != f.read_bytes():
-                    sys.exit(f"Different output at {out / f.name}. Select another PRISM_PHASE4_OUT.")
+                    sys.exit(f"Different output at {out / f.name}. Select another output directory.")
         else:
             bundle.rename(out)
         print(f"Verified offline bundle in {out}")
 
 
 if __name__ == "__main__":
-    main(Path(sys.argv[1]).absolute(), Path(sys.argv[2]))
+    if len(sys.argv) not in (3, 4) or (len(sys.argv) == 4 and sys.argv[3] != "--v8a"):
+        sys.exit("usage: build.py OUT ROM [--v8a]")
+    main(Path(sys.argv[1]).absolute(), Path(sys.argv[2]), v8a=len(sys.argv) == 4)

@@ -178,6 +178,16 @@ prism-phase4-test:
 	python3 -B phase4/test_bundle.py "$(PRISM_PHASE4_OUT)"
 	python3 -B phase4/replay.py "$(PRISM_PHASE4_OUT)"
 
+# V8a uses a separate output and never updates a mounted volume.
+PRISM_V8A_OUT ?= $(CURDIR)/build/prism-v8a
+.PHONY: prism-v8a prism-v8a-validate prism-v8a-test
+prism-v8a:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build.py "$(PRISM_V8A_OUT)" "$(ROM)" --v8a
+prism-v8a-validate:
+	python3 -B phase4/verify_v8a.py "$(PRISM_V8A_OUT)" "$(ROM)"
+prism-v8a-test:
+	python3 -B phase4/test_v8a.py "$(PRISM_V8A_OUT)" "$(ROM)"
+
 # Same prerequisites as ../Makefile's magiclantern link, without packaging.
 .PHONY: prism-phase4-compile prism-phase4-platform-test
 prism-phase4-compile: $(ML_LD_SCRIPT) $(ML_ENTRY_OBJ) $(ML_OBJS) $(ML_LIBC) | $(BUILD_DIR)

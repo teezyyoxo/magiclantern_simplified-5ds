@@ -349,3 +349,9 @@ Codex assisted with the offline review and documentation for item 8.
 Add an isolated [V8a worker](phase4/v8a.c) and [minimal link](phase4/v8a.mk). The first build produced a 1,664-byte core and a 5,472-byte package. Only the worker emits short, short, long, long, short. There are no menu hooks, property subscriptions, file operations or other registered tasks in the core. The outer loader keeps the ordinary exact identity guard. Initial compile only. Linked validation and camera evidence are separate.
 
 Codex assisted with implementation and offline validation for V8a step 1.
+
+## 2026-12-20 • V8a · Pinned package and worker replay
+
+[Build verification](phase4/verify_v8a.py) checks the reviewed ROM and exact ELF, import, task and package layout. [Replay](phase4/test_v8a.py) checks startup, rejection, the task constructor, scheduled worker, lamp sequence and return. The V8a core and complete image matched across three isolated builds. Two validated output directories had identical six-file manifests. The original Phase 4 task pair and V7k pair still match their pins. All 18 V7k tests passed. No camera test yet.
+
+Codex assisted with implementation and offline validation for V8a step 2.
