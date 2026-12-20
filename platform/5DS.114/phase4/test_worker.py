@@ -29,6 +29,10 @@ def expect_name(r, text, result):
 
 def context(rom, payload, s, replay_type=Replay):
     r = machine(rom, payload, s, clear=True, replay_type=replay_type)
+    return attach_services(r, rom)
+
+
+def attach_services(r, rom):
     rx = UC_PROT_READ | UC_PROT_EXEC
     r.cpu.mem_map(0x1000, 0x3000, rx)
     r.cpu.mem_map(0x80000000, 0xe000, rx)

@@ -20,9 +20,10 @@ class Callbacks(Replay):
         self.s, self.fault = s, fault
         self.top = POOL
         self.cpu.mem_map(POOL, 0x200000, UC_PROT_READ | UC_PROT_WRITE)
-        self.store(s["rgb_vram_info"], 0x108000)
-        self.store(SYMBOLS["_rgb_vram_info"], 0x108000)
-        self.store(0x108000, 0x900000)
+        if not self.load(s["rgb_vram_info"]):
+            self.store(s["rgb_vram_info"], 0x108000)
+            self.store(SYMBOLS["_rgb_vram_info"], 0x108000)
+            self.store(0x108000, 0x900000)
         # File fonts have a dedicated replay. Here they succeed. Real menu,
         # property, configuration, debug and all INIT_FUNC bodies execute.
         boundaries = ["memset", "_load_fonts", "ml_assert_handler"]

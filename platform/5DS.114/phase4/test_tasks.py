@@ -57,12 +57,15 @@ class Batch(Callbacks):
         self.acquisitions = 0
         self.produce()
         self.signal()
-        self.call(s["my_big_init_task"], (0,), None, limit=500000)
+        self.launch_worker()
         v.require(set(self.batch) == WAITS.keys() and self.tasks == 15, "registered tasks")
         v.require(not self.posts and not self.held, "early post or held initialization lock")
         self.call(s["ml_tasks_running"], (), 1)
         self.idle = self.cpu.context_save()
         self.screen(False)
+
+    def launch_worker(self):
+        self.call(self.s["my_big_init_task"], (0,), None, limit=500000)
 
     def screen(self, on):
         self.cpu.mem_write(0x4bb5, bytes([not on]))

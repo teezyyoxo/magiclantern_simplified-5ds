@@ -30,9 +30,9 @@ def machine(rom, payload, s, *, clear=False, replay_type=Replay):
     return r
 
 
-def replay(rom, payload, s, case):
+def replay(rom, payload, s, case, replay_type=Replay):
     from test_screen import RGB, RGB_PIXELS, SLOT, descriptor
-    r = machine(rom, payload, s)
+    r = machine(rom, payload, s, replay_type=replay_type)
     start, end = s["_bss_start"], s["_bss_end"]
     # Execute the actual ARM entry up to the first cache operation.
     r.cpu.reg_write(UC_ARM_REG_SP, STACK)
@@ -76,6 +76,7 @@ def replay(rom, payload, s, case):
         return 0
 
     def worker(name, priority, stack, entry, arg):
+        r.launch = (name, priority, stack, entry, arg)
         v.require(r.cpu.mem_read(name, 8) == b"ml_init\0" and
                   r.load(s["rgb_vram_info"]) == RGB, "worker and display descriptor")
         return case if isinstance(case, int) else 0x82
@@ -114,6 +115,7 @@ def replay(rom, payload, s, case):
     r.call(s["magic_is_off"], (), int(case not in ("ready", "no button")))
     for mode in ("movie", "photo"):
         r.call(s["get_digic_iso_gain_" + mode], (), 1024)
+    return r
 
 
 def inputs():

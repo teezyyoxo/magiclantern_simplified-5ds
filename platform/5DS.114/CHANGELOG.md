@@ -305,3 +305,9 @@ Codex assisted with the offline review and documentation for item 2.
 Physical presentation and restoration remain open. The observed semaphore paths cannot prove layer ownership or scanout. The application still has no submission path.
 
 Codex assisted with the offline review and documentation for item 3.
+
+## 2026-12-20 • Phase 4 · Startup and task creation
+
+[Integrated replay](phase4/test_integration.py) retains the application state from relocation through worker launch and first waits. Checked 16 constructor frames and low stack guards with synthetic allocation and scheduling. The initialization and callback suites also passed, including 43 fault cases. This establishes descriptor compatibility for the exercised fields. It does not measure the camera's free task slots, peak stack use or scheduler timing.
+
+Codex assisted with the offline review and documentation for item 4.

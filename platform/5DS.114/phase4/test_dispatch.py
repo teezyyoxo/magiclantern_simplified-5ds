@@ -34,21 +34,27 @@ def machine(rom):
 
 def create_task(r):
     # One free task, caller-provided stack with an unaligned upper boundary.
-    r.store(0x4680, NEXT)
-    r.store(0x4684, NEXT)
-    r.cpu.mem_write(DESC, struct.pack("<6I3B", 0xffffffff, GUI, ARG,
-                                     STACK_BASE, SIZE, 0, 0, 12, 0))
+    construct(r, NEXT, GUI, ARG, STACK_BASE, SIZE, 12)
+    print("PASS: stock task construction, self pointer, aligned context and Thumb PC")
+
+
+def construct(r, slot, entry, arg, base, size, priority):
+    r.store(0x4680, slot)
+    r.store(0x4684, slot)
+    r.cpu.mem_write(DESC, struct.pack("<6I3B", 0xffffffff, entry, arg,
+                                     base, size, 0, 0, priority, 0))
     r.code = [(0x80001746, 0x8000186c), (0x80002660, 0x80002688),
               (0x80001a3e, 0x80001a52), (0x80001e04, 0x80001e12),
               (0x80006dd8, 0x80006ddc), (0xfe0f782c, 0xfe0f783e)]
-    r.call(0x80001747, (DESC,), NEXT,
-           (0x8000703c, (), 0), (0x80007044, (), 0))
-    for offset, expected in ((12, GUI), (16, ARG), (28, STACK_BASE), (32, SIZE),
-                             (48, NEXT), (80, FRAME)):
-        v.require(r.load(NEXT + offset) == expected, f"task field {offset:#x}")
-    v.require(r.load(FRAME + 56) == TRAMPOLINE and r.load(FRAME + 60) == 0xf3,
+    r.call(0x80001747, (DESC,), slot,
+           (0x8000703c, (), 0), (0x80007044, (), 0), limit=1000 + 2 * size)
+    frame = (base + size - 0x40) & ~7
+    for offset, expected in ((12, entry), (16, arg), (28, base), (32, size),
+                             (48, slot), (80, frame)):
+        v.require(r.load(slot + offset) == expected, f"task field {offset:#x}")
+    v.require(r.load(frame + 56) == TRAMPOLINE and r.load(frame + 60) == 0xf3,
               "initial PC and CPSR")
-    print("PASS: stock task construction, self pointer, aligned context and Thumb PC")
+    return r.load(slot + 12), r.load(slot + 16)
 
 
 def check_dispatch(r, elf):
