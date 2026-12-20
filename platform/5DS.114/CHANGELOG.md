@@ -297,3 +297,11 @@ Pin the 5DS.114 build layout and check model and exact firmware text at ordinary
 ROM literal checks cover five state locations. GUI codes, physical limits and live behavior still require independent observations. See [scope](phase4/README.md#platform-identity).
 
 Codex assisted with the offline review and documentation for item 2.
+
+## 2026-12-20 • Phase 4 · Display handoff and restoration boundaries
+
+[Stock replay](phase4/test_screen.py) now runs the output update through the three command paths, checks both pixel pairs, and replays the paired callbacks independently. Fifteen commands across five refresh attempts passed. The selected buffer advances even on injected wait failure. Old messages can retain invalid addresses after teardown. [Private output tests](phase4/test_display.py) passed with protected stock surfaces.
+
+Physical presentation and restoration remain open. The observed semaphore paths cannot prove layer ownership or scanout. The application still has no submission path.
+
+Codex assisted with the offline review and documentation for item 3.
