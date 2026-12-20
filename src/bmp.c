@@ -35,7 +35,9 @@
 #include "propvalues.h"
 #include "zebra.h"
 
-//~ int bmp_enabled = 1;
+#ifdef FEATURE_VRAM_RGBA
+static uint8_t *bmp_vram_indexed;
+#endif
 
 #ifdef CONFIG_VXWORKS
 
@@ -43,6 +45,16 @@
 
 #else // DryOS
 
+#ifdef CONFIG_5DS_114
+    /* Only the private indexed canvas is addressable. It has no XOR
+     * partner. Both accessors refer to the same centered viewport. */
+    uint8_t *BMP_VRAM_START(uint8_t *p)
+    {
+        return p && (p == bmp_vram_indexed || p == bmp_vram()) ? bmp_vram_indexed : NULL;
+    }
+    uint8_t *bmp_vram_real(void) { return bmp_vram(); }
+    uint8_t *bmp_vram_idle(void) { return bmp_vram(); }
+#else
     // BMP_VRAM_START and BMP_VRAM_START are not generic - they only work on BMP buffer addresses returned by Canon firmware
     uint8_t* BMP_VRAM_START(uint8_t* bmp_buf)
     {
@@ -104,6 +116,7 @@
     #endif
     }
 #endif
+#endif
 
 static int bmp_idle_flag = 0;
 
@@ -111,7 +124,6 @@ void bmp_draw_to_idle(int value) { bmp_idle_flag = value; }
 
 #ifdef FEATURE_VRAM_RGBA
 struct MARV *rgb_vram_info = NULL;
-static uint8_t *bmp_vram_indexed = NULL;
 // SJE what is an appropriate priority for this task?
 TASK_CREATE( "redraw_task", refresh_yuv_from_rgb_task, 0, 0x1e, 0x1000 );
 #endif
@@ -138,7 +150,7 @@ uint8_t * bmp_vram(void)
     // to dynamically determine the real offset without inspecting the pointer.
     //
     // For now, assume 720x480.
-    uint8_t *bmp_buf = bmp_vram_indexed + BMP_HDMI_OFFSET;
+    uint8_t *bmp_buf = bmp_vram_indexed ? bmp_vram_indexed + BMP_HDMI_OFFSET : NULL;
     // bmp_vram_indexed is initialised by bmp_init()
     #else
     uint8_t *bmp_buf = bmp_idle_flag ? bmp_vram_idle() : bmp_vram_real();
@@ -152,6 +164,7 @@ uint8_t * bmp_vram(void)
 // 1 = copy idle to BMP
 void bmp_idle_copy(int direction, int fullsize)
 {
+#ifndef CONFIG_5DS_114
     uint8_t* real = bmp_vram_real();
     uint8_t* idle = bmp_vram_idle();
     ASSERT(real)
@@ -185,9 +198,12 @@ void bmp_idle_copy(int direction, int fullsize)
             memcpy(dst_ptr, src_ptr, 720);
 #endif
     }
+#endif
 }
 
 #ifdef FEATURE_VRAM_RGBA
+
+#ifndef CONFIG_5DS_114  /* The 5DS renderer lives in platform/5DS.114/display.c. */
 
 // XimrExe is used to trigger refreshing the OSD after the RGBA buffer
 // has been updated.  Should probably take a XimrContext *,
@@ -301,6 +317,7 @@ void refresh_yuv_from_rgb_task(void *unused)
         msleep(50); // max 20 fps refresh
     }
 }
+#endif
 
 static uint32_t indexed2rgbLUT[RGB_LUT_SIZE] = {
     0x00000000, 0xffebebeb, 0xff000000, 0x00000000, 0xffa33800, // 0
@@ -366,6 +383,11 @@ uint32_t indexed2rgb(uint8_t color)
 
 inline void bmp_putpixel_fast(uint8_t *const bvram, int x, int y, uint8_t color)
 {
+    #ifdef CONFIG_5DS_114
+    /* A clipped glyph or shadow can cross into the following row. */
+    if (!bvram || bvram != bmp_vram() || x < BMP_W_MINUS || x >= BMP_W_PLUS ||
+        y < BMP_H_MINUS || y >= BMP_H_PLUS) return;
+    #endif
     #ifdef CONFIG_VXWORKS
         char *p = (char*)&bvram[(x)/2 + (y)/2 * BMPPITCH];
         SET_4BIT_PIXEL(p, x, color);
@@ -575,10 +597,21 @@ bmp_fill(
     #endif
 
 
+#ifdef CONFIG_5DS_114
+    /* Clip the rectangle before computing a row pointer. Endpoints
+     * are exclusive, including the last column and row of a full clear. */
+    if (w <= 0 || h <= 0 || x >= BMP_W_PLUS || y >= BMP_H_PLUS || !bmp_vram_indexed) return;
+    if (x < BMP_W_MINUS) { w += x - BMP_W_MINUS; x = BMP_W_MINUS; }
+    if (y < BMP_H_MINUS) { h += y - BMP_H_MINUS; y = BMP_H_MINUS; }
+    if (w <= 0 || h <= 0) return;
+    w = MIN(w, BMP_W_PLUS - x);
+    h = MIN(h, BMP_H_PLUS - y);
+#else
     x = COERCE(x, BMP_W_MINUS, BMP_W_PLUS-1);
     y = COERCE(y, BMP_H_MINUS, BMP_H_PLUS-1);
     w = COERCE(w, 0, BMP_W_PLUS-x-1);
     h = COERCE(h, 0, BMP_H_PLUS-y-1);
+#endif
 
     uint8_t *b = bmp_vram();
 
@@ -591,7 +624,7 @@ bmp_fill(
         memset(row, color, w);
 #endif
     }
-    ml_refresh_display_needed = 1;
+    bmp_request_refresh();
 }
 
 /** Load a BMP file into memory so that it can be drawn onscreen */
@@ -734,11 +767,15 @@ getfilesize_fail:
 
 void clrscr()
 {
+#ifdef CONFIG_5DS_114
+    rgba_buffer_clear();
+#else
     BMP_LOCK( bmp_fill( 0x0, BMP_W_MINUS, BMP_H_MINUS, BMP_TOTAL_WIDTH, BMP_TOTAL_HEIGHT ); )
     #ifdef FEATURE_VRAM_RGBA
     // clear RGBA buffer
     rgba_buffer_clear();
     #endif
+#endif
 
 }
 
@@ -760,6 +797,9 @@ void bmp_putpixel(int x, int y, uint8_t color)
     y = COERCE(y, BMP_H_MINUS, BMP_H_PLUS-1);
 
     bmp_putpixel_fast(bvram, x, y, color);
+#ifdef CONFIG_5DS_114
+    bmp_request_refresh();
+#endif
 }
 
 void bmp_draw_rect(int color, int x0, int y0, int w, int h)

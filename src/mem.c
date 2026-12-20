@@ -895,6 +895,12 @@ static int choose_allocator(int size, unsigned int flags)
     
     int needs_dma = (flags & MEM_DMA) ? 1 : 0;
     int prefers_tmp = (flags & MEM_TEMPORARY) ? 1 : (flags & MEM_SRM) ? 2 : -1;
+#ifdef CONFIG_5DS_114
+    /* An optional display frame must never borrow capture buffers or
+     * spend the preferred reserve, including after ml_started. */
+    if (flags & MEM_KEEP_RESERVE)
+        return search_for_allocator(size, 0, 1, -1, needs_dma);
+#endif
     
     int a;
     
@@ -998,6 +1004,9 @@ void* __mem_malloc(size_t size, unsigned int flags, const char *file, unsigned i
         
         /* A port with SRM disabled can end the table at shoot_malloc. */
         if (!ptr && allocator_index + 1 < COUNT(allocators) &&
+#ifdef CONFIG_5DS_114
+            !(flags & MEM_KEEP_RESERVE) &&
+#endif
             allocators[allocator_index].try_next_allocator)
         {
             ptr = memcheck_malloc(size, file, line, allocator_index + 1, flags);

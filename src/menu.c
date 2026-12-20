@@ -4920,7 +4920,7 @@ menu_redraw_do()
     #ifdef CONFIG_VXWORKS   
     set_ml_palette();    
     #endif
-    ml_refresh_display_needed = 1;
+    bmp_request_refresh();
 }
 
 void menu_benchmark()
@@ -5909,7 +5909,7 @@ menu_task( void* unused )
                  * or on request (menu_damage) */
                 if ((!menu_help_active && !menu_lv_transparent_mode) || menu_damage) {
                     menu_redraw();
-                    ml_refresh_display_needed = 1;
+                    bmp_request_refresh();
                 }
             }
             else

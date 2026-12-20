@@ -37,6 +37,15 @@ extern int bmp_enabled;
 
 extern uint32_t ml_refresh_display_needed;
 
+static inline void bmp_request_refresh(void)
+{
+#ifdef CONFIG_5DS_114
+    __atomic_store_n(&ml_refresh_display_needed, 1, __ATOMIC_RELEASE);
+#else
+    ml_refresh_display_needed = 1;
+#endif
+}
+
 /** Returns a pointer to the real BMP vram (or to idle BMP vram) */
 uint8_t * bmp_vram(void);
 
@@ -60,21 +69,21 @@ extern struct MARV *rgb_vram_info;
  * but it breaks minimal builds that do not support compositor stuff.
  */
 extern struct MARV *_rgb_vram_info;
+#ifdef CONFIG_5DS_114
+struct MARV *eos5ds_screen(void);
+#endif
 inline uint8_t *rgb_vram_preinit()
 {
-#ifdef CONFIG_COMPOSITOR_XCM
+#ifdef CONFIG_5DS_114
+    rgb_vram_info = eos5ds_screen();
+#elif defined(CONFIG_COMPOSITOR_XCM)
     // Get address of MARV for layer 0 from XCM
     rgb_vram_info = XCM_GetSourceSurface(_pXCM, 0);
 #else
     // Get address of MARV used by WINSYS to draw GUI
     struct MARV *MARV = _rgb_vram_info;
-#ifdef CONFIG_5DS_114
-    /* A missing descriptor must invalidate a previously cached surface. */
-    rgb_vram_info = ((uintptr_t)MARV & 3) ? NULL : MARV;
-#else
     if(MARV != NULL)
         rgb_vram_info = _rgb_vram_info;
-#endif
 #endif
     return rgb_vram_info ? rgb_vram_info->bitmap_data : NULL;
 }
@@ -87,8 +96,12 @@ void rgba_buffer_clear(void);
 
 #define RGB_LUT_SIZE 80
 inline uint8_t *bmp_vram_raw() {
+#ifdef CONFIG_5DS_114
+    return bmp_vram();
+#else
     struct MARV *marv = rgb_vram_info;
     return marv ? marv->bitmap_data : NULL;
+#endif
 }
 
 #endif

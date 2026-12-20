@@ -12,7 +12,7 @@ from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_SP
 from check_application import USER_END, CORE, STUBS, SYMBOLS, v
 from test_services import Replay, STACK
 
-INFO, SURFACE = 0x100000, 0x101000
+INFO = 0x100000
 
 
 def machine(rom, payload, s, *, clear=False, replay_type=Replay):
@@ -31,6 +31,7 @@ def machine(rom, payload, s, *, clear=False, replay_type=Replay):
 
 
 def replay(rom, payload, s, case):
+    from test_screen import RGB, RGB_PIXELS, SLOT, descriptor
     r = machine(rom, payload, s)
     start, end = s["_bss_start"], s["_bss_end"]
     # Execute the actual ARM entry up to the first cache operation.
@@ -66,7 +67,8 @@ def replay(rom, payload, s, case):
         return 0x13579bdf
 
     def surface(delay):
-        r.store(SYMBOLS["_rgb_vram_info"], SURFACE + (case == "unaligned"))
+        r.store(SLOT, RGB + (case == "unaligned"))
+        r.store(SLOT - 4, int(case != "released"))
         return 0
 
     def lost(delay):
@@ -75,7 +77,7 @@ def replay(rom, payload, s, case):
 
     def worker(name, priority, stack, entry, arg):
         v.require(r.cpu.mem_read(name, 8) == b"ml_init\0" and
-                  r.load(s["rgb_vram_info"]) == SURFACE, "worker and display descriptor")
+                  r.load(s["rgb_vram_info"]) == RGB, "worker and display descriptor")
         return case if isinstance(case, int) else 0x82
 
     wait = STUBS["msleep"]
@@ -90,7 +92,8 @@ def replay(rom, payload, s, case):
         v.require(not r.pending and r.cpu.reg_read(UC_ARM_REG_PC) == s["msg_queue_receive"]
                   and r.load(s["ml_gui_running"]) == 1 and not r.load(s["ml_gui_initialized"]),
                   "GUI readiness before first event")
-    r.store(SURFACE + 4, 0 if case == "no bitmap" else 0x12340000)
+    r.cpu.mem_map(RGB & ~4095, 4096, UC_PROT_READ)
+    r.cpu.mem_write(RGB, descriptor(RGB, 0 if case == "no bitmap" else RGB_PIXELS))
     if case not in ("no GUI", "no button"):
         r.store(s["ml_gui_initialized"], 1)
     calls = [] if occupied else [(debug, (0, 15), 0)]
@@ -98,7 +101,7 @@ def replay(rom, payload, s, case):
     if not occupied:
         calls += [(debug, (50, 3), 0)] * 2
         calls += [(wait, (100,), 0 if case == "no surface" else surface)]
-        if case in ("no surface", "unaligned", "no bitmap"):
+        if case in ("no surface", "unaligned", "no bitmap", "released"):
             calls += [(wait, (100,), 0)] * 49
         else:
             if case in ("no button", "no GUI"):
@@ -106,7 +109,7 @@ def replay(rom, payload, s, case):
             calls += [(wait, (50,), lost if case == "lost" else 0)]
             if case not in ("lost", "no GUI", "full"):
                 calls += [(STUBS["task_create"], (None, 30, 0x4000, s["my_big_init_task"], 0), worker)]
-    r.call(s["my_init_task"], args, 0x13579bdf, *calls, limit=3000)
+    r.call(s["my_init_task"], args, 0x13579bdf, *calls, limit=8000)
     v.require(r.load(slot) == hook and not r.load(s["ml_started"]), "post-init state")
     r.call(s["magic_is_off"], (), int(case not in ("ready", "no button")))
     for mode in ("movie", "photo"):
@@ -126,7 +129,7 @@ def inputs():
 if __name__ == "__main__":
     data = inputs()
     for case in ("ready", "no button", "occupied", "no GUI", "no surface",
-                 "no bitmap", "unaligned", "lost", "full", 0, 3, 5):
+                 "no bitmap", "unaligned", "released", "lost", "full", 0, 3, 5):
         replay(*data, case)
     print("PASS: relocation, reservation, hook, GUI readiness, bounded display wait, "
           "ml_init creation failures, Canon return and neutral gain")

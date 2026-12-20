@@ -79,6 +79,9 @@ extern void __mem_free(void *buf);
 #define MEM_DMA       1 /* require uncacheable (DMA) memory (e.g. for file I/O) */
 #define MEM_TEMPORARY 2 /* this memory will be freed quickly (e.g. to use shoot_malloc, that must be free when changing some Canon settings) */
 #define MEM_SRM       4 /* prefer the SRM job memory allocator (take care) */
+#ifdef CONFIG_5DS_114
+#define MEM_KEEP_RESERVE 8 /* optional persistent allocation, no temporary pools */
+#endif
 
 /* this may be reused by other code */
 /* warning: not thread safe (but it's OK to use it in menu) */

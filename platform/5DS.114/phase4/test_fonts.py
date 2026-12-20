@@ -12,11 +12,11 @@ NAMES = ("term12", "term20", "argnor23", "argnor28", "argnor32")
 HANDLE, BASE, DMA = 0x50000, 0x500000, 0x40500000
 
 
-def replay(data, failure=None, drive="B"):
+def replay(data, failure=None, drive="B", base=BASE):
     r, s = context(*data), data[2]
     alloc, free = s["__mem_malloc"], s["__mem_free"]
     intercept(r, (alloc, free))
-    r.cpu.mem_map(BASE, 0x50000, UC_PROT_READ | UC_PROT_WRITE)
+    r.cpu.mem_map(base, 0x50000, UC_PROT_READ | UC_PROT_WRITE)
     r.cpu.mem_map(DMA, 0x6000, UC_PROT_READ | UC_PROT_WRITE)
     calls, complete = [], []
 
@@ -30,7 +30,7 @@ def replay(data, failure=None, drive="B"):
         # Fail in the fifth font to check cleanup of the first four as well.
         b = bytearray((FONTS / (name + ".rbf")).read_bytes())
         path = drive + ":/ML/FONTS/" + name + ".RBF"
-        obj = BASE + index * 0x10000
+        obj = base + index * 0x10000
         table, label = obj + 0x200, obj + 0x190
         if error == "magic":
             b[0] ^= 1
@@ -109,6 +109,7 @@ def replay(data, failure=None, drive="B"):
         v.require(r.load(obj + 380) == table and r.cpu.mem_read(table, len(b) - 244) == b[244:],
                   "glyph bytes")
         expect_name(r, NAMES[j], 0)(label)
+    return r
 
 
 if __name__ == "__main__":

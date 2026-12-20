@@ -27,6 +27,10 @@ REPLAY = ("_bss_start", "_bss_end", "_reloc", "sync_caches", "my_bzero32",
           "ml_tasks_running", "menu_redraw", "shoot_task_redraw", "_lv_vsync_signal",
           "get_seconds_clock", "ml_refresh_display_needed", "get_audio_levels", "gui_sem",
           "gui_open_menu", "lens_focus_start", "lens_focus_stop", "NotifyBox",
+          "eos5ds_screen", "eos5ds_frame", "eos5ds_frame_valid", "bmp_lock",
+          "bmp_vram", "bmp_vram_real", "bmp_vram_idle", "BMP_VRAM_START", "bmp_idle_copy",
+          "bmp_fill", "rgba_buffer_clear", "clrscr", "refresh_yuv_from_rgb",
+          "bmp_putpixel_fast", "bmp_putpixel",
           "__wrap_create_named_semaphore", "__wrap_msg_queue_create",
           "_config_vars_start", "_config_vars_end", "config_autosave", "config_save",
           "config_save_at_shutdown", "FIO_CreateFile", "FIO_CreateDirectory",
@@ -100,6 +104,7 @@ def check_file_imports(objects):
     writers = {"_FIO_CreateFile", "_FIO_WriteFile", "_FIO_RemoveFile",
                "_FIO_CreateDirectory", "_FIO_RenameFile"}
     v.require(writers.isdisjoint(names), "FileIO writer import")
+    v.require({"XimrExe", "bmp_vram_info"}.isdisjoint(names), "Canon display output import")
 
 
 def audit(build, rom_path):

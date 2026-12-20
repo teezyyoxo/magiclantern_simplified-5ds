@@ -255,3 +255,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 ## 2026-12-20 • Phase 4 Canon display ownership
 
 - Replayed the [stock screen lifecycle](phase4/README.md#display-ownership) from allocation to teardown, including two YUV target changes and a failed compositor message allocation. The descriptor slots can survive teardown. No physical display ran. Codex assisted with analysis, tests and documentation.
+
+## 2026-12-20 • Phase 4 private display refresh
+
+- Validate the stock screen state and MARV layout. Keep the indexed drawing surface and RGBA output in ML memory. Exclude the stock compositor and YUV slots from application imports. Clip fills and glyph writes to the canvas. Keep the preferred allocator reserve and exclude shooting pools for the optional frame.
+- Replayed redraw and notification tasks with bundled fonts. The [display checks](phase4/README.md#display-ownership) cover all 518,400 pixels, allocation and lock failures, replacement during conversion, clearing, display loss and shutdown. The 219,648-byte core and 223,488-byte package linked with no undefined symbols. Twelve altered inputs and six unsupported configurations were rejected. The application and interface suites, pinned task and V7k images, 18 V7k tests and 80D.103 reference passed. Hardware scanout remains unverified. Codex assisted with analysis, implementation, tests and documentation.

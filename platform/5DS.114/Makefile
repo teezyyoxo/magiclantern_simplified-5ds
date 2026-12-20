@@ -50,6 +50,7 @@ endif
 override CONFIG_MODULES = n
 override CONFIG_TCC = n
 ML_SRC_EXTRA_OBJS += $(BUILD_DIR)/startup-settings.o $(BUILD_DIR)/startup-resources.o
+ML_SRC_EXTRA_OBJS += $(BUILD_DIR)/display.o
 # These names have no users or providers in the 5DS application. Forcing
 # them with ld -u leaves undefined entries in an otherwise linked ELF.
 ML_UNAVAILABLE_EXPORTS = strtof localeconv strerror strpbrk strspn memchr
@@ -213,6 +214,7 @@ prism-phase4-application-test: prism-phase4-application-check
 	python3 -B phase4/test_queues.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_tasks.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_screen.py "$(BUILD_DIR)" "$(ROM)"
+	python3 -B phase4/test_display.py "$(BUILD_DIR)" "$(ROM)"
 
 $(BUILD_DIR)/engine-test.o: phase4/test_engine.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -c $< -o $@

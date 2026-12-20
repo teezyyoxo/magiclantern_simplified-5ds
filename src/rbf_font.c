@@ -419,7 +419,7 @@ static int FAST rbf_draw_char(font *rbf_font, int x, int y, int ch, int fontspec
         return (x + tab_width) / tab_width * tab_width - x;
     }
 #endif
-    ml_refresh_display_needed = 1;
+    bmp_request_refresh();
     return rbf_font->wTable[ch];
 }
 

@@ -153,7 +153,7 @@ class Batch(Callbacks):
         cpu.reg_write(REGS[0], answer)
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
 
-    def advance(self, name, error=None):
+    def advance(self, name, error=None, limit=100000):
         task = self.batch[name]
         v.require(not task.exited, "resumed finished task")
         self.active = task
@@ -184,7 +184,7 @@ class Batch(Callbacks):
             self.cpu.reg_write(REGS[0], result)
             start = self.cpu.reg_read(UC_ARM_REG_LR)
         task.wait = ()
-        self.cpu.emu_start(start, STOP, count=100000)
+        self.cpu.emu_start(start, STOP, count=limit)
         task.saved = self.cpu.context_save()
         task.exited = self.cpu.reg_read(UC_ARM_REG_PC) == STOP
         v.require(task.entered == 1 and (task.wait or task.exited), f"stalled {name}")

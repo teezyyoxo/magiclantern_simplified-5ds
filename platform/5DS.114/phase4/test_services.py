@@ -29,7 +29,7 @@ class Replay:
         self.cpu.mem_map(0x100000, 0x20000, UC_PROT_READ | UC_PROT_WRITE)
         self.cpu.mem_map(0xfe000000, len(rom), UC_PROT_READ | UC_PROT_EXEC)
         self.cpu.mem_write(0xfe000000, rom)
-        self.cpu.hook_add(UC_HOOK_CODE, self.step)
+        self.step_hook = self.cpu.hook_add(UC_HOOK_CODE, self.step)
         self.code = [(0xfe46da6c, 0xfe46e866)]
 
     def store(self, addr, value):

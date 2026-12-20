@@ -893,8 +893,7 @@ void boot_post_init_task(void)
 #endif
 
 #ifdef CONFIG_5DS_114
-    /* Bound the wait for the Canon surface. On this port the same MARV
-     * supplies both rgb_vram_preinit and bmp_vram_raw. */
+    /* Wait for a live Canon screen. ML draws only into private memory. */
     for (int remaining = 50; !rgb_vram_preinit(); remaining--)
     {
         if (!remaining)
