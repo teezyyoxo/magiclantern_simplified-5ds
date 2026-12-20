@@ -335,3 +335,11 @@ Codex assisted with the offline review and documentation for item 6.
 [Pinned source audit](phase4/check_qemu.py) confirmed the lack of a 5DS profile in the inspected EOS paths. DIGIC 6 defaults to one CPU and the D0034020 case returns random data. The historical SD selection report cannot establish coupled execution. See [coverage](phase4/README.md#qemu-scope). No emulator tree changes or camera ROM boot.
 
 Codex assisted with the offline review and documentation for item 7.
+
+## 2026-12-20 • Phase 4 · Cold starts, shutdown and handoff
+
+[Cycle replay](phase4/test_cycles.py) passed six independent starts and five interrupted starts, with 90 balanced task returns. All 16 build manifest entries matched. The ordinary core and package link without undefined symbols. The ten interface fixtures, pinned task and V7k pairs, six task controls, 18 diagnostic tests and 80D.103 reference build passed. Fresh menu images match the [gallery](phase4/README.md#menu-frames) outside build stamps.
+
+See [remaining checks](phase4/README.md#cold-starts-and-remaining-checks) for required live evidence. The loader still waits for the peer, shared registrations persist through shutdown and no physical layer release is established. Do not deploy these builds. No on-camera work was performed.
+
+Codex assisted with the offline review and documentation for item 8.

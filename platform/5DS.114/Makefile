@@ -206,6 +206,7 @@ prism-phase4-application-test: prism-phase4-application-check
 	python3 -B phase4/test_delivery.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_menu.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_teardown.py "$(BUILD_DIR)" "$(ROM)"
+	python3 -B phase4/test_cycles.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_dual.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_interfaces.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_integration.py "$(BUILD_DIR)" "$(ROM)"

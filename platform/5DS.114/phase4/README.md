@@ -84,7 +84,16 @@ The task table holds 119 entries on this firmware. The stock startup code sets t
 
 The [settings replay](test_settings.py) exercises the linked read-only loader on both drives. The 5DS reads optional `ML/SETTINGS/magic.cfg` up to 16 KiB. Only `menu.first` (−1 through −10) and `menu.upside.down` (0 or 1) apply. Unknown assignments are ignored. Invalid or duplicate supported values reject the entire file. Presets, MENUS.CFG and autosave remain disabled. The loader counts candidate .mo or .MO filenames with stems up to eight bytes across at most 128 directory entries. Counts in `startup_inventory` are diagnostic. It neither opens modules nor modifies LOADING.LCK. TCC and external module execution are excluded. The application check rejects low-level FileIO writer imports and the replay verifies that ML rejects writable opens and write requests. Canon can still use its own storage services.
 
-For separate tool hosts, run `make -j4 prism-phase4-application-check` here, then copy the matching `build/autoexec.bin` alongside the core and JSON and run `python3 -B phase4/test_identity.py build "$ROM"`, `python3 -B phase4/test_application.py build "$ROM"`, `python3 -B phase4/test_worker.py build "$ROM"`, `python3 -B phase4/test_fonts.py build "$ROM"`, `python3 -B phase4/test_settings.py build "$ROM"`, `python3 -B phase4/test_callbacks.py build "$ROM"`, `python3 -B phase4/test_queues.py build "$ROM"`, `python3 -B phase4/test_tasks.py build "$ROM"`, `python3 -B phase4/test_screen.py build "$ROM"`, `python3 -B phase4/test_display.py build "$ROM"`, `python3 -B phase4/test_delivery.py build "$ROM"`, `python3 -B phase4/test_menu.py build "$ROM"` `python3 -B phase4/test_integration.py build "$ROM"` `python3 -B phase4/test_interfaces.py build "$ROM"` `python3 -B phase4/test_dual.py build "$ROM"` and `python3 -B phase4/test_teardown.py build "$ROM"` with Unicorn and the matching `build/application.json` and `build/magiclantern.bin`. The JSON records a digest and symbol addresses for one build. Re-run the check after a rebuild. Keep all outputs local.
+For separate tool hosts, run `make -j4 prism-phase4-application-check` here. Copy the matching `build/autoexec.bin`, `build/magiclantern.bin` and `build/application.json` to the replay host. The JSON binds both binaries to this build. Run the following with Unicorn and the same local ROM, from this platform directory. Keep all outputs local.
+
+```sh
+set -e
+for name in identity application worker fonts settings callbacks queues tasks \
+            screen display delivery menu teardown integration interfaces dual cycles
+do
+    python3 -B "phase4/test_${name}.py" build "$ROM"
+done
+```
 
 The ordinary build passes the firmware base to the assembler. Six optional exports lacked both callers and providers. The 5DS Makefile skips their forced linker requests. Restoring those requests with the same objects produced identical application bytes. A real unresolved call still failed. No external modules were tested.
 
@@ -187,6 +196,20 @@ Run `python3 -B phase4/check_qemu.py /path/to/qemu-eos` against Git revision `4b
 * Historical dumper change `b1ee727bc76a468c1a114d582c18e6aa5f1d8a3b` reports a 5DS bootloader test of SD selection (drive 2). The change supplies no coupled machine, trace, CF validation or full application result.
 
 The deterministic [loader tests](test_dual.py) exercise the known CPU instructions. A complete emulator would also need measured peer transitions, cache behavior, interrupts, display ownership, button routing and card controllers. No substitute camera model was booted.
+
+### Cold starts and remaining checks
+
+[Cycle replay](test_cycles.py) starts with dirty BSS in a fresh machine each time. Five starts with an occupied hook, missing GUI, released surface, lost surface or full task table stop before worker creation. Each is followed by a healthy run. Six healthy runs including the baseline produced identical inventories of initializers, allocations, synchronization objects and tasks. All 90 task returns balanced their stacks with guards intact. Same-boot relaunch remains blocked.
+
+| Boundary | Observed offline | Evidence still needed |
+| --- | --- | --- |
+| Loader | Exact identity, package copy, transmit ordering and core entry | Independent cold starts, actual peer state and cache behavior |
+| Startup | Reservation, task frames, first waits and shutdown | Free task slots, peak pool and stack usage, concurrent exits, subscription lifetime |
+| Display | Private redraw and clearing, stock callback arguments | A dedicated layer, frame completion and return to an unchanged Canon screen |
+| Input | Queued erase events, filtered internal codes and forwarded playback | Actual button IDs and stock controls through playback and menu exit |
+| Storage | Read-only application and memory-backed wrapper comparisons | Owner verification of complete saved files, normal shutdown and clean restart |
+
+The latest [menu gallery](#menu-frames) remains representative. A fresh render matched six PNGs byte for byte. The warning and Help images differed only on their build timestamp and host line. No camera screen was captured. Keep both Phase 4 images off cards. V7k remains the last observed camera checkpoint.
 
 ### Engine mirror
 
