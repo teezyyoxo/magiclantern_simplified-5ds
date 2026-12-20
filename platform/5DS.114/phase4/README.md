@@ -4,6 +4,10 @@ This opt-in build uses the existing ML entry, DIGIC 6 startup, cache code, linke
 
 **Offline only.** The outer image contains executable startup code. There is no hardware result for this build. Keep both binaries off the card. The V7b startup incident, resource limits, second processor behavior and recovery remain open.
 
+![Playback mode drawn by the ARM worker in emulation](task-preview.png)
+
+The emulator supplied GUI mode 1. This 4× preview shows the 224 × 48 private RAM buffer with light pixels on a dark background. The camera display remains untested.
+
 ## Reproduce
 
 Use the [V7 build environment](../README.md#v7b-restart-entry) with LF files, Linux Arm GNU 13.3.Rel1, GNU make, host GCC, Ghidra 12.2 and Python 3. The replay requires Python package `unicorn==2.1.4`. From the ML checkout, with the private Prism checkout beside it, run
