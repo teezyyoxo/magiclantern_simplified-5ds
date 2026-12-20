@@ -125,7 +125,7 @@ def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
 
     def after_config():
         if late:
-            r.store(COUNT, 104)
+            r.store(COUNT, 105)
         return 0
 
     if font_io is None:
@@ -159,18 +159,18 @@ def test_worker(data):
                  dict(dirs="AB", files="AB"), dict(dirs="AB"), dict(dirs="", null=True),
                  dict(dirs=""), dict(pressed=True), dict(require=True), dict(late=True),
                  dict(fonts=False),
-                 dict(fail_task=0), dict(fail_task=8), dict(fail_task=15)):
+                 dict(fail_task=0), dict(fail_task=8), dict(fail_task=14)):
         worker(data, **args)
         gc.collect()
     for err in (0, 3, 5):
         worker(data, sem=err)
-    for bad in ((COUNT, 104), (COUNT, 120), (LIMIT, 0), (LIMIT, 120),
+    for bad in ((COUNT, 105), (COUNT, 120), (LIMIT, 0), (LIMIT, 120),
                 (0x467c, 0), (0x44f4, 0), (0x44f4, TASK + 4),
                 (TASK + 0x30, TABLE), (TASK + 0x40, 0), (TASK + 0x40, 4)):
         worker(data, bad=bad)
         gc.collect()
     print("PASS: linked worker, task table, capacity, memory semaphore, CF/SD, SET policy, "
-          "22 callback and 16 task boundaries, partial failure")
+          "21 callback and 15 task boundaries, partial failure")
 
 
 def test_allocator(data):

@@ -22,7 +22,10 @@ REPLAY = ("_bss_start", "_bss_end", "_reloc", "sync_caches", "my_bzero32",
           "_mem_init", "mem_sem", "__mem_malloc", "__mem_free", "alloc_total",
           "alloc_total_with_memcheck", "GetFreeMemForMalloc", "GetFreeMemForAllocateMemory",
           "_find_ml_card", "ML_CARD", "_load_fonts", "font_dynamic", "dyn_fonts",
-          "first_task", "_ml_cbr_init",
+          "first_task", "_ml_cbr_init", "startup_inventory", "menu_upside_down",
+          "_config_vars_start", "_config_vars_end", "config_autosave", "config_save",
+          "config_save_at_shutdown", "FIO_CreateFile", "FIO_CreateDirectory",
+          "FIO_WriteFile", "FIO_RemoveFile", "FIO_OpenFile", "FIO_CreateFileOrAppend",
           "menu_init", "debug_init", "debug_init_stuff", "config_load", "_hold_your_horses",
           "_tasks_start", "_tasks_end", "_init_funcs_start", "_init_funcs_end")
 
@@ -30,7 +33,9 @@ REPLAY = ("_bss_start", "_bss_end", "_reloc", "sync_caches", "my_bzero32",
 def check_core(c, flat, end):
     v.require(STUBS.items() <= c.items() and SYMBOLS.items() <= c.items() and
               all(c[k] == a | 1 for k, (a, _) in SERVICES.items()), "linked services")
-    forbidden = ENGINE_WRITERS | {"bootflag_write_bootblock", "sd_device", "cf_device",
+    forbidden = ENGINE_WRITERS | {"module_load", "module_load_task", "tcc_new",
+                                  "task_create_module_init", "task_create_module_load_task",
+                                  "bootflag_write_bootblock", "sd_device", "cf_device",
                                   "fsuDecodePartitionTable", "_prop_request_change"}
     v.require(forbidden.isdisjoint(c), "unsupported application services")
     v.require((CORE + len(flat) + 63) & ~63 == c["_bss_start"] <= c["_reloc"] and
@@ -51,7 +56,7 @@ def check_core(c, flat, end):
     v.require(next(records("task_overrides", 1, "<II")) ==
               (c["gui_main_task"], c["ml_gui_main_task"]), "GUI override")
     stacks = 0
-    for section, count in (("tasks", 16), ("init_funcs", 22)):
+    for section, count in (("tasks", 15), ("init_funcs", 21)):
         for name, entry, priority, stack, arg in records(section, count, "<5I"):
             v.require(CORE <= name < CORE + len(flat) and
                       0 < flat[name - CORE:name - CORE + 128].find(b"\0") and code(entry),
@@ -82,6 +87,16 @@ def check_package(s, raw, end, image, payload):
     v.check_transfer(image, start + 0x204)
 
 
+def check_file_imports(objects):
+    # Inspect the linked inputs. stubs.o also defines unused firmware names.
+    v.require(objects and any(Path(o).name == "fio-ml.o" for o in objects), "missing FileIO inputs")
+    names = {line.split()[-1] for line in v.tool("nm", "-u", *objects).splitlines()
+             if line.split() and line.split()[0] == "U"}
+    writers = {"_FIO_CreateFile", "_FIO_WriteFile", "_FIO_RemoveFile",
+               "_FIO_CreateDirectory", "_FIO_RenameFile"}
+    v.require(writers.isdisjoint(names), "FileIO writer import")
+
+
 def audit(build, rom_path):
     rom = rom_path.read_bytes()
     v.require(sha256(rom).hexdigest() == v.ROM_HASH and
@@ -103,4 +118,5 @@ def audit(build, rom_path):
 
 
 if __name__ == "__main__":
+    check_file_imports(sys.argv[3:])
     audit(Path(sys.argv[1]), Path(sys.argv[2]))

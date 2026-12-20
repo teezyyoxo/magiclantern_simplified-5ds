@@ -223,3 +223,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Require the five bundled RBF fonts on 5DS, use the large font for fallback and skip unverified BFNT data. Validate table bounds and short reads. Handle failed allocations, close open files and release staged fonts. Delay the 5DS DisablePowerSave request until all task launches succeed.
 - The [worker tests](phase4/README.md#ordinary-application-checks) passed 28 isolated cases, two full font sets through the worker and 18 font failures. The allocator replay checked DMA failure and release in addition to the private stock heap. Simulated calls cannot establish live behavior.
 - Verified a 258,280-byte core and a 262,144-byte package with zero undefined symbols. Eight application controls and four unsupported configurations were rejected. Ten fixture images, both pinned task binaries, six task controls, the RAM preview, both V7k binaries, 18 V7k tests and the 80D.103 reference passed. No camera or card was used. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 read-only settings and module discovery
+
+- Replace the generic module loader on 5DS with bounded directory inspection. The previous loader could write a lock file before loading modules. Exclude TCC and conditionalize two RAW callback sites that depended on module support.
+- Load two menu preferences from a bounded optional magic.cfg. Skip presets, menu flag restoration and autosave. Reject ML FileIO mutation requests. Audit application objects for low-level writer imports.
+- The [settings replay](phase4/README.md#ordinary-application-checks) passed with valid and malformed inputs, allocation and transfer failures, both drives, the directory cap and disabled writes. Wrapper, worker and font replays passed. No camera or card was used. Codex assisted with analysis, implementation, tests and documentation.

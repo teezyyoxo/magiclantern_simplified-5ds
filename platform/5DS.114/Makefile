@@ -42,6 +42,14 @@ ML_BOOTFLAGS_OBJ = n
 ML_FPS_TIMER_OBJ =
 ML_FPS_OBJ = fps-readonly.o
 ML_EDMAC_OBJ = edmac-readonly.o
+# The generic module loader creates LOADING.LCK and executes card code.
+# Keep the 5DS inventory read-only until both are reviewed separately.
+ifneq ($(filter y,$(CONFIG_MODULES) $(CONFIG_TCC)),)
+$(error 5DS.114 supports module discovery only)
+endif
+override CONFIG_MODULES = n
+override CONFIG_TCC = n
+ML_SRC_EXTRA_OBJS += $(BUILD_DIR)/startup-settings.o
 # These names have no users or providers in the 5DS application. Forcing
 # them with ld -u leaves undefined entries in an otherwise linked ELF.
 ML_UNAVAILABLE_EXPORTS = strtof localeconv strerror strpbrk strspn memchr
@@ -193,11 +201,12 @@ prism-phase4-services-test: prism-phase4-platform-test
 
 .PHONY: prism-phase4-application-check prism-phase4-application-test
 prism-phase4-application-check: prism-phase4-platform-test $(BUILD_DIR)/autoexec.bin
-	python3 -B phase4/check_application.py "$(BUILD_DIR)" "$(ROM)"
+	python3 -B phase4/check_application.py "$(BUILD_DIR)" "$(ROM)" $(ML_OBJS)
 prism-phase4-application-test: prism-phase4-application-check
 	python3 -B phase4/test_application.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_worker.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_fonts.py "$(BUILD_DIR)" "$(ROM)"
+	python3 -B phase4/test_settings.py "$(BUILD_DIR)" "$(ROM)"
 
 $(BUILD_DIR)/engine-test.o: phase4/test_engine.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -c $< -o $@

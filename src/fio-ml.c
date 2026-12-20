@@ -408,6 +408,10 @@ FILE* _FIO_OpenFile(const char* filename, unsigned mode );
 /* this one returns 0 on error, just like in plain C */
 FILE* FIO_OpenFile(const char* filename, unsigned mode )
 {
+#ifdef CONFIG_5DS_114
+    if (mode & ~O_SYNC)
+        return NULL;  /* O_RDONLY is zero */
+#endif
     char new_filename[FIO_MAX_PATH_LENGTH];
 
     if (filename == NULL)
@@ -443,6 +447,9 @@ int FIO_GetFileSize(const char * filename, uint32_t * size)
 int _FIO_RemoveFile(const char * filename);
 int FIO_RemoveFile(const char * filename)
 {
+#ifdef CONFIG_5DS_114
+    return -1;
+#endif
     char new_filename[FIO_MAX_PATH_LENGTH];
     if (filename == NULL)
     {
@@ -510,6 +517,9 @@ struct file_info convert_fio_file_info(struct fio_file *fio_file)
 int _FIO_CreateDirectory(const char * dirname);
 int FIO_CreateDirectory(const char * dirname)
 {
+#ifdef CONFIG_5DS_114
+    return -1;
+#endif
     char new_dirname[FIO_MAX_PATH_LENGTH];
     if (dirname == NULL)
     {
@@ -653,6 +663,9 @@ static FILE* _FIO_CreateFileEx(const char* name)
 
 FILE* FIO_CreateFile(const char* name)
 {
+#ifdef CONFIG_5DS_114
+    return NULL;
+#endif
     char new_name[FIO_MAX_PATH_LENGTH];
     if (name == NULL)
     {
@@ -703,6 +716,9 @@ int FIO_ReadFile( FILE* stream, void* ptr, size_t count )
 // even that doesn't let you read back data without the close and open.
 int FIO_WriteFile( FILE* stream, const void* ptr, size_t count )
 {
+#ifdef CONFIG_5DS_114
+    return -1;
+#endif
     /* we often assumed that the FIO routines will somehow care for buffers being still in cache.
        proven by the fact that even canon calls FIO_WriteFile with cached memory as source.
        that was simply incorrect. force cache flush if the buffer is a cachable one.

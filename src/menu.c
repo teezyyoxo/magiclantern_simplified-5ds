@@ -6788,9 +6788,11 @@ end:
 
 static void config_menu_reload_flags()
 {
+#ifndef CONFIG_5DS_114
     char menu_config_file[0x80];
     snprintf(menu_config_file, sizeof(menu_config_file), "%sMENUS.CFG", get_config_dir());
     menu_reload_flags(menu_config_file);
+#endif
     my_menu_dirty = 1;
 }
 

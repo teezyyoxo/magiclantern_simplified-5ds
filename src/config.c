@@ -31,6 +31,9 @@
 #include "beep.h"
 #include "shoot.h"
 #include "zebra.h"
+#ifdef CONFIG_5DS_114
+#include "startup-settings.h"
+#endif
 
 #ifdef CONFIG_CONFIG_FILE
 static int config_selected = 0;
@@ -303,7 +306,11 @@ error:
     return NULL;
 }
 
+#ifdef CONFIG_5DS_114
+int config_autosave = 0;
+#else
 int config_autosave = 1;
+#endif
 
 /* init.c loads REQUIRE.SET even when preset menus are disabled. */
 int _set_at_startup = 0;
@@ -937,6 +944,9 @@ static struct menu_entry cfg_menus[] = {
 /* called at startup, after init_func's */
 void config_load()
 {
+#ifdef CONFIG_5DS_114
+    load_startup_settings();
+#endif
 #ifdef CONFIG_CONFIG_FILE
     config_selected = 1;
     config_preset_name = config_choose_startup_preset();
