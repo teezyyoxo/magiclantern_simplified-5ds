@@ -36,10 +36,16 @@ PLATFORM_ARCH = armv7-r
 
 ML_BOOT_OBJ = boot-d678.o
 ML_BITRATE_OBJ = recording-guard.o
+# The optional bootblock writer assumes a second SD device pointer.
+# On 5DS.114 that word is a controller handle. File I/O uses fio-ml.o.
+ML_BOOTFLAGS_OBJ = n
 ML_FPS_TIMER_OBJ =
 ML_FPS_OBJ = fps-readonly.o
 
 include ../Makefile
+ifneq ($(filter bootflags.o,$(notdir $(ML_OBJS))),)
+$(error 5DS.114 does not support writing card bootblocks)
+endif
 .DEFAULT_GOAL := $(BUILD_DIR)/cam_complete
 
 # Opt-in, offline loader diagnostics. The platform's default build is upstream's.
@@ -175,6 +181,10 @@ prism-phase4-platform-test: prism-phase4-compile
 .PHONY: prism-phase4-services-test
 prism-phase4-services-test: prism-phase4-platform-test
 	python3 -B phase4/test_services.py "$(ROM)"
+
+.PHONY: prism-phase4-card-test
+prism-phase4-card-test: prism-phase4-platform-test
+	python3 -B phase4/test_card.py "$(ROM)"
 
 .PHONY: prism-phase4-gui-test
 prism-phase4-gui-test: prism-phase4-platform-test $(BUILD_DIR)/gui-test.elf

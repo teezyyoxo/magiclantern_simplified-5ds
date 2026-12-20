@@ -69,6 +69,16 @@ def check_objects(build, rom):
         v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", target),
                   f"console call at {pc:#x}")
     v.require("_prop_request_change" not in symbols, "property writes must stay disabled")
+    # Check the actual consumers as well as the bindings. Old, unlinked
+    # bootflags.o files may still exist in an incremental build directory.
+    card_objects = [build / name for name in ("debug.o", "init.o", "fio-ml.o")]
+    imports = {line.split()[-1] for line in v.tool("nm", "-u", *card_objects).splitlines()
+               if line.split() and line.split()[0] == "U"}
+    v.require({"_FIO_FindFirstEx", "_FIO_GetFileSize", "_FIO_OpenFile"} <= imports,
+              "card file services")
+    forbidden = {"bootflag_write_bootblock", "sd_device", "cf_device",
+                 "cf_device_ptr", "fsuDecodePartitionTable"}
+    v.require(forbidden.isdisjoint(imports | symbols.keys()), "raw card bootblock access")
     v.require(v.word(rom, 0x64ab14) == 0xfe64a9f9 and v.word(rom, 0x64ab18) == 0xfc64
               and rom.startswith(b"CancelDateTimer\0", 0x64ab64), "MenuMain date timer")
     for pc, target in ((0xfe52b722, 0xfe50f32e), (0xfe52b77c, 0xfe50f32e),

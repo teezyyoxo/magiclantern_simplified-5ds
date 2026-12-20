@@ -180,3 +180,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Traced `uart_printf` to the stock console and verified the bounded formatting veneer. Skip the backtrace append when the 5DS assertion fills its buffer. The [ARM replay](phase4/README.md#debug-output) checks formatted bytes, argument order, truncation and failed writes. Physical serial output remains unverified.
 - Four wrong bindings and three altered task or assertion checks failed offline. The previous fixtures, pinned task binaries, preview, 18 V7k tests and 80D.103 control passed. Five undefined names remain at nine sites. No camera or card was used. Codex assisted with analysis, implementation, testing and documentation.
+
+## 2026-12-19 • Phase 4 card and partition access
+
+- Excluded the optional bootblock writer on 5DS.114. The two missing raw symbols belonged only to this object. The SD controller handle at 1344C cannot serve as a second device pointer. Ordinary FileIO remains linked into the application object list.
+- [Offline card tests](phase4/README.md#card-and-partition-access) covered the SD constructor, CF and SD partition reads, invalid sectors and an out-of-range warning. Five altered configurations failed as expected. A stale writer object stayed out of the link. Three names remain at seven sites. No camera or card was used. Codex assisted with analysis, implementation, tests and documentation.

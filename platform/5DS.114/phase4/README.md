@@ -51,18 +51,26 @@ make -C platform/5DS.114 prism-phase4-property-test
 make -C platform/5DS.114 prism-phase4-clock-test
 make -C platform/5DS.114 prism-phase4-dispatch-test
 make -C platform/5DS.114 prism-phase4-debug-test
+make -C platform/5DS.114 prism-phase4-card-test
 make -C platform/5DS.114 prism-phase4-io-test
 make -C platform/5DS.114 prism-phase4-video-test
 make -C platform/5DS.114 -j4 build/autoexec.bin
 ```
 
-**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to 10 at 18 sites. Calendar reads reduced it to nine at 13 sites and date timer cancellation to eight at 12 sites. The dispatch slot and trampoline reduced that to six at ten sites. Console output brought it to **five at nine sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
+**The last command still fails at link time.** The compile target produced 111 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to 10 at 18 sites. Calendar reads reduced it to nine at 13 sites and date timer cancellation to eight at 12 sites. The dispatch slot and trampoline reduced that to six at ten sites. Console output brought it to five at nine sites. Excluding the unused bootblock writer leaves **three at seven sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
 
 | Remaining area | Names | Reported sites |
 | --- | ---: | ---: |
 | Shared memory and ENGIO | 3 | 7 |
-| Card and partition access | 2 | 2 |
-| **Total** | **5** | **9** |
+| **Total** | **3** | **7** |
+
+### Card and partition access
+
+The ordinary 5DS application uses Canon FileIO. Its only references to `sd_device` and `fsuDecodePartitionTable` came from the optional bootblock writer. The platform selects `ML_BOOTFLAGS_OBJ = n` and rejects restore after format, boot flag changes and the bootblock object. Neither raw binding is exported. The raw writer assumes an array and would interpret the SD controller handle as a second device.
+
+[The ROM replay](test_card.py) runs the stock SD constructor and first-partition reader with a synthetic device and guest-read-only sector. FE2F3340 stores the device pointer at 13448. The read callback uses 1344C for a controller handle. Both CF and SD callers use FE2BF276, where decoding starts inline at FE2BF2E4. This routine updates the device record and cannot substitute for ML's two-argument partition decoder.
+
+The tests exercise FAT16, both common FAT32 types and type 07, missing devices, allocation failure, short reads, bad signatures and unsupported types. An extent beyond capacity logs a warning yet returns zero. A successful return alone cannot validate partition bounds. The test simulates the controller, CF callback, allocation, synchronization and logging. It never accesses physical cards.
 
 ### Task dispatch
 
@@ -123,7 +131,7 @@ Six wrong bindings, a caller with the wrong month convention and a fade that reu
 
 ### What the checks establish
 
-- [The platform check](check_platform.py) covers 23 platform symbols and 32 service symbols. It verifies the ARM veneers, stock branch destinations, dialog callbacks, initialized signature pointers, seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base, the read-only providers' imports, both stock property cleanup tail calls, the RTC copy and request paths and the timer dispatch calls. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
+- [The platform check](check_platform.py) covers 28 platform symbols and 33 service symbols. It verifies the ARM veneers, stock branch destinations, dialog callbacks, initialized signature pointers, seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base, the read-only providers' imports, both stock property cleanup tail calls, the RTC copy and request paths and the timer dispatch calls. Task and console checks include the relocated literals and veneers. The ordinary build keeps FileIO and excludes raw bootblock imports. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
 - `test_video.c` exercises the real video property handler and recording guard in emulation. It checks the nominal rate and rounded integer for 29.97 and 59.94 fps, Live View and mode changes, null and truncated inputs, invalid rates, recovery and both recording flags. The 5DS build uses nominal property values only. It has no calibrated sensor clock or FPS override.
 - The port defers optional work during recording. It leaves AF button reassignment, focus confirmation, HD DMA access, Canon front buffer control, SRM and dynamic range calibration unavailable. The standard application still contains unreviewed calls and inherited addresses. The eight imports and private renderer of the separate task core are unchanged.
 - Two fresh task builds reproduced the pinned binaries. Both ELF files matched the earlier files after removing debug information. Use a fresh `PRISM_PHASE4_OUT` to preserve a previous archive if the publisher detects different files. The 80D.103 control linked, the V7k binaries reproduced byte for byte and the 18 V7k checks passed.
