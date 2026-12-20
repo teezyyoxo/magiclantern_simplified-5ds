@@ -3,6 +3,9 @@
  * The ROM replay stops before a task entry or context switch runs. */
 #include "init.c"
 
+/* The isolated hook fixture has no shutdown task. */
+int ml_shutdown_requested;
+
 #if !defined(CONFIG_NEW_DRYOS_TASK_HOOKS) || !defined(CONFIG_TASK_STRUCT_V2)
 #error Wrong 5DS dispatch ABI
 #endif

@@ -317,3 +317,9 @@ Codex assisted with the offline review and documentation for item 4.
 [Interface replay](phase4/test_interfaces.py) passed. A single linked GUI loop consumed two erase events, opened and cleared the private frame, filtered invalid input and forwarded playback once. Two memory-backed file round trips and twelve fault cases passed. No live event, physical display or real card was involved. The application still excludes file writers.
 
 Codex assisted with the offline review and documentation for item 5.
+
+## 2026-12-20 • Phase 4 · Isolated dispatch test after shutdown changes
+
+The full fixture build caught an undefined shutdown flag in the isolated hook test. Provide the missing test-owned integer in [the fixture](phase4/test_dispatch.c). The rebuilt dispatch ELF linked and passed task frame, occupied hook, invalid context and argument checks. No application changes.
+
+Codex assisted with the offline review and documentation for item 1b.
