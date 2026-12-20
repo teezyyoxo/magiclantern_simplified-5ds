@@ -1,4 +1,5 @@
 """Replay the audited 5DS application to selected boundaries, without devices."""
+from collections import deque
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -14,7 +15,7 @@ from test_services import Replay, STACK
 INFO, SURFACE = 0x100000, 0x101000
 
 
-def replay(rom, payload, s, occupied=False):
+def machine(rom, payload, s):
     r = Replay(rom)
     page = CORE & ~4095
     start, end = s["_bss_start"], s["_bss_end"]
@@ -25,6 +26,12 @@ def replay(rom, payload, s, occupied=False):
     r.cpu.mem_write(CORE, payload)
     r.cpu.mem_write(start, b"\xa5" * (end - start))
     r.code = [(CORE, CORE + len(payload))]
+    return r
+
+
+def replay(rom, payload, s, case):
+    r = machine(rom, payload, s)
+    start, end = s["_bss_start"], s["_bss_end"]
     # Execute the actual ARM entry up to the first cache operation.
     r.cpu.reg_write(UC_ARM_REG_SP, STACK)
     r.cpu.emu_start(CORE, s["sync_caches"], count=100000)
@@ -34,8 +41,9 @@ def replay(rom, payload, s, occupied=False):
     v.require(r.cpu.mem_read(start, reloc - start) == bytes(reloc - start) and
               r.cpu.mem_read(reloc + 0x1e0, end - reloc - 0x1e0) == bytes(end - reloc - 0x1e0),
               "BSS outside relocation")
-    v.check_relocated(rom[0xa0000:0xa0140] + rom[0xee2fc:0xee39c],
-                      r.cpu.mem_read(reloc, 0x1e0), s)
+    if case == "ready":
+        v.check_relocated(rom[0xa0000:0xa0140] + rom[0xee2fc:0xee39c],
+                          r.cpu.mem_read(reloc, 0x1e0), s)
 
     # Resume separately with a synthetic descriptor. No scheduler or live
     # display is connected. ROM calls below are intercepted before entry.
@@ -46,6 +54,7 @@ def replay(rom, payload, s, occupied=False):
               r.load(s["ml_reserved_mem"]) == end - CORE, "DryOS reservation")
 
     slot, debug = SYMBOLS["task_dispatch_hook"], SYMBOLS["DryosDebugMsg"] & ~1
+    occupied = case == "occupied"
     r.store(slot, 0x1234 if occupied else 0)
     args = (0x11, 0x22, 0x33, 0x44)
     hook = 0x1234 if occupied else s["my_task_dispatch_hook"]
@@ -56,36 +65,64 @@ def replay(rom, payload, s, occupied=False):
         return 0x13579bdf
 
     def surface(delay):
-        r.store(SYMBOLS["_rgb_vram_info"], SURFACE)
+        r.store(SYMBOLS["_rgb_vram_info"], SURFACE + (case == "unaligned"))
+        return 0
+
+    def lost(delay):
+        r.store(SYMBOLS["_rgb_vram_info"], 0)
         return 0
 
     def worker(name, priority, stack, entry, arg):
         v.require(r.cpu.mem_read(name, 8) == b"ml_init\0" and
                   r.load(s["rgb_vram_info"]) == SURFACE, "worker and display descriptor")
-        return 0x82
+        return case if isinstance(case, int) else 0x82
 
     wait = STUBS["msleep"]
-    r.store(SURFACE + 4, 0x12340000)
-    r.store(s["ml_gui_initialized"], 0 if occupied else 1)
+    # Run the linked GUI prologue up to its first receive. No button
+    # event is needed to distinguish a running GUI from a missing hook.
+    if not occupied and case != "no GUI":
+        r.pending = deque([(SYMBOLS["gui_init_end"] & ~1, (), 0)])
+        r.cpu.emu_start(s["ml_gui_main_task"], s["msg_queue_receive"], count=200)
+        v.require(not r.pending and r.cpu.reg_read(UC_ARM_REG_PC) == s["msg_queue_receive"]
+                  and r.load(s["ml_gui_running"]) == 1 and not r.load(s["ml_gui_initialized"]),
+                  "GUI readiness before first event")
+    r.store(SURFACE + 4, 0 if case == "no bitmap" else 0x12340000)
+    if case not in ("no GUI", "no button"):
+        r.store(s["ml_gui_initialized"], 1)
     calls = [] if occupied else [(debug, (0, 15), 0)]
-    calls += [(STUBS["init_task"] & ~1, args, init),
-              (debug, (50, 3), 0), (debug, (50, 3), 0), (wait, (100,), surface)]
-    calls += [(wait, (50,), 0)] * (51 if occupied else 1)
-    calls += [(STUBS["task_create"], (None, 30, 0x4000, s["my_big_init_task"], 0), worker)]
+    calls += [(STUBS["init_task"] & ~1, args, init)]
+    if not occupied:
+        calls += [(debug, (50, 3), 0)] * 2
+        calls += [(wait, (100,), 0 if case == "no surface" else surface)]
+        if case in ("no surface", "unaligned", "no bitmap"):
+            calls += [(wait, (100,), 0)] * 49
+        else:
+            if case in ("no button", "no GUI"):
+                calls += [(wait, (50,), 0)] * 50
+            calls += [(wait, (50,), lost if case == "lost" else 0)]
+            if case not in ("lost", "no GUI"):
+                calls += [(STUBS["task_create"], (None, 30, 0x4000, s["my_big_init_task"], 0), worker)]
     r.call(s["my_init_task"], args, 0x13579bdf, *calls, limit=3000)
-    v.require(r.load(slot) == hook, "post-init hook")
+    v.require(r.load(slot) == hook and not r.load(s["ml_started"]), "post-init state")
+    r.call(s["magic_is_off"], (), int(case not in ("ready", "no button")))
     for mode in ("movie", "photo"):
         r.call(s["get_digic_iso_gain_" + mode], (), 1024)
 
 
-if __name__ == "__main__":
+def inputs():
     build = Path(sys.argv[1])
     rom = Path(sys.argv[2]).read_bytes()
     record = json.loads((build / "application.json").read_text())
     payload = (build / "magiclantern.bin").read_bytes()
     v.require(sha256(rom).hexdigest() == v.ROM_HASH and
               sha256(payload).hexdigest() == record["sha256"], "ROM and audited core")
-    for occupied in (False, True):
-        replay(rom, payload, record["symbols"], occupied)
-    print("PASS: BSS, four branches, reservation, hook ownership, GUI ready and timeout, "
-          "ml_init request, Canon return and neutral gain")
+    return rom, payload, record["symbols"]
+
+
+if __name__ == "__main__":
+    data = inputs()
+    for case in ("ready", "no button", "occupied", "no GUI", "no surface",
+                 "no bitmap", "unaligned", "lost", 0, 3, 5):
+        replay(*data, case)
+    print("PASS: relocation, reservation, hook, GUI readiness, bounded display wait, "
+          "ml_init creation failures, Canon return and neutral gain")

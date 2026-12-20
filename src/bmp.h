@@ -68,8 +68,13 @@ inline uint8_t *rgb_vram_preinit()
 #else
     // Get address of MARV used by WINSYS to draw GUI
     struct MARV *MARV = _rgb_vram_info;
+#ifdef CONFIG_5DS_114
+    /* A missing descriptor must invalidate a previously cached surface. */
+    rgb_vram_info = ((uintptr_t)MARV & 3) ? NULL : MARV;
+#else
     if(MARV != NULL)
         rgb_vram_info = _rgb_vram_info;
+#endif
 #endif
     return rgb_vram_info ? rgb_vram_info->bitmap_data : NULL;
 }

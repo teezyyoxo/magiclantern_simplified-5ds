@@ -206,3 +206,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Excluded ENGIO write wrappers and image adjustments on this port. Retained gain conversion with unity reporting. Passed the firmware base to the normal assembler and removed six unavailable forced module exports from the 5DS link. The export control produced identical core bytes and a real missing call still failed.
 - [Application checks](phase4/README.md#ordinary-application-checks) verified both ELFs with zero undefined symbols, the 258,408-byte payload and the 262,272-byte package. Unicorn replayed the linked entry through relocation, then exercised the initialization wrappers separately through the request for `ml_init`. No real scheduler, main worker or display ran.
 - Eight altered application checks and four unsupported configurations failed as expected. All prior fixtures, pinned task images, RAM preview, 18 V7k tests and the 80D.103 reference passed. This is an offline milestone. No camera or card was used. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 startup prerequisites
+
+- Bound the 5DS display wait and distinguish the GUI task starting from its first button event. Skip ML on a different dispatch hook, missing GUI or missing display. Treat zero or odd task creation results as failures. Disabled dispatch ignores new tasks.
+- The [linked application replay](phase4/README.md#ordinary-application-checks) passed eleven cases including descriptor loss and task errors 3 and 5. The timeout is an offline policy choice. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.

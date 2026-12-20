@@ -17,7 +17,8 @@ REPLAY = ("_bss_start", "_bss_end", "_reloc", "sync_caches", "my_bzero32",
           "my_create_init_task", "my_pre_cstart_func", "my_init_task",
           "my_task_dispatch_hook", "my_big_init_task", "ml_used_mem", "ml_reserved_mem",
           "ml_gui_initialized", "rgb_vram_info", "get_digic_iso_gain_movie",
-          "get_digic_iso_gain_photo")
+          "get_digic_iso_gain_photo", "ml_gui_running", "magic_is_off", "ml_started",
+          "ml_gui_main_task", "msg_queue_receive")
 
 
 def check_core(c, flat, end):

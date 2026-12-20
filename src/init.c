@@ -105,7 +105,7 @@ my_task_dispatch_hook(
 
 #ifdef CONFIG_5DS_114
     // 80001820 initializes the back pointer before the task becomes runnable.
-    if (ml_started || ((uintptr_t)next_task & 3) || next_task->self != next_task)
+    if (ml_started || magic_is_off() || ((uintptr_t)next_task & 3) || next_task->self != next_task)
         return;
 #endif
 
@@ -205,8 +205,14 @@ static void nop( void ) { }
 void menu_init( void ) __attribute__((weak,alias("nop")));
 void debug_init( void ) __attribute__((weak,alias("nop")));
 
+#ifdef CONFIG_5DS_114
+volatile int ml_gui_running;
+static volatile int magic_off;
+static volatile int magic_off_request;
+#else
 static int magic_off = 0; // Set to 1 to disable ML
 static int magic_off_request = 0;
+#endif
 
 int magic_is_off() 
 {
@@ -702,6 +708,15 @@ void boot_pre_init_task()
 /* called right after Canon's init_task, while their initialization continues in background */
 void boot_post_init_task(void)
 {
+#ifdef CONFIG_5DS_114
+    /* Leave another dispatcher's slot untouched. A disabled GUI override
+     * only forwards Canon events. Do not launch ML without our hook. */
+    if (task_dispatch_hook != my_task_dispatch_hook)
+    {
+        magic_off = 1;
+        return;
+    }
+#endif
 #if defined(CONFIG_PLATFORM_POST_INIT)
     platform_post_init();
 #endif
@@ -750,6 +765,19 @@ void boot_post_init_task(void)
     task_create_ex(NULL, 0x10, 0x200, cpu1_ready, NULL, 1);
 #endif
 
+#ifdef CONFIG_5DS_114
+    /* Bound the wait for the Canon surface. On this port the same MARV
+     * supplies both rgb_vram_preinit and bmp_vram_raw. */
+    for (int remaining = 50; !rgb_vram_preinit(); remaining--)
+    {
+        if (!remaining)
+        {
+            magic_off = 1;
+            return;
+        }
+        msleep(100);
+    }
+#else
     #ifdef FEATURE_VRAM_RGBA
     while (!rgb_vram_preinit())
         msleep(100);
@@ -758,6 +786,7 @@ void boot_post_init_task(void)
     // wait for firmware to initialize
     while (!bmp_vram_raw())
         msleep(100);
+#endif
     
     // wait for overriden gui_main_task (but use a timeout so it doesn't break if you disable that for debugging)
     for (int i = 0; i < 50; i++)
@@ -768,7 +797,19 @@ void boot_post_init_task(void)
     }
     msleep(50);
 
+#ifdef CONFIG_5DS_114
+    /* RAM 203C returns a shifted task ID or an odd error (3 or 5). */
+    if (!ml_gui_running || task_dispatch_hook != my_task_dispatch_hook || !rgb_vram_preinit())
+    {
+        magic_off = 1;
+        return;
+    }
+    uint32_t handle = task_create("ml_init", 0x1e, 0x4000, my_big_init_task, 0);
+    if (!handle || IS_ERROR(handle))
+        magic_off = 1;
+#else
     task_create("ml_init", 0x1e, 0x4000, my_big_init_task, 0 );
+#endif
 
     return;
 }

@@ -112,6 +112,9 @@ void ml_gui_main_task()
     memcpy(funcs, (void*)GMT_FUNCTABLE, 4*GMT_NFUNCS);
 
     gui_init_end(); // no params?
+#ifdef CONFIG_5DS_114
+    ml_gui_running = 1;
+#endif
 
     while(1)
     {
