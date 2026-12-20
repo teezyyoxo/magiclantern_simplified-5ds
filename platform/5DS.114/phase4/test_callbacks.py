@@ -137,7 +137,7 @@ def run(data, fault=None):
     v.require(r.called == r.init and len(r.init) == 21, "callback order")
     v.require(tuple(r.sems) == SEMAPHORES and r.locks == r.queues == 2 and r.registrations == 1,
               "startup resource set")
-    v.require(r.tasks == 15 and r.power == 1, "successful startup")
+    v.require(r.tasks == 15 and not r.power, "successful startup must preserve power policy")
     v.require(r.paths == ["A:/ML", "B:/ML", "B:/ML/SETTINGS/REQUIRE.SET",
                           "B:/ML/SETTINGS/magic.cfg", "B:/ML/MODULES/"], "worker FileIO")
     sizes = [n for _, n in r.allocations]

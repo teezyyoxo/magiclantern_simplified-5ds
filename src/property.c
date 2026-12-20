@@ -60,7 +60,7 @@ global_property_handler(
 #ifdef CONFIG_5DS_114
     /* An earlier registration can outlive a failed launch. Keep Canon's
      * acknowledgement path, but never run disabled ML handlers. */
-    if (magic_is_off() || __atomic_load_n(&ml_shutdown_requested, __ATOMIC_ACQUIRE))
+    if (magic_is_off())
         return _prop_cleanup(global_token, property);
 
     const int display = eos5ds_display_property(property);

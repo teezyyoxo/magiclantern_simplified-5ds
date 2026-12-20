@@ -281,3 +281,11 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Queue the latest requested menu state. Defer canvas changes to the paint task and withhold stale frames on entry or exit. Avoid the date timer, card LED and synthetic GUI redraw. Replayed busy and failed locks, a full queue, blocked paint, cancellation, dismissal and shutdown with separate task stacks.
 - The [menu gallery](phase4/README.md#menu-frames) records six visible frames, the transparent return and a separate transparency grid. The 220,288-byte core and 224,128-byte package linked with zero undefined symbols. The application and interface suites, twelve modified inputs, six configuration controls, pinned task and V7k images, 18 V7k tests and the 80D.103 reference passed. Physical input and display remain unverified.
 - Codex assisted with analysis, implementation, replay, frame export and documentation.
+
+## 2026-12-20 • Phase 4 · Resource teardown
+
+The [shutdown test](phase4/test_teardown.py) ran all 15 task bodies with the menu open, both queues full and three pending signals. Shutdown and abort drained pending work in opposite task orders. The redraw owner released its private frame. Each run acknowledged 16 late properties without dispatch. Canon GUI forwarding continued. The worker now admits one launch per boot and leaves the stock power policy intact.
+
+Published allocations, locks, queues and the subscription token stay valid through shutdown. Never delete a shared handle or detach a token while a peer can still use it. Physical reclamation on reset and live scheduling remain unknown.
+
+Codex assisted with the offline review and documentation for item 1.

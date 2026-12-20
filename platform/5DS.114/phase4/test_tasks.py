@@ -205,7 +205,7 @@ class Batch(Callbacks):
                   f"{name} wait {pc:#x} {a} {b} {c}")
 
 
-def check_gui(data):
+def check_gui(data, stopped=False):
     # The separate Canon GUI override runs continuously, even if ML stops.
     # Exercise an invalid handle, repair, stale output, and empty counter.
     s = data[2]
@@ -215,8 +215,13 @@ def check_gui(data):
     r = context(*data)
     r.cpu.reg_write(UC_ARM_REG_SP, STACK)
     r.store(count, 2)
-    r.store(event, 1)
-    handler = r.load(0xfe743808 + 4) & ~1
+    kind = 0 if stopped else 1
+    r.store(event, kind)
+    if stopped:
+        r.store(event + 4, 0x0d)  # erase would normally request the ML menu
+        r.store(s["ml_started"], 1)
+        r.store(s["ml_shutdown_requested"], 1)
+    handler = r.load(0xfe743808 + 4 * kind) & ~1
 
     def retry(handle, remaining):
         def wake(delay):

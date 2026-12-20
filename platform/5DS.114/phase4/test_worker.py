@@ -167,7 +167,6 @@ def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
     calls.append((STUBS["msleep"], (500,), cancel if shutdown == "wait" else 0))
     if shutdown == "wait":
         return finish()
-    calls.append((SERVICES["call"][0], (None,), expect_name(r, "DisablePowerSave", 0)))
     finish(True)
     v.require(r.load(s["first_task"]) == TABLE and r.load(s["_set_at_startup"]) == require,
               "task array and SET policy")

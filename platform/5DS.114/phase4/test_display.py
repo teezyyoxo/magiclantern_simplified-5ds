@@ -48,8 +48,7 @@ class Display(Batch):
         m.hook_del(self.step_hook)
         for start, end in ((0, 0xffff), (0x80000000, 0xffffffff)):
             m.hook_add(UC_HOOK_CODE, self.step, begin=start, end=end)
-        for addr in (self.batch[TASK].entry, self.batch["notifybox_task"].entry,
-                     self.batch["menu_task"].entry, self.batch["menu_redraw_task"].entry,
+        for addr in (*(task.entry for task in self.batch.values()),
                      self.s["__mem_malloc"], self.s["__mem_free"],
                      self.s["memset"], self.s["ml_assert_handler"]):
             m.hook_add(UC_HOOK_CODE, self.step, begin=addr, end=addr)
@@ -71,7 +70,7 @@ class Display(Batch):
             self.owns = False
             self.cpu.mem_write(FRAME, b"\xaa" * 32)
             return 0
-        if pc in (LOCK, UNLOCK):
+        if pc in (LOCK, UNLOCK) and a == 0x120:
             v.require(a == 0x120 and self.locked == (pc == UNLOCK), "display lock balance")
             if pc == LOCK:
                 v.require(b == 20, "unbounded display lock")

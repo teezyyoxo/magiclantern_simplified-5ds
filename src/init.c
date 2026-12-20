@@ -232,7 +232,13 @@ static int magic_off_request = 0;
 
 int magic_is_off() 
 {
+#ifdef CONFIG_5DS_114
+    /* The Canon GUI override outlives the ML workers. Keep forwarding
+     * Canon events, without dispatching into ML after cancellation. */
+    return magic_off || __atomic_load_n(&ml_shutdown_requested, __ATOMIC_ACQUIRE);
+#else
     return magic_off; 
+#endif
 }
 
 void _disable_ml_startup() {
@@ -519,6 +525,10 @@ static void my_big_init_task()
     extern struct task_create _tasks_start[];
     extern struct task_create _tasks_end[];
 #ifdef CONFIG_5DS_114
+    /* Published handles, menu nodes and property tokens live for one
+     * firmware boot. Never overwrite them on a duplicate or failed launch. */
+    static unsigned claimed;
+    if (__atomic_exchange_n(&claimed, 1, __ATOMIC_ACQ_REL)) return;
     unsigned needed = _tasks_end - _tasks_start;
     if (ml_shutdown_requested || !startup_slots_available(needed) || !startup_task_valid() ||
         !_mem_init() || !_find_ml_card())
@@ -705,8 +715,7 @@ static void my_big_init_task()
         magic_off = 1;
         return;
     }
-    /* Leave Canon's power policy alone on every startup failure path. */
-    call("DisablePowerSave");
+    /* No verified matching release on this port. Preserve Canon's policy. */
 #endif
     ml_started = 1;
 #ifdef CONFIG_5DS_114
