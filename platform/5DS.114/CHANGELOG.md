@@ -229,3 +229,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Replace the generic module loader on 5DS with bounded directory inspection. The previous loader could write a lock file before loading modules. Exclude TCC and conditionalize two RAW callback sites that depended on module support.
 - Load two menu preferences from a bounded optional magic.cfg. Skip presets, menu flag restoration and autosave. Reject ML FileIO mutation requests. Audit application objects for low-level writer imports.
 - The [settings replay](phase4/README.md#ordinary-application-checks) passed with valid and malformed inputs, allocation and transfer failures, both drives, the directory cap and disabled writes. Wrapper, worker and font replays passed. No camera or card was used. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 partial task launch
+
+- Gate each 5DS registered task body until the batch succeeds. Shutdown or an invalid creation result leaves the gate closed. Accepted wrappers return on cancellation. Continue acknowledging property events after ML is disabled without dispatching their handlers.
+- The [worker replay](phase4/README.md#ordinary-application-checks) tested all 15 failure positions, two shutdown points and an early task that either cancels or forwards a nonzero argument. The expanded property fixture passed with a 20,000-instruction ceiling. Actual scheduling and task reclamation remain untested. Codex assisted with analysis, implementation, tests and documentation.

@@ -15,6 +15,8 @@ _Static_assert(PROP_ALO == 0x8000003d && PROP_HTP == 0x8000004a &&
                PROP_MLU == 0x80000047, "5DS.114 property IDs");
 
 static int errors, registrations, cleanups, duplicate;
+static int disabled;
+int magic_is_off(void) { return disabled; }
 static unsigned int last_id;
 static void *(*deliver)(unsigned, void *, void *, unsigned);
 static char marker;
@@ -83,6 +85,11 @@ int test_properties(void)
     uint8_t *alo = (uint8_t *)0x11fffd;
     alo[1] = ALO_LOW;
     alo[2] = 1;
+    disabled = 1;
+    alo[0] = ALO_HIGH;
+    SEND(PROP_ALO, alo, 3);
+    CHECK(!duplicate && get_alo() == ALO_OFF);
+    disabled = 0;
     for (int i = 0; i <= ALO_OFF; i++)
     {
         alo[0] = i;

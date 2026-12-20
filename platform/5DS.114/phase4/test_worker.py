@@ -79,7 +79,8 @@ def probe(r, dirs, files, null=False):
 
 
 def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
-           bad=None, null=False, late=False, fail_task=None, fonts=True, font_io=None):
+           bad=None, null=False, late=False, fail_task=None, fonts=True, font_io=None,
+           shutdown=None, error=5):
     # test_fonts supplies a machine with buffers and the expected FileIO calls.
     r = context(*data) if font_io is None else font_io[0]
     s = data[2]
@@ -99,9 +100,19 @@ def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
         r.call(s["my_big_init_task"], (0,), None, *calls, limit=530000 if font_io else 30000)
         r.call(s["magic_is_off"], (), int(not started))
         v.require(r.load(s["ml_started"]) == started, "worker completion")
-        v.require(r.load(s["_hold_your_horses"]) == (not started and fail_task is None),
+        v.require(r.load(s["_hold_your_horses"]) == (not started),
                   "configuration barrier")
+        # Run each accepted DryOS entry separately. Failure must leave no
+        # path into the task body. Successful release preserves its argument.
+        if accepted:
+            intercept(r, [entry for _, entry, *_ in tasks])
+        for i in range(accepted):
+            _, entry, _, _, arg = tasks[i]
+            params = (s["_tasks_start"] + 20 * i,)
+            expected = [(entry, (arg,), 0)] if started else []
+            r.call(s["start_registered_task"], params, None, *expected)
 
+    accepted = 0
     calls = []
     if bad:
         return finish()
@@ -141,12 +152,21 @@ def worker(data, *, dirs="B", files="", require=False, pressed=False, sem=SEM,
               (s["debug_init_stuff"], (), 0)]
     if late:
         return finish()
+    def cancel(*args):
+        r.store(s["ml_shutdown_requested"], 1)
+        return 2
+
     for i, (name, entry, priority, size, arg) in enumerate(tasks):
-        calls.append((STUBS["task_create"], (name, priority, size, entry, arg),
-                      5 if fail_task == i else 0x100 + i * 2))
-        if fail_task == i:
+        params = (name, priority, size, s["start_registered_task"], s["_tasks_start"] + 20 * i)
+        result = cancel if shutdown == i else error if fail_task == i else 0x100 + i * 2
+        calls.append((STUBS["task_create"], params, result))
+        if fail_task != i:
+            accepted += 1
+        if fail_task == i or shutdown == i:
             return finish()
-    calls.append((STUBS["msleep"], (500,), 0))
+    calls.append((STUBS["msleep"], (500,), cancel if shutdown == "wait" else 0))
+    if shutdown == "wait":
+        return finish()
     calls.append((SERVICES["call"][0], (None,), expect_name(r, "DisablePowerSave", 0)))
     finish(True)
     v.require(r.load(s["first_task"]) == TABLE and r.load(s["_set_at_startup"]) == require,
@@ -159,8 +179,11 @@ def test_worker(data):
                  dict(dirs="AB", files="AB"), dict(dirs="AB"), dict(dirs="", null=True),
                  dict(dirs=""), dict(pressed=True), dict(require=True), dict(late=True),
                  dict(fonts=False),
-                 dict(fail_task=0), dict(fail_task=8), dict(fail_task=14)):
+                 dict(shutdown=6), dict(shutdown="wait")):
         worker(data, **args)
+        gc.collect()
+    for i in range(15):
+        worker(data, fail_task=i, error=(0, 3, 5)[i % 3])
         gc.collect()
     for err in (0, 3, 5):
         worker(data, sem=err)
@@ -169,8 +192,26 @@ def test_worker(data):
                 (TASK + 0x30, TABLE), (TASK + 0x40, 0), (TASK + 0x40, 4)):
         worker(data, bad=bad)
         gc.collect()
+    # A task scheduled before the final launch should sleep, then either
+    # return on cancellation or forward the original argument on release.
+    for release in (False, True):
+        r, s = context(*data), data[2]
+        record = s["_tasks_start"]
+        _, entry, *_ = records(r, s, "tasks")[0]
+        r.store(record + 16, NAME)
+        intercept(r, (entry,))
+
+        def wake(ms):
+            r.store(s["_hold_your_horses"] if release else s["ml_shutdown_requested"],
+                    0 if release else 1)
+            return 0
+
+        calls = [(STUBS["msleep"], (20,), wake)]
+        if release:
+            calls.append((entry, (NAME,), 0))
+        r.call(s["start_registered_task"], (record,), None, *calls)
     print("PASS: linked worker, task table, capacity, memory semaphore, CF/SD, SET policy, "
-          "21 callback and 15 task boundaries, partial failure")
+          "21 callbacks, all 15 partial failures, shutdown, early scheduling and release")
 
 
 def test_allocator(data):

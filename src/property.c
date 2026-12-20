@@ -18,6 +18,9 @@
 
 #include "dryos.h"
 #include "property.h"
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 #include "bmp.h"
 
 #ifdef CONFIG_DIGIC_678X
@@ -53,6 +56,12 @@ global_property_handler(
 {
     /* Canon stub */
     extern void* _prop_cleanup(void* token, int property);
+#ifdef CONFIG_5DS_114
+    /* An earlier registration can outlive a failed launch. Keep Canon's
+     * acknowledgement path, but never run disabled ML handlers. */
+    if (magic_is_off())
+        return _prop_cleanup(global_token, property);
+#endif
     
 #ifdef CONFIG_5DC
     if (property == 0x80010001) return (void*)_prop_cleanup(global_token, property);

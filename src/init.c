@@ -459,6 +459,22 @@ static void start_led_fade(void)
 }
 
 #ifdef CONFIG_5DS_114
+/* DryOS may schedule an accepted task before task_create returns. Hold
+ * its body until the whole batch is accepted. On abort, return through
+ * the normal DryOS task trampoline without touching task-owned resources. */
+static void start_registered_task(void *arg)
+{
+    const struct task_create *task = arg;
+    while (__atomic_load_n(&_hold_your_horses, __ATOMIC_ACQUIRE))
+    {
+        if (magic_is_off() || ml_shutdown_requested)
+            return;
+        msleep(20);
+    }
+    if (!magic_is_off() && !ml_shutdown_requested)
+        task->entry(task->arg);
+}
+
 /* Admission checks are snapshots. Still check every creation result. */
 static int startup_slots_available(unsigned needed)
 {
@@ -488,7 +504,7 @@ static void my_big_init_task()
     extern struct task_create _tasks_end[];
 #ifdef CONFIG_5DS_114
     unsigned needed = _tasks_end - _tasks_start;
-    if (!startup_slots_available(needed) || !startup_task_valid() ||
+    if (ml_shutdown_requested || !startup_slots_available(needed) || !startup_task_valid() ||
         !_mem_init() || !_find_ml_card())
     {
         magic_off = 1;
@@ -602,13 +618,14 @@ static void my_big_init_task()
     #endif
 
 #ifdef CONFIG_5DS_114
-    if (!startup_slots_available(needed))
+    if (ml_shutdown_requested || !startup_slots_available(needed))
     {
         magic_off = 1;
         return;
     }
-#endif
+#else
     _hold_your_horses = 0; // config read, other overriden tasks may start doing their job
+#endif
 
     // Create all of our auto-create tasks, defined via TASK_CREATE()
     struct task_create * task = _tasks_start;
@@ -622,8 +639,14 @@ static void my_big_init_task()
         task->arg = PIC_RESOLVE(task->arg);
 #endif
 #ifdef CONFIG_5DS_114
-        uint32_t handle =
-#endif
+        uint32_t handle = task_create(task->name, task->priority, task->stack_size,
+                                      start_registered_task, task);
+        if (!handle || IS_ERROR(handle) || ml_shutdown_requested)
+        {
+            magic_off = 1;
+            return;
+        }
+#else
         task_create(
             task->name,
             task->priority,
@@ -631,13 +654,6 @@ static void my_big_init_task()
             task->entry,
             task->arg
         );
-#ifdef CONFIG_5DS_114
-        if (!handle || IS_ERROR(handle))
-        {
-            /* Tasks already accepted by DryOS may still run. */
-            magic_off = 1;
-            return;
-        }
 #endif
         ml_tasks++;
     }
@@ -648,10 +664,18 @@ static void my_big_init_task()
 #endif
 
 #ifdef CONFIG_5DS_114
+    if (ml_shutdown_requested)
+    {
+        magic_off = 1;
+        return;
+    }
     /* Leave Canon's power policy alone on every startup failure path. */
     call("DisablePowerSave");
 #endif
     ml_started = 1;
+#ifdef CONFIG_5DS_114
+    __atomic_store_n(&_hold_your_horses, 0, __ATOMIC_RELEASE);
+#endif
 }
 
 /** Blocks execution until config is read */

@@ -36,4 +36,6 @@ def replay(path, instruction_limit=10000):
 
 
 if __name__ == "__main__":
-    replay(Path(sys.argv[1]))
+    path = Path(sys.argv[1])
+    # Includes a disabled delivery and one cleanup for each property event.
+    replay(path, 20000 if path.name == "property-test.elf" else 10000)
