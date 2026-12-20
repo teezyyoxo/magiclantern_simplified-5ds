@@ -107,12 +107,35 @@ int take_semapore_dbg(int sem, int timeout, int line)
 static struct semaphore * menu_sem;
 extern struct semaphore * gui_sem;
 
+#ifdef CONFIG_5DS_114
+/* A semaphore is only a wakeup. Preserve the latest requested state even
+ * when open and close arrive before the menu task resumes. */
+enum { MENU_NO_REQUEST, MENU_REQUEST_OPEN, MENU_REQUEST_CLOSE };
+static unsigned menu_request;
+static unsigned menu_paint_pending;
+
+static void request_menu(int open)
+{
+    if (!ml_tasks_running()) return;
+    if (open == gui_menu_shown() && !__atomic_load_n(&menu_request, __ATOMIC_ACQUIRE)) return;
+    unsigned target = open ? MENU_REQUEST_OPEN : MENU_REQUEST_CLOSE;
+    if (!__atomic_exchange_n(&menu_request, target, __ATOMIC_ACQ_REL))
+        give_semaphore(gui_sem);
+}
+
+int eos5ds_menu_pending(void)
+{
+    return __atomic_load_n(&menu_paint_pending, __ATOMIC_ACQUIRE);
+}
+#endif
+
 static inline void signal_menu_task(void)
 {
 #ifdef CONFIG_5DS_114
-    if (!ml_tasks_running()) return;
-#endif
+    request_menu(!gui_menu_shown());
+#else
     give_semaphore(gui_sem);
+#endif
 }
 
 static struct semaphore * menu_redraw_sem;
@@ -125,7 +148,9 @@ static int menu_flags_save_dirty = 0;
 static int menu_flags_load_dirty = 1;
 
 //~ static int menu_hidden_should_display_help = 0;
+#ifndef CONFIG_5DS_114
 static int menu_zebras_mirror_dirty = 0; // to clear zebras from mirror (avoids display artifacts if, for example, you enable false colors in menu, then you disable them, and preview LV)
+#endif
 
 int menu_help_active = 0; // also used in menuhelp.c
 int menu_redraw_blocked = 0; // also used in flexinfo
@@ -4969,6 +4994,53 @@ static int menu_ensure_canon_dialog()
 
 static struct msg_queue *menu_redraw_queue = 0;
 
+#ifdef CONFIG_5DS_114
+static int menu_available(void)
+{
+    return ml_tasks_running() && DISPLAY_IS_ON && eos5ds_screen() &&
+           !sensor_cleaning && gui_state == GUISTATE_IDLE && !get_halfshutter_pressed();
+}
+
+static void menu_transition(int shown)
+{
+    /* Reject publication until the paint task has drawn or cleared the
+     * private canvas. A full queue already contains a usable wakeup. */
+    __atomic_store_n(&menu_shown, shown, __ATOMIC_RELEASE);
+    __atomic_store_n(&menu_paint_pending, 1, __ATOMIC_RELEASE);
+    eos5ds_display_changed();
+    msg_queue_post(menu_redraw_queue, MENU_REDRAW);
+}
+
+static int paint_private_menu(void)
+{
+    if (!eos5ds_menu_pending() && !gui_menu_shown()) return 0;
+    if (gui_menu_shown() && menu_redraw_blocked) return 0;
+    uint8_t *canvas = BMP_VRAM_START(bmp_vram());
+    if (!canvas || !bmp_lock || IS_ERROR(bmp_lock) ||
+        AcquireRecursiveLock(bmp_lock, 20)) return 0;
+
+    /* The conversion task uses this same recursive lock. Do not clear
+     * synchronously from menu_close while conversion owns the canvas. */
+    __atomic_exchange_n(&menu_paint_pending, 0, __ATOMIC_ACQ_REL);
+    if (ml_tasks_running())
+    {
+        memset(canvas, COLOR_TRANSPARENT_BLACK, BMP_VRAM_SIZE);
+        if (gui_menu_shown())
+        {
+            if (!menu_available()) gui_stop_menu();
+            else menu_redraw_do();
+        }
+        eos5ds_display_changed();
+    }
+    if (!ReleaseRecursiveLock(bmp_lock)) return 0;
+
+    /* Ownership is unknown. Stop painting and prevent further conversion. */
+    __atomic_store_n(&menu_paint_pending, 1, __ATOMIC_RELEASE);
+    eos5ds_display_changed();
+    return -1;
+}
+#endif
+
 static void
 menu_redraw_task()
 {
@@ -4983,12 +5055,13 @@ menu_redraw_task()
         int err = msg_queue_receive(menu_redraw_queue, (struct event**)&msg, 500);
 #ifdef CONFIG_5DS_114
         if (ml_shutdown_requested) return;
-        if (err)
+        if ((!err && msg == MENU_REDRAW) ||
+            (err == DRYOS_WAIT_TIMEOUT && eos5ds_menu_pending()))
         {
-            if (err != DRYOS_WAIT_TIMEOUT) msleep(50);
-            continue;
+            if (paint_private_menu()) return;
         }
-        if (msg != MENU_REDRAW) continue;
+        else if (err && err != DRYOS_WAIT_TIMEOUT)
+            msleep(50);
 #else
         if (err) {
             //DryosDebugMsg(0, 15, "err from queue, continuing anyway: 0x%x", err);
@@ -5005,8 +5078,7 @@ menu_redraw_task()
             //DryosDebugMsg(0, 15, "*fec8: 0x%x", *(int *)0xfec8);
             //clrscr();
         }
-#endif
-        
+
         if (gui_menu_shown())
         {
             if (get_halfshutter_pressed())
@@ -5033,6 +5105,7 @@ menu_redraw_task()
                 menu_redraw_do();
             }
         }
+#endif
     }
 }
 
@@ -5628,21 +5701,33 @@ static void guimode_ml_menu_dec(void* priv) { guimode_ml_menu--; }
 void
 gui_stop_menu( )
 {
+#ifdef CONFIG_5DS_114
+    request_menu(0);
+#else
     if (gui_menu_shown())
         signal_menu_task();
+#endif
 }
 
 void
 gui_open_menu( )
 {
+#ifdef CONFIG_5DS_114
+    request_menu(1);
+#else
     if (!gui_menu_shown())
         signal_menu_task();
+#endif
 }
 
 int FAST
 gui_menu_shown( void )
 {
+#ifdef CONFIG_5DS_114
+    return !ml_shutdown_requested && __atomic_load_n(&menu_shown, __ATOMIC_ACQUIRE);
+#else
     return menu_shown;
+#endif
 }
 
 static void
@@ -5754,6 +5839,9 @@ static void menu_open()
     customize_mode = 0;
     menu_help_active = 0;
     keyrepeat = 0;
+#ifdef CONFIG_5DS_114
+    menu_transition(1);
+#else
     menu_shown = 1;
     //~ menu_hidden_should_display_help = 0;
     if (lv)
@@ -5768,12 +5856,17 @@ static void menu_open()
     CancelDateTimer();
 #endif
     menu_redraw_full();
+#endif
 }
 
 static void menu_close() 
 { 
     if (!menu_shown)
         return;
+#ifdef CONFIG_5DS_114
+    customize_mode = menu_lv_transparent_mode = keyrepeat = menu_help_active = 0;
+    menu_transition(0);
+#else
     menu_shown = false;
 
     customize_mode = 0;
@@ -5797,6 +5890,7 @@ static void menu_close()
 
     if (lv)
         bmp_on();
+#endif
 }
 
 /*
@@ -5852,6 +5946,19 @@ menu_task( void* unused )
         }
 #endif
 
+#ifdef CONFIG_5DS_114
+        unsigned request = __atomic_exchange_n(&menu_request, MENU_NO_REQUEST, __ATOMIC_ACQ_REL);
+        if (request != MENU_NO_REQUEST)
+        {
+            if (request == MENU_REQUEST_OPEN && !menu_shown && menu_available())
+            {
+                initial_mode = shooting_mode;
+                menu_open();
+            }
+            else if (request == MENU_REQUEST_CLOSE)
+                menu_close();
+        }
+#else
         if( rc == 0 )
         {
             /* menu toggle request */
@@ -5865,6 +5972,7 @@ menu_task( void* unused )
                 initial_mode = shooting_mode;
             }
         }
+#endif
         else
         {
             /* semaphore timeout - perform periodical checks (polling) */
@@ -5895,10 +6003,14 @@ menu_task( void* unused )
             if (menu_shown)
             {
                 /* should we still display the menu? */
+#ifdef CONFIG_5DS_114
+                if (initial_mode != shooting_mode || !menu_available())
+#else
                 if (sensor_cleaning ||
                     initial_mode != shooting_mode ||
                     gui_state == GUISTATE_MENUDISP ||
                     (!DISPLAY_IS_ON && CURRENT_GUI_MODE != GUIMODE_PLAY))
+#endif
                 {
                     /* close ML menu */
                     gui_stop_menu();
@@ -7262,7 +7374,9 @@ static void check_duplicate_entries()
 {
     duplicate_check_dirty = 0;
 
+#ifndef CONFIG_5DS_114
     info_led_on();
+#endif
 
     for (struct menu * menu = menus; menu; menu = menu->next)
     {
@@ -7291,5 +7405,7 @@ static void check_duplicate_entries()
         }
     }
 
+#ifndef CONFIG_5DS_114
     info_led_off();
+#endif
 }

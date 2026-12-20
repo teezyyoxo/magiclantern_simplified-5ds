@@ -71,7 +71,8 @@ static void retire_frame(void)
 
 static int current(struct MARV *screen)
 {
-    return ml_tasks_running() && DISPLAY_IS_ON && eos5ds_screen() == screen;
+    return ml_tasks_running() && !eos5ds_menu_pending() &&
+           DISPLAY_IS_ON && eos5ds_screen() == screen;
 }
 
 static int convert_frame(struct MARV *screen)
@@ -113,7 +114,8 @@ void refresh_yuv_from_rgb_task(void *unused)
             retire_frame();
             rgb_vram_info = screen;
         }
-        if (screen && ml_tasks_running() && bmp_vram() && bmp_lock && !IS_ERROR(bmp_lock) &&
+        if (screen && ml_tasks_running() && !eos5ds_menu_pending() &&
+            bmp_vram() && bmp_lock && !IS_ERROR(bmp_lock) &&
             __atomic_load_n(&ml_refresh_display_needed, __ATOMIC_ACQUIRE))
         {
             /* No extra allocation during initialization or idle waits. */

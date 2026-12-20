@@ -66,9 +66,9 @@ make -C platform/5DS.114 -j4 prism-phase4-application-test
 
 ### Ordinary application checks
 
-The [application audit](check_application.py) checks both ARMv7-R ELFs against their flat files. It checks the exception index, firmware signature, embedded application, transfer, footer and XOR. It also checks the GUI override, 15 tasks, 21 initialization records and 127 property records. The reviewed build has a 219,968-byte core and a 223,808-byte package. Version strings, time and host identity can change sizes and hashes across builds.
+The [application audit](check_application.py) checks both ARMv7-R ELFs against their flat files. It checks the exception index, firmware signature, embedded application, transfer, footer and XOR. It also checks the GUI override, 15 tasks, 21 initialization records and 127 property records. The reviewed build has a 220,288-byte core and a 224,128-byte package. Version strings, time and host identity can change sizes and hashes across builds.
 
-The ordinary startup reserves 250,880 bytes from the synthetic DryOS user pool. The remaining 882,164 bytes exceed the compiled floor of 524,304. Registered task stacks total 151,552 bytes. Runtime heap pressure, Canon allocations and scheduler capacity remain unmeasured.
+The ordinary startup reserves 251,136 bytes from the synthetic DryOS user pool. The remaining 881,908 bytes exceed the compiled floor of 524,304. Registered task stacks total 151,552 bytes. Runtime heap pressure, Canon allocations and scheduler capacity remain unmeasured.
 
 The [ARM replay](test_application.py) executes the linked entry through BSS clearing and four relocated branches, stopping at the first cache call. It resumes separately at the ML creator and initialization wrappers. The replay runs the GUI prologue to its first receive separately. The GUI signals readiness after `gui_init_end` once the queue handle is valid, independently of its first button event. The original 50 × 50 ms event wait still gives SET time to arrive. A released screen, missing or misaligned descriptor or missing bitmap gets at most 50 × 100 ms of requested sleep. This five-second limit is provisional. A missing GUI, lost surface, different hook owner, full task table, zero or odd task handle leaves ML off. All thirteen cases preserve Canon's simulated result. The wrapper requests a 16 KiB stack for `ml_init` only when the prerequisites hold.
 
@@ -125,6 +125,28 @@ This exercises selected deterministic interleavings. The other subscriptions, ac
 ### Menu entry and exit
 
 The [menu replay](test_menu.py) starts the linked menu, menu redraw and conversion tasks with separate stacks. It restores the five named font metrics alongside the RBF tables. It checks a queued redraw while closed, independent queue and property histories, and cancellation before the first open request is consumed.
+
+An open or close request records the desired state. The menu task wakes the painter using the one-slot redraw queue. A transition invalidates the current frame until the painter has acquired the recursive bitmap lock and drawn or cleared the private canvas. A busy first acquisition has a 20 ms timeout. A pending transition can retry at the next 500 ms queue timeout. A failed unlock stops the painter and blocks further conversion. The 5DS path leaves the date timer, card LED and Canon front buffer alone and avoids the synthetic GUI redraw on close.
+
+The test pauses the converter halfway through a frame and runs both menu tasks while the lock belongs to the converter. It checks entry, dismissal, stale work, a full queue, a blocked redraw, an unlock failure, half-shutter, display loss, mode change, playback, a Canon warning and shutdown. SET, wheel, Q, MENU and erase events go directly to the ML handlers. The tests make no claim about physical buttons or shooting functions.
+
+#### Menu frames
+
+The linked 5DS application drew these 960 × 540 frames in private memory with bundled ML fonts. The replay supplied the day, task scheduling and key events. The build text comes from the temporary build container. The camera LCD was never driven.
+
+| 1 · Development warning | 2 · Help after SET |
+| --- | --- |
+| ![Magic Lantern development warning](menu-preview/warning.png) | ![Help and shortcut rows](menu-preview/help.png) |
+| **3 · Shoot tab** | **4 · Shoot Preferences after Q** |
+| ![Shoot tab with Shoot Preferences selected](menu-preview/shoot.png) | ![Shoot Preferences list with one picture selected](menu-preview/shoot-preferences.png) |
+| **5 · Focus** | **6 · Prefs** |
+| ![Focus tab and Live View warning](menu-preview/focus.png) | ![Preferences with Lens Info Prefs selected](menu-preview/prefs.png) |
+
+| 7 · After MENU | What the replay verified |
+| --- | --- |
+| ![Transparency grid after menu dismissal](menu-preview/closed-grid.png) | All 518,400 pixels in the [original frame](menu-preview/closed.png) were transparent black. The checkerboard marks transparent pixels in this inspection view. Restoring Canon’s physical display remains unverified. |
+
+Run `python3 -B phase4/test_menu.py build "$ROM" --gallery build/menu-frames` with a new output directory to reproduce the gallery. The test checks full-frame hashes for Shoot, Shoot Preferences, Focus and Prefs. The two screens showing build metadata can vary across builds.
 
 ### Engine mirror
 

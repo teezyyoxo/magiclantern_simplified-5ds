@@ -275,3 +275,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 ## 2026-12-20 • Phase 4 menu replay
 
 - Started the ordinary menu tasks with the linked RBF metrics. Kept queue posts separate from property refresh observations. Replayed shutdown with entry pending. Display, delivery and pending-menu tests passed. Codex assisted with analysis, tests and documentation.
+
+## 2026-12-20 • Phase 4 private menu entry and exit
+
+- Queue the latest requested menu state. Defer canvas changes to the paint task and withhold stale frames on entry or exit. Avoid the date timer, card LED and synthetic GUI redraw. Replayed busy and failed locks, a full queue, blocked paint, cancellation, dismissal and shutdown with separate task stacks.
+- The [menu gallery](phase4/README.md#menu-frames) records six visible frames, the transparent return and a separate transparency grid. The 220,288-byte core and 224,128-byte package linked with zero undefined symbols. The application and interface suites, twelve modified inputs, six configuration controls, pinned task and V7k images, 18 V7k tests and the 80D.103 reference passed. Physical input and display remain unverified.
+- Codex assisted with analysis, implementation, replay, frame export and documentation.
