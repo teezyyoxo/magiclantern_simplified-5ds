@@ -40,6 +40,8 @@ THUMB_FN(0xFE0EE524,  init_task)
 #ifndef PRISM_TASK_CORE
 DATA_PTR(    0x44D4,  current_interrupt)
 DATA_PTR(    0x44F4,  current_task)
+DATA_PTR(    0x46EC,  task_dispatch_hook) // 80000848 passes reason, previous, next
+THUMB_FN(0x80001722,  task_trampoline)    // 800017D0 loads the odd initial PC
 #endif
 ARM32_FN(0xFE3F4500,  msleep)
 ARM32_FN(0xFE3F4478,  task_create)

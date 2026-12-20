@@ -25,6 +25,8 @@ VENEERS = {
 }
 # Thumb function pointers include bit 0. Data symbols do not.
 SYMBOLS = {
+    "task_dispatch_hook": 0x46ec, "task_trampoline": 0x80001723,
+    "current_task": 0x44f4, "DryosDebugMsg": 0x269,
     "gui_main_struct": 0x4b80, "gui_main_task": 0xfe12b1f1,
     "gui_init_end": 0xfe461729, "SetGUIRequestMode": 0xfe480075,
     "_rgb_vram_info": 0xdb5c, "bmp_vram_info": 0xdb60, "XimrExe": 0xfe268b15,
@@ -46,6 +48,16 @@ def check_objects(build, rom):
         symbols[name] = int(address, 16)
     for name, expected in SYMBOLS.items():
         v.require(symbols.get(name) == expected, name)
+    v.require(struct.unpack_from("<9I", rom, 0xa0108) == (
+        0xfee9a0e8, 0, 0x3cea, 0xfee9ddd4, 0x80000800, 0x8000d14c,
+        0xfeeaa720, 0x4000, 0x1a770), "DryOS copy ranges")
+    for pc, name in ((0x80000b7c, "current_task"), (0x80000b84, "task_dispatch_hook"),
+                     (0x8000265c, "task_dispatch_hook"), (0x800019b8, "task_trampoline")):
+        v.require(v.word(rom, 0xe9ddd4 + pc - 0x80000800) == symbols[name], name + " literal")
+    v.require(v.word(rom, 0xeaa720 + symbols["task_dispatch_hook"] - 0x4000) == 0,
+              "initial hook slot")
+    v.require(struct.unpack_from("<II", rom, 0xea43ac) == (0xe51ff004, 0xfe0f782d),
+              "initial context veneer")
     v.require("_prop_request_change" not in symbols, "property writes must stay disabled")
     v.require(v.word(rom, 0x64ab14) == 0xfe64a9f9 and v.word(rom, 0x64ab18) == 0xfc64
               and rom.startswith(b"CancelDateTimer\0", 0x64ab64), "MenuMain date timer")

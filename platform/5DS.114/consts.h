@@ -26,7 +26,7 @@
 #define MALLOC_STRUCT_ADDR 0x22bdc
 
 /* GuiMainTask copies 28 bytes at FE12B1F4 and bounds the index at
- * FE12B222. The table contains Thumb pointers. No task hook installed. */
+ * FE12B222. The table contains Thumb pointers. */
 #define GMT_FUNCTABLE 0xfe743808
 #define GMT_NFUNCS 7
 

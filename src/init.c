@@ -103,6 +103,12 @@ my_task_dispatch_hook(
     if (!next_task)
         return;
 
+#ifdef CONFIG_5DS_114
+    // 80001820 initializes the back pointer before the task becomes runnable.
+    if (ml_started || ((uintptr_t)next_task & 3) || next_task->self != next_task)
+        return;
+#endif
+
 #ifdef CONFIG_NEW_DRYOS_TASK_HOOKS
     /* on new DryOS, first argument is not context; get it from the task structure */
     /* this also works for some models with old-style DryOS, but not all */
@@ -115,6 +121,18 @@ my_task_dispatch_hook(
     
     if (!context)
         return;
+
+#ifdef CONFIG_5DS_114
+    // FE0F782C builds the initial frame at the aligned top of this stack.
+    // Reject resumed or inconsistent frames before reading the saved PC.
+    uint32_t base = next_task->stackStartAddr;
+    uint32_t size = next_task->stackSize;
+    if (!base || size < sizeof(*context) || base + size < base ||
+        (uintptr_t)context < base ||
+        (uintptr_t)context != ((base + size - sizeof(*context)) & ~7u) ||
+        context->cpsr != 0xf3)
+        return;
+#endif
     
 #ifdef CONFIG_TSKMON
     tskmon_task_dispatch(next_task);
@@ -126,7 +144,7 @@ my_task_dispatch_hook(
         return;
     }
 
-    // Do nothing unless a new task is starting via the trampoile
+    // Do nothing unless a new task is starting via the trampoline
     if(context->pc != (uint32_t)task_trampoline)
         return;
 
@@ -661,6 +679,11 @@ void boot_pre_init_task()
         DryosDebugMsg(0, 15, "ERROR doing mmu_init()");
     #endif
     // Install our task creation hooks
+#ifdef CONFIG_5DS_114
+    // The startup copy initializes this slot to zero. Preserve any prior owner.
+    if (task_dispatch_hook)
+        return;
+#endif
     qprint("[BOOT] installing task dispatch hook at "); qprintn((int)&task_dispatch_hook); qprint("\n");
     DryosDebugMsg(0, 15, "replacing task_dispatch_hook");
     task_dispatch_hook = my_task_dispatch_hook;

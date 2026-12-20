@@ -170,3 +170,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - The 5DS application fade starts on the lit interval, stops on a missed deadline without rescheduling and clears the lamp on completion or scheduling failure. The ARM test caught an altered callback that could re-enter the scheduler.
 - [Clock and timer tests](phase4/README.md#clock-and-timers), prior offline fixtures, V7k and the 80D.103 control passed. The separate task binaries and RAM preview matched. The full build still needs eight linker symbols at 12 sites. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 task dispatch
+
+- Bound the 5DS.114 dispatch slot and Thumb trampoline in the ordinary application. Preserve an occupied slot and require an intact initial task frame before changing its entry.
+- The offline ARM replay ran the stock task constructor, selected switch path, compiled ML hook and trampoline with a synthetic GUI mapping. Six undefined symbols remain at ten sites. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.
