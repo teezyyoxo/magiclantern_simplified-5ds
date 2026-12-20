@@ -13,4 +13,18 @@ SERVICES = {
     "_FIO_FindFirstEx": (0xfe46e6ee, (0xfe2797f4, 0xfe18185c)),
     "FIO_FindNextEx": (0xfe46e782, (0xfe2798bc, 0xfe3391b4)),
     "FIO_FindClose": (0xfe46e804, (0xfe2798c6, 0xfe3391be)),
+    "_malloc": (0xfe52bd10, (0xfe32537c, 0xfe325392, 0xfe26b83a)),
+    "_free": (0xfe52bd46, (0xfe32539e, 0xfe3253b4, 0xfe26bef8)),
+    "AllocateMemoryResource": (0xfe54cb76, (0xfe2b22c0, 0xfe2b2328)),
+    "AllocateContinuousMemoryResource": (0xfe54cba4, (0xfe2b22ba, 0xfe2b2322)),
+    "FreeMemoryResource": (0xfe54cc4a, (0xfe2b21f0, 0xfe25c680)),
+    "GetFirstChunkFromSuite": (0xfe4635f0, (0xfe463ec2, 0xfe115108)),
+    "GetNextMemoryChunk": (0xfe463e6c, (0xfe463edc, 0xfe11513a)),
+    "GetMemoryAddressOfMemoryChunk": (0xfe4633f0, (0xfe463eea, 0xfe11511e)),
+}
+
+# Stock callers enter these two ARM veneers via BLX.
+DMA = {
+    "_alloc_dma_memory": (0xfe3f43f0, 0x80009355, 0xfe0cb92a),
+    "_free_dma_memory": (0xfe3f44c8, 0x80009381, 0xfe0cb968),
 }

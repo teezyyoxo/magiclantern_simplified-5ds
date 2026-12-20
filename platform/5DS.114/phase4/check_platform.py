@@ -8,7 +8,7 @@ import struct
 import sys
 
 from verify import v
-from services import SERVICES
+from services import DMA, SERVICES
 
 ROM_BASE = 0xfe000000
 # ARM veneer, Thumb destination, example stock BLX if traced.
@@ -44,7 +44,7 @@ def check_objects(build, rom):
         for pc in callers:
             v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", entry),
                       f"{name} stock call at {pc:#x}")
-    for name, (address, target, caller) in VENEERS.items():
+    for name, (address, target, caller) in {**VENEERS, **DMA}.items():
         v.require(symbols.get(name) == address, name)
         words = struct.unpack_from("<II", rom, address - ROM_BASE)
         v.require(words == (0xe51ff004, target), name + " ARM veneer")
@@ -94,5 +94,5 @@ if __name__ == "__main__":
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
     check_objects(Path(sys.argv[1]), rom)
     check_tables(rom)
-    print(f"PASS: 18 platform and {len(SERVICES)} service symbols, stock calls, "
+    print(f"PASS: 18 platform and {len(SERVICES) + len(DMA)} service symbols, stock calls, "
           "allocator and GUI constants, 4 VRAM records and provider imports")

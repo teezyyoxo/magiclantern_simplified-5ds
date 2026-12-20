@@ -116,10 +116,26 @@ THUMB_FN(0xFE46E782,  FIO_FindNextEx)
 THUMB_FN(0xFE46E804,  FIO_FindClose)
 
 /** Memory allocation **/
+/* FE32537C..FE32539E and the malloc report share the 22BDC heap.
+ * DMA wrappers use the fallible 80009354 path, not the asserting
+ * adapter at 80009392. FE0CB92A and FE0CB968 pair the same block. */
+THUMB_FN(0xFE52BD10, _malloc)
+THUMB_FN(0xFE52BD46, _free)
+ARM32_FN(0xFE3F43F0, _alloc_dma_memory)
+ARM32_FN(0xFE3F44C8, _free_dma_memory)
 ARM32_FN(0xFE3F4510, _AllocateMemory)
 ARM32_FN(0xFE3F4520, _FreeMemory)
 ARM32_FN(0xFE3F41D8,  GetMemoryInformation)
 ARM32_FN(0xFE3F41E0,  GetSizeOfMaxRegion)
+
+/* Resource manager callbacks at 5440 and the 5DS PackMemory list.
+ * These dispatchers assert until Canon has installed its callbacks. */
+THUMB_FN(0xFE54CB76, AllocateMemoryResource)
+THUMB_FN(0xFE54CBA4, AllocateContinuousMemoryResource)
+THUMB_FN(0xFE54CC4A, FreeMemoryResource)
+THUMB_FN(0xFE4635F0, GetFirstChunkFromSuite)
+THUMB_FN(0xFE463E6C, GetNextMemoryChunk)
+THUMB_FN(0xFE4633F0, GetMemoryAddressOfMemoryChunk)
 
 /** Memory info **/
 THUMB_FN(0xFE3339E8,  malloc_info)   // Malloc Information, FE333A22

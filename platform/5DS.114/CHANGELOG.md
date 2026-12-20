@@ -119,3 +119,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Bound 12 FileIO wrappers using the native create, readback and removal sequence, the 64-bit seek ABI and the directory scan loop in 5DS.114. The new `prism-phase4-services-test` checks the compiled symbols and replays the wrappers against synthetic backends with Unicorn.
 - The ordinary build now has 33 unresolved names at 67 sites, down from 45 at 99. No physical I/O was attempted. Codex assisted with tracing, code, tests and documentation.
+
+## 2026-12-19 • Phase 4 memory interfaces
+
+- Bound the heap, fallible DMA path, resource manager and chunk accessors. The offline test ran the stock heap routines on a synthetic 4 KiB arena and checked exhaustion, accounting and coalescing. It also checked the DMA alias, matching release and allocation failure with simulated system services.
+- Verified the callback slots and a synthetic two-chunk list. Scheduling, callback lifetime and ring buffers still need validation. The separate SRM allocator stays disabled.
+- The ordinary link now has 23 unresolved names at 37 sites. No new hardware result. Codex assisted with tracing, implementation, tests and documentation.

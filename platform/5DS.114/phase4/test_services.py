@@ -14,7 +14,7 @@ from unicorn import (Uc, UC_ARCH_ARM, UC_HOOK_CODE, UC_MODE_THUMB,
 from unicorn.arm_const import (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2,
                                UC_ARM_REG_R3, UC_ARM_REG_SP, UC_ARM_REG_LR,
                                UC_ARM_REG_PC)
-from services import SERVICES
+from services import DMA, SERVICES
 from verify import v
 
 REGS = (UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3)
@@ -63,13 +63,20 @@ class Replay:
         self.store(STACK, args[4] if len(args) > 4 else 0xeeeeeeee)
         cpu.reg_write(UC_ARM_REG_SP, STACK)
         cpu.reg_write(UC_ARM_REG_LR, STOP | 1)
-        cpu.emu_start(SERVICES[name][0] | 1, STOP, count=1000)
-        v.require(cpu.reg_read(UC_ARM_REG_PC) == STOP and not self.pending, name + " dispatch")
-        v.require(cpu.reg_read(UC_ARM_REG_SP) == STACK, name + " stack balance")
+        if name in DMA:
+            entry = DMA[name][0]
+        elif name in SERVICES:
+            entry = SERVICES[name][0] | 1
+        else:
+            entry = name
+        cpu.emu_start(entry, STOP, count=1000)
+        v.require(cpu.reg_read(UC_ARM_REG_PC) == STOP and not self.pending, f"{name} dispatch")
+        v.require(cpu.reg_read(UC_ARM_REG_SP) == STACK, f"{name} stack balance")
         result = cpu.reg_read(REGS[0])
         if wide:
             result |= cpu.reg_read(REGS[1]) << 32
-        v.require(result == expected, f"{name} returned {result:#x}, expected {expected:#x}")
+        if expected is not None:
+            v.require(result == expected, f"{name} returned {result:#x}, expected {expected:#x}")
 
 
 def check_files(r):
@@ -118,8 +125,94 @@ def check_files(r):
     print("PASS: 12 FileIO wrappers, simulated dual-drive calls, failures, short I/O, seek and enumeration")
 
 
+def check_heap(r, rom):
+    # FE0A00C6 copies this TCM region during startup. Use only the
+    # allocator, the DMA helpers and their veneers from that copy.
+    src, dest, end = struct.unpack_from("<III", rom, 0xa0114)
+    v.require((src, dest, end) == (0xfee9ddd4, 0x80000800, 0x8000d14c), "TCM copy")
+    r.cpu.mem_map(0x80000000, 0xe000, UC_PROT_READ | UC_PROT_EXEC)
+    offset = src - 0xfe000000
+    r.cpu.mem_write(dest, rom[offset:offset + end - dest])
+    r.cpu.mem_map(0x22000, 0x1000, UC_PROT_READ | UC_PROT_WRITE)
+    r.code = [(0xfe52bd10, 0xfe52bd6c), (0x80005cec, 0x80005e1a),
+              (0xfe3f4218, 0xfe3f421c), (0xfe3f401c, 0xfe3f4020)]
+    heap, pool, lock = 0x22bdc, 0x104000, 0x201
+    # Run the stock heap initializer with a private 4 KiB arena,
+    # eight extra header bytes and accounting enabled.
+    r.call(0x80005ced, (heap, pool, 4096, 8, 2), 0)
+    r.store(heap + 0x24, lock)
+    take = (0xfe3f4358, (lock, 0), 0)
+    give = (0xfe3f4388, (lock,), 0)
+    release = (0xfe3f3cf8, (lock,), 0)
+    r.call("_malloc", (0,), 0)
+    r.call("_free", (0,), None)
+    first = pool + 8 + 16
+    second = first + 40
+    r.call("_malloc", (23,), first, take, give)
+    r.call("_malloc", (40,), second, take, give)
+    v.require(r.load(heap + 0x1c) == 96 and r.load(heap + 0x20) == 2, "heap accounting")
+    r.call("_malloc", (4096,), 0, take, give, (0xfe4c3e14, (), OUT))
+    v.require(r.load(OUT) == 12, "allocation failure status")
+    r.call("_free", (first,), None, take, release)
+    r.call("_free", (second,), None, take, release)
+    v.require(r.load(heap + 0x1c) == r.load(heap + 0x20) == 0, "heap release")
+    v.require(r.load(heap + 12) == pool + 8 and r.load(pool + 8) == 4088 and
+              r.load(pool + 12) == 0, "free list did not coalesce")
+    print("PASS: stock heap initialization, split, exhaustion, accounting and coalescing")
+
+
+def check_dma(r):
+    r.code = [(0xfe3f43f0, 0xfe3f43f4), (0xfe3f44c8, 0xfe3f44cc),
+              (0x80009354, 0x80009392)]
+    raw, aligned = 0x105008, 0x105020
+    # The system allocator and cache service are simulated. The actual
+    # firmware wrappers calculate the alignment, alias and back-pointer.
+    r.call("_alloc_dma_memory", (33,), aligned | 0x40000000,
+           (0x8000701c, (33 + 64,), raw), (0x80006e94, (aligned, 64), 0))
+    v.require(r.load(aligned - 4) == raw, "DMA back-pointer")
+    r.call("_free_dma_memory", (aligned | 0x40000000,), None,
+           (0x80006cfc, (raw,), 0))
+    r.call("_alloc_dma_memory", (1024,), 0, (0x8000701c, (1088,), 0))
+    r.call("_free_dma_memory", (0,), None)
+    print("PASS: DMA alias, 32-byte alignment, original pointer recovery and allocation failure")
+
+
+def check_suites(r):
+    r.cpu.mem_map(0x5000, 0x1000, UC_PROT_READ | UC_PROT_WRITE)
+    r.code = [(0xfe54cb76, 0xfe54cbd2), (0xfe54cc4a, 0xfe54cc72),
+              (0xfe4635f0, 0xfe46361c), (0xfe463e6c, 0xfe463eb2),
+              (0xfe4633f0, 0xfe463422)]
+    suite, a, b = 0x106000, 0x106100, 0x106200
+    for i, name in enumerate(("AllocateMemoryResource", "AllocateContinuousMemoryResource",
+                              "FreeMemoryResource")):
+        # Intercept each distinct callback slot before any manager code runs.
+        target = 0xfe001000 + i * 4
+        r.store(0x5440 + i * 4, target | 1)
+        args = (suite, 0x1235, BUF) if i == 2 else (4096, 0x1235, BUF, 0x50)
+        r.call(name, args, 0x42, (target, args, 0x42))
+    r.store(0x57b8, PATH)
+    r.store(0x57bc, BUF)
+    r.store(suite, PATH)
+    r.store(suite + 16, suite + 12)
+    r.call("GetFirstChunkFromSuite", (suite,), 0)
+    r.store(suite + 16, a + 4)
+    r.store(a, BUF)
+    r.store(a + 8, b + 4)
+    r.store(b, BUF)
+    r.store(b + 8, suite + 12)
+    r.store(a + 24, OUT)
+    r.call("GetFirstChunkFromSuite", (suite,), a)
+    r.call("GetNextMemoryChunk", (suite, a), b)
+    r.call("GetNextMemoryChunk", (suite, b), 0)
+    r.call("GetMemoryAddressOfMemoryChunk", (a,), OUT)
+    print("PASS: resource dispatch arguments, empty and two-chunk suites, ordinary chunk address")
+
+
 if __name__ == "__main__":
     rom = Path(sys.argv[1]).read_bytes()
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
     replay = Replay(rom)
     check_files(replay)
+    check_heap(replay, rom)
+    check_dma(replay)
+    check_suites(replay)
