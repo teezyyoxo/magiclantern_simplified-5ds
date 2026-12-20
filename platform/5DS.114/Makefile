@@ -177,8 +177,16 @@ prism-phase4-services-test: prism-phase4-platform-test
 	python3 -B phase4/test_services.py "$(ROM)"
 
 .PHONY: prism-phase4-gui-test
-prism-phase4-gui-test: prism-phase4-platform-test
+prism-phase4-gui-test: prism-phase4-platform-test $(BUILD_DIR)/gui-test.elf
 	python3 -B phase4/test_gui.py "$(ROM)"
+	python3 -B phase4/run_fixture.py "$(BUILD_DIR)/gui-test.elf"
+
+$(BUILD_DIR)/gui-test.o: phase4/test_gui.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/gui-test-dialog.o: $(SRC_DIR)/dialog_test.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/gui-test.elf: $(BUILD_DIR)/gui-test.o $(BUILD_DIR)/gui-test-dialog.o
+	$(LD) -N -Ttext=0x100000 -e test_gui --gc-sections -o $@ $^
 
 # Keep fixture objects separate from both application and task builds.
 $(BUILD_DIR)/video-test.o: phase4/test_video.c | $(BUILD_DIR)

@@ -12,9 +12,42 @@
 #include "gui.h"
 #include "lens.h"
 
+#ifdef CONFIG_5DS_114
+_Static_assert(__builtin_offsetof(struct gui_task_list, current) == 8, "current controller");
+_Static_assert(__builtin_offsetof(struct dialog, controller) == 0x3c, "dialog controller");
+_Static_assert(__builtin_offsetof(struct dialog, handler) == 0x64, "dialog callback");
+
+/* Canon stores odd error codes in the same slots as object pointers.
+ * These checks reject observed failure states. They do not pin lifetimes. */
+static int is_dialog(const struct dialog *d)
+{
+    return d && !((uintptr_t)d & 3) && (uintptr_t)d->type == WINSYS_DIALOG_SIGNATURE;
+}
+
+struct dialog *get_liveview_dialog(void)
+{
+    extern struct dialog *volatile LiveViewApp_dialog;
+    struct dialog *d = LiveViewApp_dialog;
+    if (!is_dialog(d) || (uintptr_t)d->handler != WINSYS_LIVEVIEW_HANDLER ||
+        !d->window || ((uintptr_t)d->window & 3) ||
+        (uintptr_t)d->window->type != WINSYS_WINDOW_SIGNATURE)
+        return NULL;
+    return d;
+}
+#endif
+
 void* get_current_dialog_handler()
 {
     struct gui_task * current = gui_task_list.current;
+#ifdef CONFIG_5DS_114
+    /* Only dialog controllers carry a dialog as private data. */
+    if (!current || ((uintptr_t)current & 3) ||
+        (uintptr_t)current->signature != WINSYS_CONTROLLER_SIGNATURE ||
+        (uintptr_t)current->handler != WINSYS_DIALOG_CONTROLLER)
+        return NULL;
+    struct dialog *d = current->priv;
+    return is_dialog(d) && d->controller == current ? d->handler : NULL;
+#else
     if (current)
     {
         struct dialog * dialog = current->priv;
@@ -24,6 +57,7 @@ void* get_current_dialog_handler()
         }
     }
     return 0;
+#endif
 }
 
 static void print_dialog_handler_stack()

@@ -3561,7 +3561,9 @@ int liveview_display_idle()
         )
         return 0;
 
-#ifdef CONFIG_DIGIC_678X
+#if defined(CONFIG_5DS_114)
+    return get_liveview_dialog() != NULL;
+#elif defined(CONFIG_DIGIC_678X)
 /* For Digic 6 and up. Check if LiveViewApp dialog pointer is not null.
  * This is true only in LV.
  * Maybe this can be backported to below Digic 6 - needs research. */
@@ -3903,7 +3905,12 @@ BMP_LOCK (
     }
 #endif
 
-#ifdef CONFIG_DIGIC_678X
+#if defined(CONFIG_5DS_114)
+    /* Never clear a Canon surface on a missing or failed dialog. */
+    struct dialog *lv_dialog = get_liveview_dialog();
+    if (lv_dialog)
+        dialog_redraw(lv_dialog);
+#elif defined(CONFIG_DIGIC_678X)
 /**
  * kitor: On D678 apps handlers that are in our interest either doesn't show up
  * on `gui_task_list` at all, or are buried down on the list (would require

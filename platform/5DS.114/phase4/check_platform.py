@@ -29,6 +29,9 @@ SYMBOLS = {
     "gui_init_end": 0xfe461729, "SetGUIRequestMode": 0xfe480075,
     "_rgb_vram_info": 0xdb5c, "bmp_vram_info": 0xdb60, "XimrExe": 0xfe268b15,
     "malloc_info": 0xfe3339e9, "sysmem_info": 0xfe333a81,
+    "gui_task_list": 0xda6c, "LiveViewApp_dialog": 0xff30,
+    "PlayMain_handler": 0xfe4250cf, "PlayMovieGuideApp_handler": 0xfe307a03,
+    "ShootOlcApp_handler": 0xfe68e57d,
 }
 
 
@@ -74,12 +77,39 @@ def check_objects(build, rom):
         v.require(imports - {"__aeabi_f2iz", "__aeabi_fdiv"} == expected, obj + " imports")
 
 
+def check_dialogs(rom, values):
+    # Thumb literal loads of R2 followed by BL CreateDialogBox.
+    for offset, call, handler in (
+        (0x4263c0, 0x4263cc, SYMBOLS["PlayMain_handler"]),
+        (0x307cfc, 0x307d08, SYMBOLS["PlayMovieGuideApp_handler"]),
+        (0x68ec58, 0x68ec64, SYMBOLS["ShootOlcApp_handler"]),
+        (0x395c9a, 0x395ca4, int(values["WINSYS_LIVEVIEW_HANDLER"], 0)),
+    ):
+        op = struct.unpack_from("<H", rom, offset)[0]
+        pool = ((offset + 4) & ~3) + (op & 255) * 4
+        v.require(op >> 8 == 0x4a and v.word(rom, pool) == handler and handler & 1,
+                  f"dialog callback at {offset:#x}")
+        v.require(v.decode_thumb(rom, call, ROM_BASE + call) == ("bl", 0xfe48ccfa),
+                  f"CreateDialogBox at {call:#x}")
+    v.require(v.word(rom, 0x48d160) == int(values["WINSYS_DIALOG_CONTROLLER"], 0),
+              "dialog controller")
+    src, base, end = struct.unpack_from("<III", rom, 0xa0120)
+    v.require((src, base, end) == (0xfeeaa720, 0x4000, 0x1a770), "GUI initialized data")
+    for addr, key, label in ((0xda7c, "CONTROLLER", b"CtrlMan"),
+                             (0xda9c, "DIALOG", b"DIALOG"),
+                             (0xdbd8, "WINDOW", b"Window Instance")):
+        ptr = v.word(rom, src - ROM_BASE + addr - base)
+        v.require(ptr == int(values[f"WINSYS_{key}_SIGNATURE"], 0) and
+                  rom.startswith(label + b"\0", ptr - ROM_BASE), key + " signature")
+
+
 def check_tables(rom):
     header = Path(__file__).resolve().parents[1] / "consts.h"
     macros = v.tool("gcc", "-E", "-dM", "-x", "c", header)
     values = {parts[1]: parts[2] for parts in map(str.split, macros.splitlines())
               if len(parts) == 3 and parts[0] == "#define"}
     v.require(int(values["MALLOC_STRUCT_ADDR"], 0) == 0x22bdc, "allocator base")
+    check_dialogs(rom, values)
     table = int(values["GMT_FUNCTABLE"], 0)
     v.require(table == 0xfe743808 and int(values["GMT_NFUNCS"], 0) == 7, "GUI table")
     v.require(struct.unpack_from("<7I", rom, table - ROM_BASE) == (
@@ -101,5 +131,5 @@ if __name__ == "__main__":
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
     check_objects(Path(sys.argv[1]), rom)
     check_tables(rom)
-    print(f"PASS: 18 platform and {len(SERVICES) + len(DMA)} service symbols, stock calls, "
+    print(f"PASS: {len(SYMBOLS) + len(VENEERS)} platform and {len(SERVICES) + len(DMA)} service symbols, stock calls, "
           "allocator and GUI constants, 4 VRAM records and provider imports")

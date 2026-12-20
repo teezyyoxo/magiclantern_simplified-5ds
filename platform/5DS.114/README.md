@@ -6,7 +6,7 @@ Project Prism builds on upstream Magic Lantern. This platform targets the 5DS wi
 
 The first custom 5DS.114 target links the ML startup code, one task and an initialization callback with the built-in ML font. The task samples the active GUI mode and draws into a 224 × 48 one-bit buffer in private RAM. [Build and validation](phase4/README.md) cover synthetic task dispatch and the expected pixels. This build has no camera test result. Keep it off cards.
 
-The [full application compiles](phase4/README.md#application-compile-and-link-status) with zero compiler errors. The [file and memory tests](phase4/README.md#file-and-memory-tests) cover 22 additional interfaces offline. Linking still fails on 23 undefined symbols. No full 5DS `AUTOEXEC.BIN` is available. The GUI and button constants remain static candidates and the ordinary application still has unreviewed stubs. The V7 records below describe the earlier diagnostic builds.
+The [full application compiles](phase4/README.md#application-compile-and-link-status) with zero compiler errors. The [file and memory tests](phase4/README.md#file-and-memory-tests) cover 22 interfaces. The [GUI and dialog tests](phase4/README.md#gui-and-dialog-tests) cover the event queue, controller dispatch and Live View failure handling offline. Linking still fails on 15 undefined symbols at 26 sites. No full 5DS `AUTOEXEC.BIN` is available. Physical buttons, display behavior and other unreviewed stubs still need validation. The V7 records below describe the earlier diagnostic builds.
 
 ## V6 build on the development Mac
 

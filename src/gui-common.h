@@ -86,7 +86,8 @@ typedef int (*gui_event_handler)(
  * See gui_task_call_events() at 0xFFA53B8C
  */
 /**
- * kitor: EOSR has two new fields, initialized with zeros.
+ * EOS R and 5DS.114 have two extra words. FE61AFE4 and FE61AFE6
+ * initialize these to zero on 5DS.114.
  */
 struct gui_task
 {
@@ -94,13 +95,13 @@ struct gui_task
         void *                  priv;           // off_0x04;
         struct gui_task *       next;           // off_0x08;
         const char *            signature;      // off_0x0c
-#ifdef CONFIG_R
+#if defined(CONFIG_R) || defined(CONFIG_5DS_114)
         uint32_t                unk_01;
         uint32_t                unk_02;
 #endif
 };
 
-#ifdef CONFIG_R
+#if defined(CONFIG_R) || defined(CONFIG_5DS_114)
 SIZE_CHECK_STRUCT( gui_task, 0x18 );
 #else
 SIZE_CHECK_STRUCT( gui_task, 0x10 );

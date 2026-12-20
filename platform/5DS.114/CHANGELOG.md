@@ -135,3 +135,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Made the ML startup SET flag available independently of preset menus. Bound GUI_Control from stock BL and B.W callers. The replay follows the producer to a simulated queue and a synthetic SET record to the button dispatcher.
 - Checked the 16-byte event layout, ring wrap, queue count and type-zero dispatch under ARM emulation. The ordinary link is down to 21 missing names at 33 sites. Codex assisted with analysis, code, tests and documentation.
+
+## 2026-12-19 • Phase 4 dialog and controller checks
+
+- Bound the controller manager, Live View slot, three dialog handlers and redraw routine. Corrected the 5DS.114 controller size to 24 bytes and checked dialog ownership before reading the current handler. Skip Live View redraw on failed creation or a mismatched object.
+- [Offline tests](phase4/README.md#gui-and-dialog-tests) reproduced dispatch, removal and a creation error in the Live View slot. Two deliberately altered builds failed their checks. The ordinary application compiles with 15 names still missing at 26 link sites. The pinned task and V7k checks passed and 80D.103 linked. No hardware test was performed. Codex assisted with analysis, code, tests and documentation.

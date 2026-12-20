@@ -66,6 +66,16 @@ THUMB_FN(0xFE480074, SetGUIRequestMode)
 /* FE12B396 forwards R0..R2 to the type-zero queue producer FE12B188. */
 THUMB_FN(0xFE12B396, GUI_Control)
 
+/* FE61AFA2 installs the current controller at DA6C + 8.
+ * CreateDialogBox at FE48CCFA stores the callback from R2 at +64.
+ * The three handlers are compared as Thumb pointers, never invoked by ML. */
+DATA_PTR(0x0000DA6C, gui_task_list)
+THUMB_FN(0xFE4250CE, PlayMain_handler)           // FE4263CC
+THUMB_FN(0xFE307A02, PlayMovieGuideApp_handler) // FE307D08
+THUMB_FN(0xFE68E57C, ShootOlcApp_handler)       // FE68EC64
+DATA_PTR(0x0000FF30, LiveViewApp_dialog)        // FE395CAA, FFD4 - A4
+THUMB_FN(0xFE48CEF2, dialog_redraw)             // FE307D2C and FE4DEF2E
+
 /** Interrupts **/
 DATA_PTR(   0x1A770,  isr_table_handler)
 DATA_PTR(   0x1A774,  isr_table_param)

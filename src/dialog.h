@@ -445,6 +445,10 @@ dialog_handler( void );
 /* returns Canon's dialog handler used right now */
 void* get_current_dialog_handler();
 
+#ifdef CONFIG_5DS_114
+struct dialog *get_liveview_dialog(void);
+#endif
+
 /* Canon stub */
 void dialog_redraw(struct dialog * dialog);
 

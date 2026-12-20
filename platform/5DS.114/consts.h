@@ -30,6 +30,14 @@
 #define GMT_FUNCTABLE 0xfe743808
 #define GMT_NFUNCS 7
 
+/* Controller dispatch at FE48CE12. The RAM initializer copied from
+ * FEEAA720 holds CtrlMan at DA7C and DIALOG at DA9C. */
+#define WINSYS_CONTROLLER_SIGNATURE 0xfee984b3
+#define WINSYS_DIALOG_SIGNATURE 0xfee984bb
+#define WINSYS_WINDOW_SIGNATURE 0xfee984c2
+#define WINSYS_DIALOG_CONTROLLER 0xfe48c779
+#define WINSYS_LIVEVIEW_HANDLER 0xfe3945f5
+
 /* The GUI lock passes 0 for display on and 1 for off to FE46189E,
  * which stores a byte at 4BB4 + 1. This reports the requested state. */
 #define DISPLAY_IS_ON (*(const volatile uint8_t *)0x4bb5 == 0)
