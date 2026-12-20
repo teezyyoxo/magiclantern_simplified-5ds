@@ -391,8 +391,11 @@ uint8_t* get_bvram_mirror() { return bvram_mirror; }
 
 PROP_HANDLER(PROP_LV_OUTPUT_TYPE)
 {
+#ifndef CONFIG_5DS_114
+    /* The 5DS global callback requests a private frame after dispatch. */
     extern int ml_started;
     if (ml_started) redraw();
+#endif
 }
 
 #ifdef CONFIG_VARIANGLE_DISPLAY

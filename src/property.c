@@ -20,6 +20,7 @@
 #include "property.h"
 #ifdef CONFIG_5DS_114
 #include "boot-hack.h"
+#include "tasks.h"
 #endif
 #include "bmp.h"
 
@@ -59,7 +60,16 @@ global_property_handler(
 #ifdef CONFIG_5DS_114
     /* An earlier registration can outlive a failed launch. Keep Canon's
      * acknowledgement path, but never run disabled ML handlers. */
-    if (magic_is_off())
+    if (magic_is_off() || __atomic_load_n(&ml_shutdown_requested, __ATOMIC_ACQUIRE))
+        return _prop_cleanup(global_token, property);
+
+    const int display = eos5ds_display_property(property);
+    /* Video mode validates its own buffer and clears stale FPS on error.
+     * FE67D17E supplies two words for LV output type. The remaining
+     * display and shutdown handlers need at least the first word. */
+    if (((display && property != PROP_VIDEO_MODE) ||
+         property == PROP_TERMINATE_SHUT_REQ || property == PROP_ABORT) &&
+        (!buf || ((uintptr_t)buf & 3) || len < (property == PROP_LV_OUTPUT_TYPE ? 8u : 4u)))
         return _prop_cleanup(global_token, property);
 #endif
     
@@ -91,6 +101,11 @@ global_property_handler(
             }
         }
     }
+#ifdef CONFIG_5DS_114
+    /* Publish once after every matching handler has updated its state. */
+    if (display || ml_shutdown_requested)
+        eos5ds_display_changed();
+#endif
     return (void*)_prop_cleanup(global_token, property);
 }
 

@@ -20,6 +20,10 @@ int test_video(void)
     shooting_mode = SHOOTMODE_M;
     CHECK(!fps_get_current_x1000());
     shooting_mode = SHOOTMODE_MOVIE;
+    _prop_handler_PROP_VIDEO_MODE(0, 0, (uint32_t *)((char *)mode + 1), sizeof(mode));
+    CHECK(!fps_get_current_x1000());
+    _prop_handler_PROP_VIDEO_MODE(0, 0, mode, sizeof(mode));
+    CHECK(fps_get_current_x1000() == 29970);
     _prop_handler_PROP_VIDEO_MODE(0, 0, NULL, sizeof(mode));
     CHECK(!fps_get_current_x1000());
     mode[0] = mode[1] = 0;

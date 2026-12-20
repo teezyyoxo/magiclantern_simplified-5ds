@@ -71,6 +71,7 @@ extern struct MARV *rgb_vram_info;
 extern struct MARV *_rgb_vram_info;
 #ifdef CONFIG_5DS_114
 struct MARV *eos5ds_screen(void);
+void eos5ds_display_changed(void);
 #endif
 inline uint8_t *rgb_vram_preinit()
 {

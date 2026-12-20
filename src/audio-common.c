@@ -1088,7 +1088,7 @@ static void
 enable_meters(int mode)
 {
     loopback = do_draw_meters = !mode;
-#if !defined(CONFIG_600D)
+#if !defined(CONFIG_600D) && !defined(CONFIG_5DS_114)
     audio_configure( 1 );
 #endif
 }

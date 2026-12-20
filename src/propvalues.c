@@ -227,7 +227,8 @@ PROP_HANDLER(PROP_VIDEO_MODE)
     #ifdef CONFIG_FPS_FROM_VIDEO_MODE
     /* Preserve the reported hundredths for ports without an ENGIO clock.
      * Reject truncated properties and rates outside the 5DS video range. */
-    if (!buf || len < 3 * sizeof(buf[0]) || buf[2] < 100 || buf[2] > 6000)
+    if (!buf || ((uintptr_t)buf & 3) || len < 3 * sizeof(buf[0]) ||
+        buf[2] < 100 || buf[2] > 6000)
     {
         video_mode_fps_x100 = 0;
         return;

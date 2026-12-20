@@ -66,9 +66,9 @@ make -C platform/5DS.114 -j4 prism-phase4-application-test
 
 ### Ordinary application checks
 
-The [application audit](check_application.py) checks both ARMv7-R ELFs against their flat files. It checks the exception index, firmware signature, embedded application, transfer, footer and XOR. It also checks the GUI override, 15 tasks, 21 initialization records and 127 property records. The reviewed build has a 219,648-byte core and a 223,488-byte package. Version strings, time and host identity can change sizes and hashes across builds.
+The [application audit](check_application.py) checks both ARMv7-R ELFs against their flat files. It checks the exception index, firmware signature, embedded application, transfer, footer and XOR. It also checks the GUI override, 15 tasks, 21 initialization records and 127 property records. The reviewed build has a 219,968-byte core and a 223,808-byte package. Version strings, time and host identity can change sizes and hashes across builds.
 
-The ordinary startup reserves 250,368 bytes from the synthetic DryOS user pool. The remaining 882,676 bytes exceed the compiled floor of 524,304. Registered task stacks total 151,552 bytes. Runtime heap pressure, Canon allocations and scheduler capacity remain unmeasured.
+The ordinary startup reserves 250,880 bytes from the synthetic DryOS user pool. The remaining 882,164 bytes exceed the compiled floor of 524,304. Registered task stacks total 151,552 bytes. Runtime heap pressure, Canon allocations and scheduler capacity remain unmeasured.
 
 The [ARM replay](test_application.py) executes the linked entry through BSS clearing and four relocated branches, stopping at the first cache call. It resumes separately at the ML creator and initialization wrappers. The replay runs the GUI prologue to its first receive separately. The GUI signals readiness after `gui_init_end` once the queue handle is valid, independently of its first button event. The original 50 × 50 ms event wait still gives SET time to arrive. A released screen, missing or misaligned descriptor or missing bitmap gets at most 50 × 100 ms of requested sleep. This five-second limit is provisional. A missing GUI, lost surface, different hook owner, full task table, zero or odd task handle leaves ML off. All thirteen cases preserve Canon's simulated result. The wrapper requests a 16 KiB stack for `ml_init` only when the prerequisites hold.
 
@@ -98,7 +98,7 @@ The [task replay](test_tasks.py) collects the 15 requests from the linked initia
 
 The replay posts duplicate redraws, consumes each queue separately, injects failed waits and checks a 50 ms backoff. It also exercises a cancelled focus request, a failed notification mutex take, shooting lock failures and shutdown while reacquiring the lock. All 15 tasks return with balanced stacks after shutdown with both queues and three signals pending. The independent Canon GUI loop retries invalid handles and failed receives after 20 ms. It forwards one event to a simulated handler, skips stale data and avoids counter underflow.
 
-These are bounded, cooperative runs with simulated kernel services. Preemption, actual wait durations, active capture, display refresh, live property delivery and resource reclamation still need verification.
+These are bounded, cooperative runs with simulated kernel services. Preemption, actual wait durations, active capture, camera display timing, live property delivery and resource reclamation still need verification.
 
 ### Display ownership
 
@@ -115,6 +115,12 @@ The [display replay](test_display.py) runs the linked redraw and notification ta
 ### Property delivery during redraw
 
 The [manager replay](test_delivery.py) runs the linked registration call, the stock event 3 consumer, notification at FE34D714, cleanup at FE4661F4 and event 5 completion. It checks the 101 unique subscriptions, linked callback and saved token, cached delivery without a pending request, and a single acknowledgement per pending update. The property records, allocation, queue transport and completion service are fixtures. No camera property is written.
+
+The test pauses the linked redraw task while it owns the drawing lock. It switches to a separate stack, delivers one of 12 display properties and resumes the same conversion. It checks all 28 handler entries in table order, a single refresh after the last handler and a single cleanup. During delivery the output is read-only and the indexed canvas must remain unchanged. The redraw task drops stale work, retains a pending refresh and reconverts all 518,400 pixels. This also covers five updates in succession and a callback at the final validity store.
+
+Checks include cached HTP, early GUI state with the task gate held, invalid buffers, truncated video mode, byte-sized ALO fields and unrelated updates. The 5DS output callback skips synthetic GUI events. Live View changes leave the audio hardware alone. Shutdown request 0 and abort 1 cancel ML work without LEDs, delayed calls or settings writes. The redraw task retires its own frame and late notifications receive cleanup without dispatch.
+
+This exercises selected deterministic interleavings. The other subscriptions, actual scheduling and lifetime of the registration token and retained startup resources still need review. Layer submission stays disabled.
 
 ### Engine mirror
 

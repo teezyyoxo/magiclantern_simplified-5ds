@@ -35,6 +35,14 @@ struct MARV *eos5ds_screen(void)
 uint32_t *eos5ds_frame;
 uint32_t eos5ds_frame_valid;
 
+/* Property delivery may preempt conversion while bmp_lock is held.
+ * It never takes that lock, dereferences frame storage or posts GUI events. */
+void eos5ds_display_changed(void)
+{
+    if (ml_tasks_running()) bmp_request_refresh();
+    __atomic_store_n(&eos5ds_frame_valid, 0, __ATOMIC_RELEASE);
+}
+
 void refresh_yuv_from_rgb(void)
 {
     /* Synchronous callers must not race the registered renderer. */
@@ -55,7 +63,7 @@ void rgba_buffer_clear(void)
 
 static void retire_frame(void)
 {
-    eos5ds_frame_valid = 0;
+    __atomic_store_n(&eos5ds_frame_valid, 0, __ATOMIC_RELEASE);
     uint32_t *old = eos5ds_frame;
     eos5ds_frame = NULL;
     if (old) free(old);
@@ -73,16 +81,24 @@ static int convert_frame(struct MARV *screen)
     /* Claim this request before writing. A new request during the conversion
      * survives for the next pass. Discard partial frames on cancellation. */
     __atomic_exchange_n(&ml_refresh_display_needed, 0, __ATOMIC_ACQ_REL);
-    eos5ds_frame_valid = 0;
+    __atomic_store_n(&eos5ds_frame_valid, 0, __ATOMIC_RELEASE);
     for (unsigned i = 0; i < BMP_VRAM_SIZE; i += BMPPITCH)
     {
-        if (!current(screen)) return 0;
+        if (!current(screen) || __atomic_load_n(&ml_refresh_display_needed, __ATOMIC_ACQUIRE))
+            return 0;
         for (unsigned x = i; x < i + BMPPITCH; x++)
             eos5ds_frame[x] = indexed2rgb(src[x]);
     }
     if (!current(screen) || __atomic_load_n(&ml_refresh_display_needed, __ATOMIC_ACQUIRE))
         return 0;
     __atomic_store_n(&eos5ds_frame_valid, 1, __ATOMIC_RELEASE);
+    /* A property callback between the last check and publication could
+     * have invalidated the previous frame. Preserve its retry request. */
+    if (!current(screen) || __atomic_load_n(&ml_refresh_display_needed, __ATOMIC_ACQUIRE))
+    {
+        __atomic_store_n(&eos5ds_frame_valid, 0, __ATOMIC_RELEASE);
+        return 0;
+    }
     return 1;
 }
 

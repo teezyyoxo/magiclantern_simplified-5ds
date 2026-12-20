@@ -39,4 +39,28 @@ const uint32_t prop_write_allow[] =
 
 // anything not listed above will allow reads but not writes
 
+/* Only these subscriptions affect the private display replay. Other
+ * properties (including byte-sized C.Fns) keep their own payload rules. */
+static inline int eos5ds_display_property(unsigned property)
+{
+    switch (property)
+    {
+        case PROP_GUI_STATE:
+        case PROP_LV_ACTION:
+        case PROP_LV_DISPSIZE:
+        case PROP_LV_OUTPUT_TYPE:
+        case PROP_VIDEO_MODE:
+        case PROP_SHOOTING_MODE:
+        case PROP_SHOOTING_MODE_2:
+        case PROP_SHOOTING_TYPE:
+        case PROP_LV_MOVIE_SELECT:
+        case PROP_HDMI_CHANGE:
+        case PROP_HDMI_CHANGE_CODE:
+        case PROP_USBRCA_MONITOR:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
 #endif

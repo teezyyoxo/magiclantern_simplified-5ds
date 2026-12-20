@@ -17,6 +17,8 @@ _Static_assert(PROP_ALO == 0x8000003d && PROP_HTP == 0x8000004a &&
 static int errors, registrations, cleanups, duplicate;
 static int disabled;
 int magic_is_off(void) { return disabled; }
+int ml_shutdown_requested;
+void eos5ds_display_changed(void) { errors++; }
 static unsigned int last_id;
 static void *(*deliver)(unsigned, void *, void *, unsigned);
 static char marker;
