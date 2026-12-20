@@ -7,7 +7,7 @@ from unicorn import UC_PROT_EXEC, UC_PROT_READ, UC_PROT_WRITE
 from check_platform import VENEERS
 from services import SERVICES
 from test_application import inputs, machine, STUBS, SYMBOLS, v
-from test_services import FAIL
+from test_services import FAIL, Replay
 
 TABLE, TASK, NAME, DIR = 0x104000, 0x1040a8, 0x103000, 0x107000
 COUNT, LIMIT = 0x4644, 0x46b0
@@ -27,8 +27,8 @@ def expect_name(r, text, result):
     return check
 
 
-def context(rom, payload, s):
-    r = machine(rom, payload, s, clear=True)
+def context(rom, payload, s, replay_type=Replay):
+    r = machine(rom, payload, s, clear=True, replay_type=replay_type)
     rx = UC_PROT_READ | UC_PROT_EXEC
     r.cpu.mem_map(0x1000, 0x3000, rx)
     r.cpu.mem_map(0x80000000, 0xe000, rx)
@@ -214,6 +214,15 @@ def test_worker(data):
           "21 callbacks, all 15 partial failures, shutdown, early scheduling and release")
 
 
+def private_heap(r, pool, size, lock):
+    # Run stock 5DS heap initialization and its malloc/free on private RAM.
+    r.cpu.mem_map(pool, size, UC_PROT_READ | UC_PROT_WRITE)
+    r.code += [(0xfe52bd10, 0xfe52bd6c), (0x80005cec, 0x80005e1a),
+               (0xfe3f4218, 0xfe3f421c), (0xfe3f401c, 0xfe3f4020)]
+    r.call(0x80005ced, (HEAP, pool, size, 8, 2), 0)
+    r.store(HEAP + 0x24, lock)
+
+
 def test_allocator(data):
     r = context(*data)
     s = data[2]
@@ -231,11 +240,7 @@ def test_allocator(data):
     r.call(free, (0xdead0000,), None, (TAKE, (SEM, 0), 11))
     # Use real 5DS heap code and ML bookkeeping in a private 640 KiB arena.
     pool, size, lock = 0x500000, 0xa0000, 0x201
-    r.cpu.mem_map(pool, size, UC_PROT_READ | UC_PROT_WRITE)
-    r.code += [(0xfe52bd10, 0xfe52bd6c), (0x80005cec, 0x80005e1a),
-               (0xfe3f4218, 0xfe3f421c), (0xfe3f401c, 0xfe3f4020)]
-    r.call(0x80005ced, (HEAP, pool, size, 8, 2), 0)
-    r.store(HEAP + 0x24, lock)
+    private_heap(r, pool, size, lock)
     take, give = (TAKE, (SEM, 0), 0), (GIVE, (SEM,), 0)
     heap_take = (0xfe3f4358, (lock, 0), 0)
     heap_give = (0xfe3f4388, (lock,), 0)

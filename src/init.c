@@ -198,6 +198,10 @@ call_init_funcs()
         );
         thunk entry = (thunk) init_func->entry;
         entry();
+#ifdef CONFIG_5DS_114
+        if (magic_is_off() || ml_shutdown_requested)
+            return;
+#endif
     }
 }
 
@@ -209,6 +213,11 @@ void debug_init( void ) __attribute__((weak,alias("nop")));
 volatile int ml_gui_running;
 static volatile int magic_off;
 static volatile int magic_off_request;
+void ml_startup_failed(void)
+{
+    if (!ml_started)
+        magic_off = 1;
+}
 #else
 static int magic_off = 0; // Set to 1 to disable ML
 static int magic_off_request = 0;
@@ -593,10 +602,30 @@ static void my_big_init_task()
     call("DisablePowerSave");
 #endif
     _ml_cbr_init();
+#ifdef CONFIG_5DS_114
+    if (magic_is_off()) return;
+#endif
     menu_init();
+#ifdef CONFIG_5DS_114
+    if (magic_is_off()) return;
+#endif
     debug_init();
     call_init_funcs(); // among other things, this initialises modules
+#ifdef CONFIG_5DS_114
+    if (magic_is_off() || ml_shutdown_requested)
+    {
+        magic_off = 1;
+        return;
+    }
+#endif
     msleep(200); // leave some time for property handlers to run
+#ifdef CONFIG_5DS_114
+    if (ml_shutdown_requested)
+    {
+        magic_off = 1;
+        return;
+    }
+#endif
 
 #ifdef CONFIG_XF605
     uart_printf("hello from ML, after early tasks");

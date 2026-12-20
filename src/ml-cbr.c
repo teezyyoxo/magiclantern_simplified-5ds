@@ -1,6 +1,9 @@
 #include <dryos.h>
 #include <string.h>
 #include <ml-cbr.h>
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 
 // Compile-time switches
 // Enable debug printfs
@@ -294,10 +297,29 @@ EXCLUDES(ml_cbr_lock)
 void _ml_cbr_init() {
     ASSERT(!ml_cbr_lock);
     SEMAPHORE_INIT(ml_cbr_lock);
+#ifdef CONFIG_5DS_114
+    if (!ml_cbr_lock || IS_ERROR(ml_cbr_lock) || take_semaphore(ml_cbr_lock, 0))
+    {
+        ml_startup_failed();
+        return;
+    }
+#else
     LOCK(ml_cbr_lock);
+#endif
     ASSERT(cbr_node_pool == NULL);
     ASSERT(cbr_record_pool == NULL);
     cbr_node_pool = create_node_arena();
+#ifdef CONFIG_5DS_114
+    if (cbr_node_pool)
+        cbr_record_pool = create_record_arena();
+    if (!cbr_record_pool)
+    {
+        if (cbr_node_pool) free(cbr_node_pool);
+        cbr_node_pool = NULL;
+        ml_startup_failed();
+    }
+#else
     cbr_record_pool = create_record_arena();
+#endif
     UNLOCK(ml_cbr_lock);
 }

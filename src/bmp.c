@@ -26,6 +26,9 @@
 
 #include "dryos.h"
 #include "bmp.h"
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 #include "font.h"
 #include "compositor.h"
 #include <stdarg.h>
@@ -1474,8 +1477,16 @@ void *bmp_lock = NULL;
 static void bmp_init(void* unused)
 {
     bmp_lock = CreateRecursiveLock(NULL);
+#ifdef CONFIG_5DS_114
+    if (!bmp_lock || IS_ERROR(bmp_lock))
+    {
+        ml_startup_failed();
+        return;
+    }
+#else
     ASSERT(bmp_lock)
     bvram_mirror_init();
+#endif
 #ifdef FEATURE_VRAM_RGBA
     bmp_vram_indexed = malloc(BMP_VRAM_SIZE);
     // initialise to transparent, this allows us to draw over
@@ -1483,8 +1494,23 @@ static void bmp_init(void* unused)
     // in refresh_yuv_from_rgb()
     if (bmp_vram_indexed != NULL)
         memset(bmp_vram_indexed, COLOR_TRANSPARENT_BLACK, BMP_VRAM_SIZE);
+#ifdef CONFIG_5DS_114
+    else
+    {
+        ml_startup_failed();
+        return;
+    }
+    bvram_mirror_init();
+    if (magic_is_off())
+    {
+        free(bmp_vram_indexed);
+        bmp_vram_indexed = NULL;
+        return;
+    }
+#else
     else
         ASSERT(1);
+#endif
 #endif
 
     _update_vram_params();

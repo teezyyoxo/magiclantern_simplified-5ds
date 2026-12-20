@@ -31,6 +31,9 @@
 #include "lens.h"
 #include "font.h"
 #include "menu.h"
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 #include "beep.h"
 #include "zebra.h"
 #include "focus.h"
@@ -1083,6 +1086,9 @@ struct menu * menu_find_by_name_internal(
     struct menu * new_menu = malloc( sizeof(*new_menu) );
     if( !new_menu )
     {
+#ifdef CONFIG_5DS_114
+        ml_startup_failed();
+#endif
         return NULL;
     }
 
@@ -1114,7 +1120,15 @@ struct menu * menu_find_by_name(
     int icon
 )
 {
+#ifdef CONFIG_5DS_114
+    if (magic_is_off() || take_semaphore(menu_sem, 0))
+    {
+        ml_startup_failed();
+        return NULL;
+    }
+#else
     take_semaphore( menu_sem, 0 );
+#endif
 
     struct menu * menu = menu_find_by_name_internal(name, icon);
 
@@ -1414,6 +1428,7 @@ void menu_add_internal(
             }
 
             struct menu * submenu = menu_find_by_name_internal( entry->name, ICON_ML_SUBMENU);
+            if (!submenu) return;
             submenu->parent_menu = menu;
             submenu->parent_entry = entry;
             submenu->submenu_width = entry->submenu_width;
@@ -1450,7 +1465,15 @@ void menu_add(
     int                 count
 )
 {
+#ifdef CONFIG_5DS_114
+    if (magic_is_off() || take_semaphore(menu_sem, 0))
+    {
+        ml_startup_failed();
+        return;
+    }
+#else
     take_semaphore( menu_sem, 0 );
+#endif
 
     menu_add_internal(name, new_entry, count);
 
@@ -5516,6 +5539,9 @@ menu_init( void )
     gui_sem = create_named_semaphore("gui", SEM_CREATE_LOCKED);
     DryosDebugMsg(0, 15, "created gui_sem in menu_init()");
     menu_redraw_sem = create_named_semaphore("menu_r", SEM_CREATE_UNLOCKED);
+#ifdef CONFIG_5DS_114
+    if (magic_is_off()) return;
+#endif
 
     menu_find_by_name( "Audio",     ICON_ML_AUDIO   );
     menu_find_by_name( "Expo",      ICON_ML_EXPO    );
@@ -5532,11 +5558,15 @@ menu_init( void )
     menu_find_by_name( "Help",      ICON_ML_INFO    );
 
     struct menu *m = menu_find_by_name( "Modules", 0 );
+#ifdef CONFIG_5DS_114
+    if (!m || magic_is_off()) return;
+#endif
     ASSERT(m);
     m->split_pos = -11;
     m->no_name_lookup = 1;
 
     m = menu_find_by_name( "Help", 0 );
+    if (!m) return;
     ASSERT(m);
     m->no_name_lookup = 1;
 }

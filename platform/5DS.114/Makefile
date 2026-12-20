@@ -49,12 +49,14 @@ $(error 5DS.114 supports module discovery only)
 endif
 override CONFIG_MODULES = n
 override CONFIG_TCC = n
-ML_SRC_EXTRA_OBJS += $(BUILD_DIR)/startup-settings.o
+ML_SRC_EXTRA_OBJS += $(BUILD_DIR)/startup-settings.o $(BUILD_DIR)/startup-resources.o
 # These names have no users or providers in the 5DS application. Forcing
 # them with ld -u leaves undefined entries in an otherwise linked ELF.
 ML_UNAVAILABLE_EXPORTS = strtof localeconv strerror strpbrk strspn memchr
 
 include ../Makefile
+# Only the ordinary application runs the full set of callbacks.
+$(BUILD_DIR)/magiclantern: private LFLAGS += --wrap=create_named_semaphore --wrap=msg_queue_create
 # The normal assembler rule does not inherit the C firmware address.
 $(BUILD_DIR)/stubs.o: AFLAGS += -DMAIN_FIRMWARE_ADDR=$(MAIN_FIRMWARE_ADDR)
 ifneq ($(filter bootflags.o,$(notdir $(ML_OBJS))),)
@@ -207,6 +209,7 @@ prism-phase4-application-test: prism-phase4-application-check
 	python3 -B phase4/test_worker.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_fonts.py "$(BUILD_DIR)" "$(ROM)"
 	python3 -B phase4/test_settings.py "$(BUILD_DIR)" "$(ROM)"
+	python3 -B phase4/test_callbacks.py "$(BUILD_DIR)" "$(ROM)"
 
 $(BUILD_DIR)/engine-test.o: phase4/test_engine.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -c $< -o $@

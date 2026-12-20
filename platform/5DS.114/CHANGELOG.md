@@ -234,3 +234,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Gate each 5DS registered task body until the batch succeeds. Shutdown or an invalid creation result leaves the gate closed. Accepted wrappers return on cancellation. Continue acknowledging property events after ML is disabled without dispatching their handlers.
 - The [worker replay](phase4/README.md#ordinary-application-checks) tested all 15 failure positions, two shutdown points and an early task that either cancels or forwards a nonzero argument. The expanded property fixture passed with a 20,000-instruction ceiling. Actual scheduling and task reclamation remain untested. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 linked initialization callbacks
+
+- Stop the worker on failed callback resources, including invalid semaphores, the display lock, the vsync queue, missing menu nodes and failed allocations. Return the first allocation when its paired callback pool or display buffer fails. Avoid the prior display retry loop and the null patch submenu access.
+- The [callback replay](phase4/README.md#ordinary-application-checks) ran 21 bodies in order, observed 101 unique property IDs and reached 15 gated task requests. All 41 injected faults stopped before launches. Three memory budgets exercised the linked allocator with a private stock heap. Published resources may persist after failure.
+- The 218,240-byte core and 222,080-byte package passed offline audits. Ten altered inputs and six unsupported configurations were rejected. The other application replays, ten interface fixtures, task bundle, RAM preview, V7k diagnostics and 80D.103 reference passed. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.

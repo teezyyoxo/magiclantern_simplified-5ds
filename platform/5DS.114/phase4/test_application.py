@@ -15,8 +15,8 @@ from test_services import Replay, STACK
 INFO, SURFACE = 0x100000, 0x101000
 
 
-def machine(rom, payload, s, *, clear=False):
-    r = Replay(rom)
+def machine(rom, payload, s, *, clear=False, replay_type=Replay):
+    r = replay_type(rom)
     page = CORE & ~4095
     start, end = s["_bss_start"], s["_bss_end"]
     r.cpu.mem_map(page, ((end + 4095) & ~4095) - page)

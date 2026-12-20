@@ -27,6 +27,9 @@
 #include "electronic_level.h"
 #include "dryos.h"
 #include "bmp.h"
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 #include "version.h"
 #include "config.h"
 #include "menu.h"
@@ -1059,11 +1062,16 @@ void bvram_mirror_init()
         #endif
         if (!bvram_mirror_start) 
         {   
+#ifdef CONFIG_5DS_114
+            ml_startup_failed();
+            return;
+#else
             while(1)
             {
                 bmp_printf(FONT_MED, 30, 30, "Failed to allocate BVRAM mirror");
                 msleep(100);
             }
+#endif
         }
         // to keep the same addressing mode as with normal BMP VRAM - origin in 720x480 center crop
         bvram_mirror = bvram_mirror_start + BMP_HDMI_OFFSET;
