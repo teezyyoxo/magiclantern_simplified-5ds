@@ -108,8 +108,11 @@ THUMB_FN(0xFE460FA0, LoadCalendarFromRTC)
 /** GUI timers **/
 THUMB_FN(0xFE52B6AA,  SetHPTimerNextTick)                   // same "worker" function as SetHPTimerAfterNow
 THUMB_FN(0xFE52B65A,  SetHPTimerAfterNow)                   // from error message
-THUMB_FN(0xFE46D864,  SetTimerAfter)                        // from error message
-THUMB_FN(0xFE46D8D6,  CancelTimer)                          // unsure
+/* MenuMain schedules the date callback at FE64AA48 and keeps its
+ * handle at FC64. FE6DE12E calls the no-argument cancellation wrapper. */
+THUMB_FN(0xFE46D90C, SetTimerAfter)
+THUMB_FN(0xFE46D97E, CancelTimer)
+THUMB_FN(0xFE64AA64, CancelDateTimer)
 
 /** MPU communication **/
 THUMB_FN(0xFE54B4AA,  mpu_recv)                             // passed as last argument by InitializeIntercom and eventually stored into mpu_recv_cbr

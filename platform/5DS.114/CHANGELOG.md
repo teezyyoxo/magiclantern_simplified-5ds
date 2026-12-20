@@ -155,3 +155,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Bound the single-argument reader at FE460FA0. The new `prism-phase4-clock-test` runs a compiled ML caller through the cached and queued ROM paths. Both passed the 40-byte layout, leap-day and guard checks.
 - The clean application link has nine missing names at 13 sites. The RTC, scheduler and semaphore responses were simulated. Codex assisted with analysis, code, tests and documentation.
+
+## 2026-12-19 • Phase 4 menu date timer
+
+- Bound CancelDateTimer and corrected the inherited SetTimerAfter and CancelTimer entries. Under emulation the stock menu routine scheduled its own callback and canceled only that handle, preserving another timer in the same hash bucket. Checks covered repeated cancellation, an empty pool and the zero-delay callback.
+- The clean application link is down to eight missing names at 12 sites. Both inherited high-precision timer bindings still require correction. Codex assisted with analysis, implementation, tests and documentation.

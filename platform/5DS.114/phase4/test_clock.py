@@ -68,9 +68,75 @@ def check_calendar(r, elf):
     print("PASS: ML calendar caller, 40-byte cached and queued paths, date fields and guards")
 
 
+def make_ring(r, *nodes):
+    for i, node in enumerate(nodes):
+        r.store(node, nodes[i - 1])
+        r.store(node + 4, nodes[(i + 1) % len(nodes)])
+
+
+ENTER = (0xfe3f4440, (), 0x80)
+LEAVE = (0xfe3f4448, (0x80,), 0)
+
+
+def check_date_timer(r, rom):
+    # The menu handle, slow timer manager and its two intrusive lists.
+    slot, state = 0xfc64, 0x5c90
+    pool, free, active = state + 0x10, state + 0x2c, state + 0x3c
+    node, other = 0x110400, 0x110440
+    r.code = [(0xfe64aa38, 0xfe64aa80), (0xfe46d806, 0xfe46d946),
+              (0xfe46d97e, 0xfe46d9ca), (0xfe324faa, 0xfe325014)]
+    src, base, end = struct.unpack_from("<III", rom, 0xa0120)
+    v.require(base <= slot < end and v.word(rom, src - 0xfe000000 + slot - base) == 0x17,
+              "initial date handle")
+    r.store(slot, 0x17)
+    r.store(state, 1)
+    log = (0xfe3f4530, (0x83, 3, 0xfe64ab64), 0)
+    r.call("CancelDateTimer", (), 0, log)
+    r.call("SetTimerAfter", (10, 0, 0, 0), 0x17)
+    r.call("CancelTimer", (2,), 0x17)
+    r.store(state, 0)
+    r.store(state + 4, 37)
+    r.store(state + 8, 1000)
+    make_ring(r, free, node, other)
+    make_ring(r, active)
+    # Canon schedules a 490 ms delay with a 10 ms adjustment.
+    r.call(0xfe64aa39, (), 0, (0xfe3d43ea, (), 0), ENTER, LEAVE, ENTER, LEAVE)
+    v.require(r.load(slot) == 74 and r.load(active + 4) == node, "date handle")
+    v.require(struct.unpack("<5I", r.cpu.mem_read(node + 12, 20)) ==
+              (37, pool, 1500, 0xfe64a9f9, 0), "menu date callback and expiry")
+
+    # Force a second valid timer into the same hash bucket. Cancellation
+    # must unlink only the menu timer and leave this earlier expiry intact.
+    r.store(state + 4, 57)
+    r.call("SetTimerAfter", (10, 0xfe000001, 0xfe000011, 0x1234), 114,
+           ENTER, LEAVE, ENTER, LEAVE)
+    bucket = state + 0x44 + 4 * (37 % 20)
+    v.require(r.load(bucket) == other + 8 and r.load(other + 8) == node + 8,
+              "colliding timer IDs")
+    r.call("SetTimerAfter", (10, 0, 0, 0), 5, ENTER, LEAVE, ENTER, LEAVE)
+    r.call("CancelDateTimer", (), 0, log, ENTER, LEAVE)
+    v.require(r.load(slot) == 0x17 and r.load(free) == node and r.load(pool + 16) == 1,
+              "menu handle reset and node release")
+    v.require(r.load(bucket) == other + 8 and r.load(other + 8) == 0 and
+              r.load(active) == r.load(active + 4) == other and
+              struct.unpack("<3I", r.cpu.mem_read(other + 20, 12)) ==
+              (1020, 0xfe000001, 0x1234), "unrelated timer survived")
+    r.call("CancelDateTimer", (), 0, log)
+    r.call("CancelTimer", (74,), 0x15, ENTER, LEAVE)
+    r.call("CancelTimer", (115,), 7)
+    r.call("CancelTimer", (116,), 7)
+    r.call("CancelTimer", (114,), 0, ENTER, LEAVE)
+    v.require(r.load(pool + 16) == 0 and r.load(bucket) == 0 and
+              r.load(active) == r.load(active + 4) == active, "empty active list")
+    r.call("SetTimerAfter", (0, 0xfe000001, 0xfe000011, 0x1234), 0x15,
+           ENTER, LEAVE, (0xfe000010, (1000, 0x1234), 0))
+    print("PASS: date handle, slow timer scheduling, collision, cancellation and errors")
+
+
 if __name__ == "__main__":
     rom = Path(sys.argv[1]).read_bytes()
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
     replay = CalendarReplay(rom)
     replay.cpu.mem_map(0x4000, 0x1f000, UC_PROT_READ | UC_PROT_WRITE)
     check_calendar(replay, Path(sys.argv[2]))
+    check_date_timer(replay, rom)

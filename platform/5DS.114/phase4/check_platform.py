@@ -47,6 +47,8 @@ def check_objects(build, rom):
     for name, expected in SYMBOLS.items():
         v.require(symbols.get(name) == expected, name)
     v.require("_prop_request_change" not in symbols, "property writes must stay disabled")
+    v.require(v.word(rom, 0x64ab14) == 0xfe64a9f9 and v.word(rom, 0x64ab18) == 0xfc64
+              and rom.startswith(b"CancelDateTimer\0", 0x64ab64), "MenuMain date timer")
     v.require(v.word(rom, 0x46117c) == 0x22918 and v.word(rom, 0x461180) == 0xfe460eab
               and rom.startswith(b"[RTC] LoadCalenderFromRTC ", 0x461194), "RTC reader")
     for pc, kind, target in ((0xfe460fb2, "blx", 0xfe3f44e8),
