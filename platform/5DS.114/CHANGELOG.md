@@ -271,3 +271,7 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 - Coalesce each selected display notification into one refresh after its handlers. Preserve cancellation during conversion and publication. Drop the synthetic GUI event and avoid audio reconfiguration on the 5DS. Shutdown and abort signal cancellation and leave frame retirement to the renderer. Late updates still receive their acknowledgement.
 - The [delivery replay](phase4/README.md#property-delivery-during-redraw) checked 12 display properties across 28 handlers, malformed data, a burst, retry and shutdown. The prior build reproduced stale publication, a GUI call and LED writes on both stop paths. The new 219,968-byte core and 223,808-byte package linked with zero undefined symbols. Application and interface tests, build rejection controls, both pinned task and V7k image pairs, 18 V7k tests and the 80D.103 reference passed. The notification PNG matched the previous one. Scheduling and physical output remain unverified.
 - Codex assisted with analysis, implementation, testing and documentation.
+
+## 2026-12-20 • Phase 4 menu replay
+
+- Started the ordinary menu tasks with the linked RBF metrics. Kept queue posts separate from property refresh observations. Replayed shutdown with entry pending. Display, delivery and pending-menu tests passed. Codex assisted with analysis, tests and documentation.

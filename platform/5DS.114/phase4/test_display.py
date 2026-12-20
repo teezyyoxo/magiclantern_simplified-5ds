@@ -49,6 +49,7 @@ class Display(Batch):
         for start, end in ((0, 0xffff), (0x80000000, 0xffffffff)):
             m.hook_add(UC_HOOK_CODE, self.step, begin=start, end=end)
         for addr in (self.batch[TASK].entry, self.batch["notifybox_task"].entry,
+                     self.batch["menu_task"].entry, self.batch["menu_redraw_task"].entry,
                      self.s["__mem_malloc"], self.s["__mem_free"],
                      self.s["memset"], self.s["ml_assert_handler"]):
             m.hook_add(UC_HOOK_CODE, self.step, begin=addr, end=addr)
@@ -147,15 +148,23 @@ def check_budget(data):
     print("PASS: persistent memory reserve, fragmented pool, null allocation and guarded free")
 
 
-def check_notification(data, r):
+def install_fonts(data, r):
     # Reuse the linked font loader's verified RBF objects, outside the task
     # batch's synthetic heap. They remain read-only during glyph rendering.
     base = 0x3000000
     fonts = load_fonts(data, base=base)
     m = r.cpu
     m.mem_map(base, 0x50000, UC_PROT_READ)
-    for ptr, n in ((base, 0x50000), (r.s["font_dynamic"], 8 * 12), (r.s["dyn_fonts"], 4)):
+    # The menu also uses named width/height fields to position its rows.
+    metrics = ("font_canon", "font_small", "font_med", "font_med_large", "font_large")
+    spans = [(base, 0x50000), (r.s["font_dynamic"], 8 * 12), (r.s["dyn_fonts"], 4)]
+    for ptr, n in spans + [(r.s[name], 12) for name in metrics]:
         m.mem_write(ptr, bytes(fonts.cpu.mem_read(ptr, n)))
+
+
+def check_notification(data, r):
+    install_fonts(data, r)
+    m = r.cpu
     text = b"Magic Lantern   |   EOS 5DS"
     msg = 0x10b000
     m.mem_write(msg, text + b"\0")

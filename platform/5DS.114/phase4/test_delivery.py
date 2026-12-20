@@ -150,9 +150,9 @@ class Events(Display):
         self.call(NOTIFY, (MANAGER, ident, int(pending)), ENGINE, limit=50000)
         expected = self.handlers[ident] if dispatch else []
         v.require(self.entered_handlers == expected, f"handler count/order {ident:#x}")
-        v.require(self.posts == ([(1, len(expected), 0)] if refresh else []),
+        v.require(self.refreshes == ([(1, len(expected), 0)] if refresh else []),
                   f"refresh count or order {ident:#x}")
-        self.posts.clear()
+        self.refreshes.clear()
         self.entered_handlers.clear()
         v.require(self.acks == [(TOKEN, ident)], "expected one acknowledgement")
         self.acks.clear()
@@ -172,7 +172,7 @@ class Events(Display):
         # Count handler *entries*, independently of the single cleanup.
         self.display_ids = {i for i, *_ in DISPLAY}
         ids = self.display_ids | {HTP, MLU, ALO, ABORT, TERMINATE}
-        self.posts = []
+        self.refreshes = []
         self.cpu.hook_add(UC_HOOK_MEM_WRITE, self.record_refresh, begin=self.dirty, end=self.dirty)
         self.handlers = {i: [] for i in ids}
         self.entered_handlers = []
@@ -193,7 +193,7 @@ class Events(Display):
 
     def record_refresh(self, cpu, kind, addr, size, value, unused):
         if self.delivering:
-            self.posts.append((value, len(self.entered_handlers), len(self.acks)))
+            self.refreshes.append((value, len(self.entered_handlers), len(self.acks)))
 
     def execute(self, start, limit):
         if not self.interrupt:
