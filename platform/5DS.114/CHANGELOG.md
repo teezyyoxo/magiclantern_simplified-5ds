@@ -355,3 +355,9 @@ Codex assisted with implementation and offline validation for V8a step 1.
 [Build verification](phase4/verify_v8a.py) checks the reviewed ROM and exact ELF, import, task and package layout. [Replay](phase4/test_v8a.py) checks startup, rejection, the task constructor, scheduled worker, lamp sequence and return. The V8a core and complete image matched across three isolated builds. Two validated output directories had identical six-file manifests. The original Phase 4 task pair and V7k pair still match their pins. All 18 V7k tests passed. No camera test yet.
 
 Codex assisted with implementation and offline validation for V8a step 2.
+
+## 2026-12-20 • V8a · Review and camera evidence boundary
+
+Recorded the [single-task candidate](README.md#v8a-single-worker-candidate), isolated build commands, expected lamp timing and limits. The complete 5,472-byte file matched both the pinned digest and a second build byte for byte. The V8a experiment has no camera result yet. The V7k marker remains the last confirmed hardware checkpoint.
+
+Codex assisted with implementation and offline validation for V8a step 3.

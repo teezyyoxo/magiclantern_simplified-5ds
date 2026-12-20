@@ -2,6 +2,35 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V8a single-worker candidate
+
+**Verified offline, camera observation pending.** V8a asks whether a separate Magic Lantern task can run after Canon initialization. The [worker](phase4/v8a.c) controls only the shared lamp. The standard loader still performs its own startup, peer signaling and error handling. This experiment excludes display submission, GUI interception, file operations, modules, property changes and the ordinary ML task batch.
+
+| Pulse | 1 | 2 | 3 | 4 | 5 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pattern | short | short | **LONG** | **LONG** | short |
+| Requested time on | 150 ms | 150 ms | 450 ms | 450 ms | 150 ms |
+| Approximate frames at 60 fps | 9 | 9 | 27 | 27 | 9 |
+
+The worker requests a 500 ms sleep on entry and 150 ms of darkness between pulses. The group spans about 1.95 seconds from first light to final clearance if scheduling matches the requests. The opening loader light is separate. There is no V7k marker or three-flash tail. Canon shares the lamp, so actual timing and visibility can vary.
+
+The post-init hook makes at most one request. It checks task capacity and requires an even, nonzero task ID before arming the marker. The worker checks its argument, yields and claims the marker once. If task creation is still outstanding when the worker wakes, the marker is suppressed. Silence cannot identify a unique failure. A complete pattern supports worker execution through its final pulse. It cannot prove that DryOS reclaimed its stack.
+
+### Reproduce V8a offline
+
+Use the [Phase 4 toolchain](phase4/README.md#reproduce) and the local ROM1. From this platform directory choose a fresh output path for each build.
+
+```sh
+export PRISM_V8A_OUT="$PWD/build/prism-v8a"
+make prism-v8a
+make prism-v8a-validate
+make prism-v8a-test
+```
+
+For a split host run `python3 -B phase4/test_v8a.py "$PRISM_V8A_OUT" "$ROM"` on the Unicorn host. The [validator](phase4/verify_v8a.py) checks both linked images, eight firmware imports and the only task record. The [replay](phase4/test_v8a.py) checks the loader, constructor, worker writes, returns and negative controls. Service results, task scheduling, cache synchronization and the lamp are simulated. Review the actual device and recovery limits separately.
+
+The complete `5DS-114-v8a-task.bin` is 5,472 bytes, SHA-256 `7a8686fda9b3057f5bfed26decb09dc147a14a1741b65f6d5b9a58c5cdcbe143`. The internal `v8a.bin` is a 1,664-byte component. Rebuilding or verifying a file does not establish camera safety. The V7b incident, real peer readiness, shared lamp behavior and live stack availability remain unresolved. There is no general installation or release approval.
+
 ## Phase 4 offline builds
 
 **December 20, 2026.** The [cold-start replay](phase4/README.md#cold-starts-and-remaining-checks) completed six independent runs, five rejected starts and 90 balanced task exits. [Display handoff](phase4/README.md#display-ownership) still lacks a verified layer release. [Dual DIGIC replay](phase4/README.md#dual-digic-dependency) found that the ordinary loader waits indefinitely if readiness never arrives. These are offline results. No Phase 4 image has been cleared for a camera.
