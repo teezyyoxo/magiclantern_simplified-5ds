@@ -1,0 +1,104 @@
+# EOS 5DS 1.1.4 port history
+
+## 2026-12-09 • Acquisition
+
+The owner ran a third-party SD dumper and obtained a 32 MiB ROM1 image. Prism's acquisition record identifies its provenance and digest.
+
+## 2026-12-10 • Minimal boot and hardware entry
+
+- v1 linked an isolated boot ELF. The port records the Canon entry at 0xFE0A0000, the 0x001CC400 restart region, the signature 0x3CD7C83B, the early cstart and init-task addresses, and the bzero32, create_init_task, msleep and task_create veneers. Other inherited stub names still need individual verification.
+- v2 corrected the aligned Thumb-to-ARM BLX displacement. v3 preserved the cstart B.W and used two volatile halfword stores at each patch site. These shared encoder changes have offline coverage on 5DS.114. Cross-camera runtime behavior is unverified.
+- v4 packaged the minimal inner payload with post-init diagnostics. Hardware results were inconclusive.
+- v5 produced the programmed five-flash outer-entry pattern twice, as reported from the owner's video. The camera booted normally and the Canon menu opened. Later activity could not be attributed to the post-init hook.
+- v6a, v6b and v6c isolate XOR success, ROM signature success and the pre-transfer checkpoint respectively. The three candidates retain the identical v5 inner image.
+- Added isolated build, offline ELF/package and branch checks, clean-build comparison and six validator regressions. The diagnostic-only target scopes the LED instructions to this platform. An earlier exFAT preparation failed with a missing exfat_sum tool. Uppercase filename effects remain undetermined. Broader camera regression coverage remains open.
+
+## 2026-12-11 • V6 outer-loader closeout
+
+The owner confirmed the December 10 runs on the EOS 5DS with stock firmware 1.1.4. V6a passed the footer and XOR checks, V6b passed the firmware signature check, and V6c reached the pre-transfer marker. Canon booted normally after each run. The [platform README](README.md#interpreting-a-hardware-run) identifies the videos. Prism maintains the permanent archive manifest and hardware ledger.
+
+V6c emits its marker before the address load and indirect call targeting `0x001CC400`. Execution at that address and successful ML initialization remain unconfirmed. The next planned experiment is V7a at inner `_start`.
+
+## 2026-12-11 • V7a inner entry (offline)
+
+- Added an opt-in [V7a build and validation path](README.md#v7a-inner-entry) for this fork. Only the isolated diagnostic entry object receives the platform assembly macro. The outer handoff site contains a label without a pulse sequence.
+- Verified two clean builds, the synthetic ARM handoff and relocated branches, six new regressions and the V5/V6 package identities. The host checksum helper still warns about its error-message format and the linked images have RWX load segments.
+- This fork’s assembly, tooling, checks and documentation were produced with AI assistance under the disclosure in the platform README.
+
+## 2026-12-11 • V7a hardware pass
+
+The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and at power-on with the SD installed (`IMG_6804.MOV`). Canon sensor cleaning and menu access followed. The SD file matched the reviewed V7a package byte for byte. The marker confirms execution at ARM `_start` before the branch to `copy_and_restart()`. Later ML initialization remains unconfirmed.
+
+## 2026-12-18 • V7b restart entry
+
+- Added [opt-in V7b targets](README.md#v7b-restart-entry) with an ARM marker in the naked destination before BSS initialization. Preserved the V7a path and the stage 4 outer pulse.
+- Added linked validation, synthetic and package regressions, and a local integrity manifest. Four clean Arm GNU builds reproduced both binaries, ELFs, maps and SHA256SUMS. All 14 V7b, six V6, six V7a and 13 Prism tests passed with Ghidra 12.2.
+- The linked V7b image puts the reservation word before the relocation buffer. Updated the BSS and relocation checks and pinned both reviewed digests. The marker precedes the first zero store. The owner subsequently reported a sustained red lamp and failure to boot with the SD installed. Hardware tests are suspended. The recorded short–long–short group ends four frames before sustained red. The SD file still lacks an independent readback. The linked review found no V7b-specific fault. See the Prism hardware ledger.
+- Non-diagnostic boot objects matched after stripping debug information. The ordinary loader with fixed banner and V5 core was identical before and after the change. The full application still fails on undefined `PLAY_MODE` in console compilation on both trees. RWX linker warnings remain.
+- AI-assisted code, tests and documentation for this fork. Follow the upstream LLM policy before proposing any contribution.
+
+## 2026-12-18 • V7c BSS completion
+
+- Moved the [opt-in marker](README.md#v7c-bss-completion) past the last BSS store for stage 6. The new long–short–short group keeps the V7b delay, core size, BSS bounds and relocation base. V7b remains a separate target.
+- Three clean builds matched. All 53 tests passed including 14 V7c tests. The retained V5 through V7b packages matched. A separate Ghidra negative control rejected marker entry after just 127 stores. The ordinary application retains the existing `PLAY_MODE` error.
+- The owner recorded two long–short–short groups of 31, 11 and 11 lit frames each, followed by Canon sensor cleaning and responsive menus at power-on. The owner confirmed normal shutdown without battery removal. Independent SD readback and post-init attribution remain open.
+- AI-assisted diagnostics, tests, video analysis and documentation for this fork.
+
+## 2026-12-18 • V7d startup copies
+
+- Added the [opt-in V7d marker](README.md#v7d-startup-copies) after both copies. The memory layout, total delay and stage 4 outer loader are unchanged.
+- Three clean builds matched, and all 67 tests passed. A shortened first copy and a skipped second copy were rejected in separate emulator checks. V5 through V7c binaries matched.
+- The recording shows two short–short–long groups with 11, 11 and 31 lit frames each and nine dark frames after each pulse. The lamp cleared and Canon reached sensor cleaning and SET UP4. The owner confirmed normal shutdown without battery removal.
+- Independent card readback and hardware confirmation of the later branch edits and post-init hook remain open. The V7b incident remains unresolved.
+- AI-assisted diagnostics, tests, video analysis and documentation for this fork.
+
+## 2026-12-19 • V7e branch patching
+
+- Added an [opt-in long–short–long marker](README.md#v7e-branch-patching) after all four RAM branch edits and before inner cache synchronization. The marker size, total delay and memory layout remain the same as V7d.
+- Three builds matched. All 81 offline tests passed, including 14 V7e checks. Validation rejected temporary copies with missing calls or an incorrect destination. V6 through V7d packages were unchanged.
+- The owner recorded long–short–long twice, with 32/11/39 and 31/11/39 lit frames. Each gap lasted nine frames. The last pulse ran longer than the first both times despite equal programmed delays. The lamp cleared, Canon menus responded and the shutdown sequence looked normal. The owner confirmed a pass. No separate readback record was supplied.
+- AI-assisted source, tests, video analysis and documentation. The V7b incident remains open.
+
+## 2026-12-19 • V7f cache return
+
+- Added an [opt-in short–long–long marker](README.md#v7f-cache-return) immediately after the inner cache call. No changes to the default boot objects after stripping debug data or to the fixed-input loader.
+- Three clean builds matched. All 95 tests across Prism and the ML diagnostics passed. Five additional Ghidra controls rejected missed calls, incomplete cache processing and an incorrect Thumb destination. V5–V7e packages reproduced.
+- The ordinary application build still fails on undefined `PLAY_MODE`. Further missing definitions include button events and bitmap font tables. The diagnostic does not link the full application.
+- Observed short–long–long after insertion, with 11, 31 and 31 lit frames. The last light cleared at 9.053 s. The owner did not test power-on, shutdown or SD readback for V7f.
+- AI-assisted code, tests, video analysis and documentation.
+
+## 2026-12-19 • V7g relocated startup
+
+- Added the [long–long–short diagnostic](README.md#v7g-relocated-startup) at the existing call from relocated startup. The marker avoids stack writes. The linker moved the relocation buffer four bytes earlier within the same BSS bounds.
+- Three clean builds matched and all 109 tests passed. Five additional emulator controls rejected missing or incorrect calls, lost Thumb state and register corruption. Older packages reproduced. Ordinary boot objects matched after stripping debug data.
+- V7g passed. Video shows long–long–short at insertion with 31, 31 and 11 lit frames. The lamp cleared at 7.670 s. The owner separately confirmed normal power-on, shutdown and successful SD readback. No independent card comparison was available.
+- The full application still stops on undefined `PLAY_MODE`. AI-assisted source, tests, video analysis and documentation.
+
+## 2026-12-19 • V7h task creation wrapper
+
+- Added an opt-in [four-pulse marker](README.md#v7h-task-creation-wrapper) before the first memory check in `my_create_init_task()`. It preserves all three arguments and uses no stack.
+- Three clean builds matched and all 125 tests passed, including 15 V7h tests. Six additional emulator controls rejected altered copies. Earlier packages and ordinary boot objects reproduced.
+- V7h passed. The four insertion pulses lasted 11, 11, 11 and 31 frames. The lamp cleared at 8.903 s. The owner confirmed power-on and shooting, with familiar startup lights and delay. Shutdown and SD readback remain unverified.
+- The full application remains blocked by undefined `PLAY_MODE`. AI-assisted implementation, tests, video analysis and documentation.
+
+## 2026-12-19 • V7i initialization task entry
+
+- Added the opt-in [short–short–long–short marker](README.md#v7i-initialization-task-entry) inside `my_init_task()`. Halved the programmed wait unit and left the final lamp state OFF.
+- Verified four-argument preservation, the unchanged memory reservation and the pre-hook path under synthetic dispatch. Three builds matched and all 141 tests passed, including 16 V7i tests. Six altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
+- V7i passed at insertion. The marker lasted 0.767 s with 6, 6, 16 and 6 lit frames. The lamp cleared at 7.820 s. Power-on, shooting, shutdown and SD readback remain unverified.
+- The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.
+
+## 2026-12-19 • V7j pre-init hook
+
+- Added an opt-in [short–long–short–short marker](README.md#v7j-pre-init-hook) after the pre-init stage store. Added one dark wait after the fourth pulse to improve separation from later lamp activity.
+- Verified the stage write, hook return, memory reservation and all four forwarded arguments under synthetic dispatch. Three builds matched, all 158 tests passed including 17 V7j tests, and eight altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
+- V7j passed at insertion. The marker lasted 0.767 s with 6, 16, 6 and 6 lit frames. The dark gap before later light increased from one frame on V7i to six on V7j. The lamp cleared at 6.437 s. Power-on, shooting, shutdown and SD readback remain unverified.
+- The full build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.
+
+## 2026-12-19 • V7k post-init hook
+
+- Moved the opt-in [four-pulse marker](README.md#v7k-post-init-hook) to the post-init stage before the three-flash loop. The long pulse comes first.
+- Verified the call order, stages, six sleep requests and preserved task result with simulated returns. Three builds matched, all 176 tests passed including 18 V7k tests, and ten altered ELF copies failed as expected. Earlier packages and ordinary boot objects reproduced.
+- V7k passed at insertion. Its 16 / 6 / 6 / 6 frame pattern supports entry to the diagnostic post-hook after Canon initialization returned. The lamp cleared at 7.087 s. The video leaves hook completion unconfirmed.
+- The owner confirmed normal startup, shooting, Canon menu access, reviewing captured photos with the Play button, and shutdown. Startup lights were also reported at power-on. SD readback remains unverified.
+- This closes the planned V7 marker observations. The V7b incident remains open. The full application build still stops at undefined `PLAY_MODE`. AI-assisted implementation, validation, video analysis and documentation.

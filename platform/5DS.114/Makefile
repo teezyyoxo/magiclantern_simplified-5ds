@@ -1,0 +1,152 @@
+MODEL = 5DS
+FW_VERSION = 114
+
+TOP_DIR = ../..
+
+AUTOEXEC_BASE = 0x800000
+FIR_BASE = 0x800120
+
+#UPDATE_NAME_FIR = LOG_5DSR.FIR
+
+#dummy-master-fir: dummy-master.o
+#	$(call build,LD,$(LD) \
+#		-o $@ \
+#		-nostdlib \
+#		-e _start \
+#		-Ttext 0x40800120 \
+#		$^ \
+#	);
+#
+#clean:: 
+#	$(call rm_files, $(UPDATE_NAME_FIR) *.bin dummy-master-fir)
+#
+#build_fir: autoexec-fir.bin dummy-master-fir.bin
+#	python ../../../dumper/build_fir7.py -r -s autoexec-fir.bin -m dummy-master-fir.bin ../../../dumper/$(CANON_FIR) $(UPDATE_NAME_FIR)
+
+#CANON_FIR = 5DSR0112.FIR
+FIRMWARE_ID = 0x80000382
+MAIN_FIRMWARE_ADDR = 0xFE0A0000
+
+# user_mem_start from cstart struct. Align to 0x10 up
+RESTARTSTART = 0x1cc400
+
+# Cortex R4
+CFLAGS_PLATFORM += -mlong-calls
+PLATFORM_ARCH = armv7-r
+
+ML_BOOT_OBJ = boot-d678.o
+
+include ../Makefile
+.DEFAULT_GOAL := $(BUILD_DIR)/cam_complete
+
+# Opt-in, offline loader diagnostics. The platform's default build is upstream's.
+PRISM_OUT ?= $(CURDIR)/build/prism-v6
+PRISM_TREE ?= $(abspath $(TOP_DIR)/../prism)
+ROM ?= $(PRISM_TREE)/research/5ds/roms/1.1.4/ROM1.BIN
+export PRISM_TREE ROM
+.PHONY: prism-diagnostics prism-validate prism-test
+prism-diagnostics:
+	GMAKE="$(MAKE_COMMAND)" ./diagnostics/build.sh "$(PRISM_OUT)"
+prism-validate:
+	python3 -B diagnostics/validate.py "$(PRISM_OUT)" "$(ROM)"
+prism-test:
+	OUT="$(PRISM_OUT)" python3 -B diagnostics/test_validate.py ValidatorTests
+
+PRISM_V7_OUT ?= $(CURDIR)/build/prism-v7a
+.PHONY: prism-v7a prism-v7a-validate prism-v7a-test
+prism-v7a:
+	GMAKE="$(MAKE_COMMAND)" ./diagnostics/build.sh "$(PRISM_V7_OUT)" v7a
+prism-v7a-validate:
+	python3 -B diagnostics/validate.py --v7a "$(PRISM_V7_OUT)" "$(ROM)"
+prism-v7a-test:
+	OUT="$(PRISM_V7_OUT)" python3 -B diagnostics/test_validate.py V7Tests
+
+PRISM_V7B_OUT ?= $(CURDIR)/build/prism-v7b
+.PHONY: prism-v7b prism-v7b-validate prism-v7b-test
+prism-v7b:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7B_OUT)" v7b
+prism-v7b-validate:
+	python3 -B diagnostics/validate.py --v7b "$(PRISM_V7B_OUT)" "$(ROM)"
+prism-v7b-test:
+	OUT="$(PRISM_V7B_OUT)" python3 -B diagnostics/test_validate.py V7bTests V7bBundleTests
+
+PRISM_V7C_OUT ?= $(CURDIR)/build/prism-v7c
+.PHONY: prism-v7c prism-v7c-validate prism-v7c-test
+prism-v7c:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7C_OUT)" v7c
+prism-v7c-validate:
+	python3 -B diagnostics/validate.py --v7c "$(PRISM_V7C_OUT)" "$(ROM)"
+prism-v7c-test:
+	OUT="$(PRISM_V7C_OUT)" python3 -B diagnostics/test_validate.py V7cTests V7cBundleTests
+
+PRISM_V7D_OUT ?= $(CURDIR)/build/prism-v7d
+.PHONY: prism-v7d prism-v7d-validate prism-v7d-test
+prism-v7d:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7D_OUT)" v7d
+prism-v7d-validate:
+	python3 -B diagnostics/validate.py --v7d "$(PRISM_V7D_OUT)" "$(ROM)"
+prism-v7d-test:
+	OUT="$(PRISM_V7D_OUT)" python3 -B diagnostics/test_validate.py V7dTests V7dBundleTests
+
+PRISM_V7E_OUT ?= $(CURDIR)/build/prism-v7e
+.PHONY: prism-v7e prism-v7e-validate prism-v7e-test
+prism-v7e:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7E_OUT)" v7e
+prism-v7e-validate:
+	python3 -B diagnostics/validate.py --v7e "$(PRISM_V7E_OUT)" "$(ROM)"
+prism-v7e-test:
+	OUT="$(PRISM_V7E_OUT)" python3 -B diagnostics/test_validate.py V7eTests V7eBundleTests
+
+PRISM_V7F_OUT ?= $(CURDIR)/build/prism-v7f
+.PHONY: prism-v7f prism-v7f-validate prism-v7f-test
+prism-v7f:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7F_OUT)" v7f
+prism-v7f-validate:
+	python3 -B diagnostics/validate.py --v7f "$(PRISM_V7F_OUT)" "$(ROM)"
+prism-v7f-test:
+	OUT="$(PRISM_V7F_OUT)" python3 -B diagnostics/test_validate.py V7fTests V7fBundleTests
+
+PRISM_V7G_OUT ?= $(CURDIR)/build/prism-v7g
+.PHONY: prism-v7g prism-v7g-validate prism-v7g-test
+prism-v7g:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7G_OUT)" v7g
+prism-v7g-validate:
+	python3 -B diagnostics/validate.py --v7g "$(PRISM_V7G_OUT)" "$(ROM)"
+prism-v7g-test:
+	OUT="$(PRISM_V7G_OUT)" python3 -B diagnostics/test_validate.py V7gTests V7gBundleTests
+
+PRISM_V7H_OUT ?= $(CURDIR)/build/prism-v7h
+.PHONY: prism-v7h prism-v7h-validate prism-v7h-test
+prism-v7h:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7H_OUT)" v7h
+prism-v7h-validate:
+	python3 -B diagnostics/validate.py --v7h "$(PRISM_V7H_OUT)" "$(ROM)"
+prism-v7h-test:
+	OUT="$(PRISM_V7H_OUT)" python3 -B diagnostics/test_validate.py V7hTests V7hBundleTests
+
+PRISM_V7I_OUT ?= $(CURDIR)/build/prism-v7i
+.PHONY: prism-v7i prism-v7i-validate prism-v7i-test
+prism-v7i:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7I_OUT)" v7i
+prism-v7i-validate:
+	python3 -B diagnostics/validate.py --v7i "$(PRISM_V7I_OUT)" "$(ROM)"
+prism-v7i-test:
+	OUT="$(PRISM_V7I_OUT)" python3 -B diagnostics/test_validate.py V7iTests V7iBundleTests
+
+PRISM_V7J_OUT ?= $(CURDIR)/build/prism-v7j
+.PHONY: prism-v7j prism-v7j-validate prism-v7j-test
+prism-v7j:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7J_OUT)" v7j
+prism-v7j-validate:
+	python3 -B diagnostics/validate.py --v7j "$(PRISM_V7J_OUT)" "$(ROM)"
+prism-v7j-test:
+	OUT="$(PRISM_V7J_OUT)" python3 -B diagnostics/test_validate.py V7jTests V7jBundleTests
+
+PRISM_V7K_OUT ?= $(CURDIR)/build/prism-v7k
+.PHONY: prism-v7k prism-v7k-validate prism-v7k-test
+prism-v7k:
+	GMAKE="$(MAKE_COMMAND)" bash ./diagnostics/build.sh "$(PRISM_V7K_OUT)" v7k
+prism-v7k-validate:
+	python3 -B diagnostics/validate.py --v7k "$(PRISM_V7K_OUT)" "$(ROM)"
+prism-v7k-test:
+	OUT="$(PRISM_V7K_OUT)" python3 -B diagnostics/test_validate.py V7kTests V7kBundleTests

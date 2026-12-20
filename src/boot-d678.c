@@ -82,7 +82,9 @@ static void patch_thumb_branch(uint32_t pc, uint32_t dest)
 
     if (dest % 2) // Thumb target, use BL, firmware is Thumb
     {
-        uint32_t opcode = 0xd000f000; // BL fixed bits
+        uint32_t opcode = 0xd000f000; // BL
+        if ((*(volatile uint16_t *)(pc + 2) & 0xd000u) == 0x9000u)
+            opcode = 0x9000f000; // Preserve B.W
         uint32_t offset = dest - (pc + 4);
         uint32_t s = (offset >> 24) & 1;
         uint32_t i1 = (offset >> 23) & 1;
@@ -92,12 +94,14 @@ static void patch_thumb_branch(uint32_t pc, uint32_t dest)
         uint32_t j1 = (!(i1 ^ s)) & 0x1;
         uint32_t j2 = (!(i2 ^ s)) & 0x1;
 
-        *(uint32_t *)pc = opcode | (s << 10) | imm10 | (j1 << 29) | (j2 << 27) | (imm11 << 16);
+        uint32_t encoded = opcode | (s << 10) | imm10 | (j1 << 29) | (j2 << 27) | (imm11 << 16);
+        ((volatile uint16_t *)pc)[0] = encoded & 0xffff;
+        ((volatile uint16_t *)pc)[1] = encoded >> 16;
     }
     else // ARM target, use BLX
     {
         uint32_t opcode = 0xc000f000; // BLX fixed bits
-        uint32_t offset = dest - (pc + 4);
+        uint32_t offset = dest - ((pc + 4) & ~3u);
         uint32_t s = (offset >> 24) & 1;
         uint32_t i1 = (offset >> 23) & 1;
         uint32_t i2 = (offset >> 22) & 1;
@@ -106,7 +110,9 @@ static void patch_thumb_branch(uint32_t pc, uint32_t dest)
         uint32_t j1 = (!(i1 ^ s)) & 0x1;
         uint32_t j2 = (!(i2 ^ s)) & 0x1;
 
-        *(uint32_t *)pc = opcode | (s << 10) | imm10H | (j1 << 29) | (j2 << 27) | (imm10L << 17);
+        uint32_t encoded = opcode | (s << 10) | imm10H | (j1 << 29) | (j2 << 27) | (imm10L << 17);
+        ((volatile uint16_t *)pc)[0] = encoded & 0xffff;
+        ((volatile uint16_t *)pc)[1] = encoded >> 16;
     }
 }
 
@@ -117,6 +123,9 @@ static void my_bzero32(void *buf, size_t len)
 
 static void my_create_init_task(struct dryos_init_info *dryos, uint32_t init_task, uint32_t c)
 {
+#ifdef ML_DIAG_CREATE_ENTRY
+    ML_DIAG_CREATE_ENTRY;
+#endif
 #ifdef CONFIG_FIXUP_BOOT_MEMORY
     // DIGIC X (and 8?) re-use the same memory range for coprocessors and autoexec.bin
     // This leads into unexpected behaviour (camera crashes), as described below.
@@ -275,6 +284,9 @@ static void my_icache_invalidate(uint32_t addr, uint32_t size, uint32_t keep1, u
 #if defined CONFIG_DIGIC_VI // seen on 5D4, 750D, 7D2, 80D
 static void my_pre_cstart_func(void)
 {
+#ifdef ML_DIAG_RELOCATED_STARTUP
+    ML_DIAG_RELOCATED_STARTUP;
+#endif
     extern void pre_cstart_func(void);
     pre_cstart_func();
 }
@@ -284,6 +296,9 @@ void
 __attribute__((noreturn,noinline,naked))
 copy_and_restart(int offset)
 {
+#ifdef ML_DIAG_RESTART_ENTRY
+    asm volatile (ML_DIAG_RESTART_ENTRY);
+#endif
     // This function runs very early, before Canon initialisation code.
     // We want to edit their code to take control, but it's in ROM.
     // We copy the early code into a RWX region; the _reloc buffer
@@ -291,6 +306,9 @@ copy_and_restart(int offset)
     // but before doing so we make our edits.
 
     zero_bss();
+#ifdef ML_DIAG_BSS_CLEARED
+    asm volatile (ML_DIAG_BSS_CLEARED);
+#endif
 
     // Copy the firmware to somewhere safe in memory
     const uint8_t *const firmware_start = (void *)MAIN_FIRMWARE_ADDR;
@@ -303,6 +321,9 @@ copy_and_restart(int offset)
     blob_memcpy(new_image + firmware_len,
                 cstart_start,
                 cstart_start + CSTART_LEN);
+#endif
+#ifdef ML_DIAG_ROM_COPIED
+    asm volatile (ML_DIAG_ROM_COPIED);
 #endif
 
 #if defined(BR_CSTART) && defined(BR_BR_CSTART)
@@ -354,8 +375,15 @@ copy_and_restart(int offset)
     patch_thumb_branch(BR_BZERO32, (uint32_t)my_bzero32);
     patch_thumb_branch(BR_CREATE_ITASK, (uint32_t)my_create_init_task);
 
+#ifdef ML_DIAG_BRANCHES_PATCHED
+    asm volatile (ML_DIAG_BRANCHES_PATCHED);
+#endif
+
     // Make sure that our self-modifying code clears the cache
     sync_caches();
+#ifdef ML_DIAG_CACHE_RETURNED
+    asm volatile (ML_DIAG_CACHE_RETURNED);
+#endif
 
     // Jump to copied firmware code in our modified buffer.
 #ifdef CONFIG_DIGIC_VI

@@ -1,0 +1,241 @@
+# EOS 5DS • firmware 1.1.4
+
+Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
+
+## V6 build on the development Mac
+
+Run these checks from the Magic Lantern root against the existing `platform/5DS.114/build/prism-v6/` outputs and the adjacent Prism checkout. Neither command rebuilds the images.
+
+```sh
+gmake -C platform/5DS.114 prism-validate
+gmake -C platform/5DS.114 prism-test
+```
+
+For a separate clean reproduction, the opt-in build command is `gmake -C platform/5DS.114 prism-diagnostics`. Keep the read-only hardware archive outside all build and output directories.
+
+Use GNU make, Arm GNU 13.3.Rel1, a host C compiler, Python 3 and Ghidra headless with a supported JDK. The Apple Silicon defaults select the Arm installer under /Applications and Homebrew Ghidra under /opt/homebrew. Set ARM_BINPATH, GHIDRA_HEADLESS or PRISM_TREE to absolute paths for a different installation. The local research inputs are research/5ds/roms/1.1.4/ROM1.BIN and research/5ds/artifacts/prism-v5-confirmed.bin. Set `ROM` to override the ROM path for validation and tests. The build also accepts `V5_BASELINE` for the reference package.
+
+The opt-in target stages the current source in a temporary tree and invokes the existing platform compiler, linker, objcopy and xor_chk rules. Five objects form the minimal inner ELF. The target recreates the v5 package byte for byte, then rebuilds each outer loader against the same inner bytes. Files appear under build/prism-v6/. Existing platform build products remain available. Repeating the command performs another clean build and compares every published ELF and binary. PRISM_OUT selects another output directory.
+
+The validator checks the ROM identity, ELF entries, package contents, footer/XOR and placement of the outer markers. Ghidra executes the linked patcher in synthetic RAM and checks the four relocated branch targets. It stops at the first cache synchronization call. Physical cache behavior and subsequent camera startup are outside this test. The six regressions exercise malformed ROM and ELF inputs, inner payload identity, XOR corruption, XOR-neutral package changes and Thumb BLX alignment.
+
+The four optional instrumentation sites in src/reboot.c expand only when the diagnostic build includes the platform LED header for reboot.o. The independently applicable Thumb branch encoder changes live in src/boot-d678.c. The standard build target and release camera list are unchanged. See [the changelog](CHANGELOG.md) for the scope of testing.
+
+## Interpreting a hardware run
+
+Each candidate starts with one short pulse and a dark gap. The owner reported PASS and normal Canon boot for each of the three tests on December 10, 2026.
+
+| Build | Second group | Confirmed checkpoint | Owner video |
+|---|---|---|---|
+| v6a-xor | One long | Footer and XOR checks passed | `IMG_6786.MOV` |
+| v6b-signature | Two short | The ROM signature matched before the copy | `IMG_6787.MOV` |
+| v6c-handoff | Long, then short | Copy and startup sequence reached the instructions immediately preceding the call to `0x001CC400` | `IMG_6788.MOV` |
+
+The handoff build deliberately blanks the LED before its pair and restores the on state afterward. Early stock fallbacks, ordinary Canon card activity and watchdog timing can complicate interpretation. A normal menu or ambiguous later activity does not identify where the code ran. Use the established spare FAT32 setup, keep the prior image available, and finish card writes and eject before removing the card. No boot-flag or FIR installation procedure is part of these experiments.
+
+The companion Prism research repository owns research/5ds/notes/loader-2026-12-10.md (ROM map, fallback analysis and test ledger), research/5ds/artifacts/SHA256SUMS, and research/5ds/ghidra/PrismRelocCheck.java. All three V6 images embed the same 1,344-byte inner payload as V5. V6c emits its marker in the caller. The linked code then loads the destination into R3 and issues `BLX r3`. The marker alone establishes neither execution of that call nor arrival at the destination. V7a moves the second signal into the linked inner payload.
+
+## V7a inner entry
+
+From this fork’s root on `port/5ds-114-inner-v7`, use the same tools and the matching Prism `research/5ds-inner-v7` relocation script. These targets operate offline. The normal platform build and V6 targets do not enable the inner marker.
+
+```sh
+gmake -C platform/5DS.114 prism-v7a
+gmake -C platform/5DS.114 prism-v7a-validate prism-v7a-test
+```
+
+The first target stages a clean source tree. Repeat it to require byte-identical binaries, ELFs and maps. Override `PRISM_V7_OUT` consistently to use a fresh destination. The only complete package is `build/prism-v7a/prism-v7a-entry.bin` (5,344 bytes, SHA-256 `a46dec190ef51d156889e2e0f1b39f32dd424698287fe6a049d9d97fcb572f73`). The 1,536-byte core alone is unsuitable for SD boot. See Prism’s loader ledger for the owner test procedure and limits.
+
+Stage 4 retains the short outer pulse and omits all V6 success patterns. The loader may illuminate the LED during copy. At ARM `_start` the inner probe forces four dark ticks, emits **two long flashes** (three on, one off, repeated), then restores the on state. The final transition is outside the pair. The register and values come from this platform’s `consts.h` and match the V5/V6 disassembly. The probe saves R0–R3 in a balanced 16-byte frame within the preceding cache routine’s 24-byte stack footprint. It restores NZCVQ before the original non-linking branch. No calls, BSS or DryOS services are required by the probe.
+
+The validator checks the package, linked transfer, marker words, ARM continuation and moved BSS. Ghidra starts at the final load with a preloaded core, uses synthetic RAM, skips device barriers and shortens delays. It checks six LED writes, register and flag restoration, and four relocated branches through the first inner cache call. Six V7a regressions cover the marker and continuation, transfer literal and BLX, Thumb entry, replacement core, checksum and XOR-neutral changes. Physical cache behavior and later startup checkpoints remain separate questions.
+
+On December 11, 2026, the V7a pair was visible at card insertion with the power switch off and again at switch-on with the SD installed. Canon sensor cleaning and menu access followed. Readback matched the reviewed package. Prism’s hardware ledger records the videos and measurements. The next checkpoint is entry into `copy_and_restart()`.
+
+Keep the versioned filename on the host. Copy the package to the verified SD, check it there, rename it on the card to `AUTOEXEC.BIN`, then verify the final file. Alternative names and casing remain untested.
+
+The diagnostic implementation, validation and notes were developed with AI assistance for this fork. Upstream has specific disclosure and authorship restrictions for contributions. [Contribution guide](../../CONTRIBUTING.md) · [LLM policy](../../LLM_POLICY.md)
+
+## V7b restart entry
+
+**Hardware hold.** The owner reported a sustained red lamp and failure to start with the test SD inserted. Preserve existing evidence. Do not deploy this package or repeat the run. The commands below are for offline review only.
+
+Use WSL on Windows with LF source files, GNU make, Bash, host GCC, Python 3, Arm GNU 13.3.Rel1 for Linux x86-64 targeting arm-none-eabi, Ghidra 12.2 and a supported JDK. Run from the ML root with the matching Prism branch beside it. Set `PRISM_TREE` explicitly for other layouts. Use Linux tool paths without spaces. Keep private inputs and the hardware archive outside disposable outputs. The following assumes the Arm tools and Ghidra support directory are on the WSL PATH.
+
+```bash
+export ARM_BINPATH="$(dirname "$(command -v arm-none-eabi-gcc)")"
+export GHIDRA_HEADLESS="$(command -v analyzeHeadless)"
+export PRISM_TREE="$(realpath ../prism)"
+export ROM="$PRISM_TREE/research/5ds/roms/1.1.4/ROM1.BIN"
+python3 -B platform/5DS.114/diagnostics/test_validate.py V7bTests
+make -C platform/5DS.114 prism-v7b
+make -C platform/5DS.114 prism-v7b
+make -C platform/5DS.114 prism-v7b-validate
+make -C platform/5DS.114 prism-v7b-test
+```
+
+Each build stages fresh sources and checks an uninstrumented core against the V5/V6 payload digest. Stage 5 recompiles only the boot object for the core. The packaging step uses stage 4. Repeating the build compares both ELFs, maps, binaries and the manifest. Use `PRISM_V7B_OUT` for a new output directory. The normal build does not include the probe. Run V6 and V7a validation and tests with their separate output paths, and run Prism’s suite with `PRISM_HEADLESS` set. Compare archived package hashes independently.
+
+The short outer pulse is unchanged. The first inner ARM instruction must branch without link directly to `copy_and_restart`. The probe uses a balanced 16-byte R0–R3 frame, preserves NZCVQ and has no calls. Its four dark ticks precede short–long–short, with one dark tick after each flash and a final return to LED on. The total is 12 ticks, as in V7a. A tick is 0x00800000 loop iterations. The [owner-approved lamp crops](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/v7b-lamp.png) show 6, 16 and 7 lit frames with four dark frames after each. The lamp then stays visible for the remaining 24.8 s. This supports destination entry only. The SD file lacks an independent readback.
+
+The reviewed Windows build used Docker Desktop on WSL2 with Ubuntu 26.04, JDK 25 and the tools above. Match the updated Prism relocation script with this validator. The script receives both BSS bounds separately from the relocation base. Ghidra follows the final loader transfer and inner branch with synthetic RAM, shortened waits and skipped barriers. It checks all eight LED states, register restoration, the BSS sentinel, 128 ordered zero stores and four relocated branch destinations through the first inner cache call.
+
+The only complete V7b candidate is `build/prism-v7b/prism-v7b-restart.bin`, 5,408 bytes, SHA-256 `da96cf316f48988b971dc5845fdca56690c0b6a44797f7b27024a220d7596bf7`. The core alone is unsuitable for card use. The ARM branch at `0x001CC400` enters the marker at `0x001CC6DC`. Fall-through is at `0x001CC7C8`, first BSS store at `0x001CC85C`, BSS start at `0x001CCA40` and relocation base at `0x001CCA44`. The first word holds `ml_reserved_mem`. The reservation ends at `0x001CCC40`.
+
+Seven synthetic tests cover layout, instruction mutations, continuation, sequence, competing probes and digest handling. Seven bundle tests cover linked code, entry state, payload corruption, checksum, XOR-neutral changes, receipt corruption and a coordinated loader/receipt edit. The validator pins both SHA-256 values independently of the generated manifest. V7a has an independently verified SD readback. The V7b pattern can establish function entry only. Keep physical testing owner-controlled.
+
+## V7c BSS completion
+
+**Hardware observation.** The [Prism evidence](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7c-hardware-evidence) shows two long–short–short groups and a responsive Canon menu. The owner reports normal shutdown. The V7c SD file still lacks an independent readback. The V7b startup incident remains open. V7c tests whether control reaches the end of the zeroing loop before the first ROM copy. It has no recovery mechanism and does not address a later startup failure.
+
+Use the [V7b build environment](#v7b-restart-entry) and the matching V7c version of Prism's `PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7c
+make -C platform/5DS.114 prism-v7c
+make -C platform/5DS.114 prism-v7c-validate prism-v7c-test
+```
+
+The second build checks all seven files in `build/prism-v7c/` for equality. Set `PRISM_V7C_OUT` for an independent directory. The 5,408-byte package is `prism-v7c-bss-end.bin` with SHA-256 `d77971446a1b073e50034843d9c74f321dc6e472fc7989c4da71f8f402806f6e`. The inner core is 1,600 bytes. The targets check the uninstrumented payload first, use stage 6 for the boot object and retain stage 4 for the outer loader.
+
+The inner group is **long–short–short**, preceded by four dark ticks and followed by a return to LED on. Each flash has one dark tick after it. The total remains 12 ticks. This replaces the V7b group. A complete group on the verified image would support loop exit. A partial or missing group would leave the cause unresolved. The signal cannot independently verify physical RAM contents, subsequent relocation or normal startup.
+
+The linked ARM code branches from `0x001CC400` to `0x001CC6DC`. While the cursor is below the end, it branches to the store at `0x001CC85C` and returns to the comparison at `0x001CC6E8`. Loop exit falls through to the marker at `0x001CC6F0`. The ROM copy setup resumes at `0x001CC7DC`. Ghidra checks all 128 ordered zero stores and the zeroed region before the marker, snapshots the post-loop registers and flags, checks their restoration, then verifies all four branch edits. Six synthetic tests and eight bundle tests cover the loop, competing markers, instruction mutations, package and manifest checks.
+
+## V7d startup copies
+
+**Hardware observation.** The [Prism recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7d-hardware-evidence) shows two short–short–long groups followed by Canon sensor cleaning and SET UP4. The owner confirmed normal shutdown without battery removal. Independent SD readback remains open. Stage 7 signals after the two `blob_memcpy` loops and before the first branch edit. A complete **short–short–long** group supports reaching this boundary. The LED pattern alone cannot establish memory contents or later execution. A missing group does not identify the cause. The V7b incident remains open.
+
+Use the V7b environment with the matching V7d Prism Ghidra script. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7d
+make -C platform/5DS.114 prism-v7d
+make -C platform/5DS.114 prism-v7d-validate prism-v7d-test
+```
+
+The opt-in target checks the reference payload first, recompiles the boot object at stage 7 and uses stage 4 for packaging. The second build compares seven files. Set `PRISM_V7D_OUT` to use a fresh directory. The complete package is `build/prism-v7d/prism-v7d-romcopy.bin`, 5,408 bytes, SHA-256 `e83522e91d1731a104df5772c457d1bda8e06e26362704490132b1789f5059b4`. The core alone is incomplete.
+
+After four dark ticks the probe emits two short flashes and one long flash, each followed by one dark tick. The final LED-on store is outside the group. Ghidra compares the full BSS with both original ROM regions in place before PUSH and after POP. The marker starts at `0x001CC728` and ends at `0x001CC814`. All four branch edits follow the marker. Six synthetic tests and eight bundle tests cover loop bodies, bounds, competing markers, delay literals, register handling, patch continuation, package consistency and digests.
+
+## V7e branch patching
+
+**Successful hardware observation.** The [V7e recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7e-hardware-evidence) shows two long–short–long groups, responsive Canon menus on 1.1.4 and apparent normal shutdown. The owner confirmed a pass. No separate SD readback record was supplied. On the reviewed image, stage 8 marks return from the fourth existing patch call before inner cache synchronization. The V7b hang remains unexplained.
+
+Use the same environment as V7d with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. Run from the ML root.
+
+```sh
+make -C platform/5DS.114 prism-v7e
+make -C platform/5DS.114 prism-v7e
+make -C platform/5DS.114 prism-v7e-validate prism-v7e-test
+```
+
+The build reproduces the uninstrumented core, selects stage 8 for the boot object and packages with stage 4. A repeated build compares seven outputs. Set `PRISM_V7E_OUT` for a separate output directory. The complete 5,408-byte package is `build/prism-v7e/prism-v7e-patches.bin`, SHA-256 `03c91ea54702522ae67c56e2d3e9f58e29d9733e45ee1ecffc841823ccfe6e76`. The 1,600-byte core is incomplete.
+
+**Long–short–long.** The opening indication is separate. Two dark ticks precede the group, one dark tick follows each pulse, and a separate LED-on store follows the last gap. The total delay stays at 12 ticks. The marker starts at `0x001CC75C`, immediately after the fourth BL, and ends at `0x001CC848`. The inner cache call is at `0x001CC850`. A complete marker on the verified package would support reaching this point. It cannot prove the contents of RAM or subsequent startup.
+
+Six synthetic tests and eight package tests cover the two loops, four calls, literals, signal, continuation, competing markers, executable identity and file integrity. Ghidra checks both original copies at the first patch, each edit in sequence and preservation of the patched image across the probe. The host verifies the final four branch destinations and the rest of the copied bytes.
+
+## V7f cache return
+
+**Successful insertion observation.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7f-hardware-evidence) shows one short–long–long group and lamp clearance. The owner did not test power-on, shutdown or SD readback on V7f. Stage 9 checks whether the inner `sync_caches()` call returns before the branch to relocated startup. Use the V7e environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7f
+make -C platform/5DS.114 prism-v7f
+make -C platform/5DS.114 prism-v7f-validate prism-v7f-test
+```
+
+The output directory defaults to `build/prism-v7f/` under this platform. Set `PRISM_V7F_OUT` consistently for an alternate directory. The complete file is `prism-v7f-syncend.bin`, 5,408 bytes, SHA-256 `74dd0009a4a320fb82a9f7e890950c4b7c1ca9a5c457808fd2fe2ed70de32d49`. The 1,600-byte core alone is incomplete.
+
+**Short–long–long.** The opening indication is separate. Two dark ticks precede the group. Each flash has one dark tick after it. A separate LED-on store follows. V7f keeps the V7e memory layout, patch sites, total programmed delay and stage 4 outer loader. The cache call at `0x001CC760` returns to the marker at `0x001CC764`. The marker ends at `0x001CC850` before ADD R4 and BLX R4. The signal cannot establish physical cache coherency, entry at the relocated destination or ML initialization.
+
+Ghidra uses synthetic cache geometry and checks maintenance instruction order, the saved return PC, stack pointer, R4, all four edits and preservation across the marker. It models no physical cache or interrupt timing. The 14 tests cover the linked placement, marker bytes, entry state, branch sequence, transfer and package integrity. V7b remains unresolved.
+
+## V7g relocated startup
+
+**V7g passed.** The [insertion recording](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7g-hardware-evidence) shows long–long–short and lamp clearance. The owner separately confirmed normal power-on, shutdown and successful SD readback. Stage 10 places one **long–long–short** marker at entry to the ARM pre-cstart wrapper. Its existing caller is in the relocated Thumb startup block. The earlier cache-return site now carries only a symbol for validation. The separate outer indication, two dark ticks before the group, one dark tick after each pulse and final return to red follow the V7f convention.
+
+From the ML root, use the V7f toolchain and matching Prism `research/5ds/ghidra/PrismRelocCheck.java`.
+
+```sh
+make -C platform/5DS.114 prism-v7g
+make -C platform/5DS.114 prism-v7g
+make -C platform/5DS.114 prism-v7g-validate prism-v7g-test
+```
+
+The default platform output is `build/prism-v7g/`. Override `PRISM_V7G_OUT` for a fresh destination. The complete package is `prism-v7g-startup.bin`, 5,408 bytes, SHA-256 `7f0a324416e420bb63887303845344dee05d5b08313578e80e3a6e2e3b9faf4d`. The core alone is incomplete.
+
+The relocation base moved four bytes earlier to `0x001CCA40`. The total memory reservation is unchanged. Validation checks the four adjusted targets, cache return, Thumb entry at `0x001CCA4C`, BLX to the marker at `0x001CC604` and the tail call to stock Thumb code. The probe avoids the new stack and restores R2 and flags. The stock path overwrites R0, R1 and R3 before consuming their previous values. The two long pulses each lasted 31 frames and the short pulse lasted 11 frames at roughly 60 fps. The marker alone cannot confirm return from the stock routine or task creation. The earlier V7b hang remains unresolved.
+
+## V7h task creation wrapper
+
+**V7h passed.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7h-hardware-evidence) shows three short flashes followed by one long flash and eventual lamp clearance. The owner confirmed power-on and shooting, with the usual diagnostic startup delay. Shutdown and SD readback remain unverified. Stage 11 uses the existing BLX from relocated cstart into `my_create_init_task()`. The marker precedes the descriptor checks. Its only scratch registers are R3 and R12. The following two loads and compare replace these and NZCV. All three arguments, the stack and return address are preserved. The V7g diagnostic is absent. The four branch edits and total memory reservation retain the V7g layout.
+
+Use the V7g environment and the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7h
+make -C platform/5DS.114 prism-v7h
+make -C platform/5DS.114 prism-v7h-validate prism-v7h-test
+```
+
+The full package is `build/prism-v7h/prism-v7h-creator.bin` under this platform, 5,408 bytes, SHA-256 `f39333e1064b3a235c918bced03b1d048d47d78625607e25bc4d4c738f60847f`. Use `PRISM_V7H_OUT` for a separate output directory. The 1,600-byte core alone is incomplete.
+
+**Short–short–short–long.** Two dark ticks precede four pulses. A dark tick follows each pulse. The opening indication and later return to red are separate. The 12-tick marker starts at `0x001CC534` and ends at `0x001CC620`. Validation checks the descriptor, guard instructions, task pointer and handoff to `0xFE3F3FC8` offline. The observed marker supports wrapper entry. Task creation, ML initialization and recovery remain unverified.
+
+## V7i initialization task entry
+
+**V7i passed at insertion.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7i-hardware-evidence) shows four pulses of 6, 6, 16 and 6 frames at about 60 fps. A single dark frame separates the marker from later light. The lamp cleared at 7.820 s. Power-on, shooting, shutdown and SD readback remain unverified. Stage 12 places a single marker at the first statement of `my_init_task()` in `src/boot.h`. Only the staged 5DS.114 diagnostic supplies `ML_DIAG_INIT_ENTRY`. The linked prologue saves all four arguments before the marker uses R3, R12 and flags. No extra stack space is used by the marker. The creator keeps the existing memory checks and `0x840` reservation.
+
+Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7i
+make -C platform/5DS.114 prism-v7i
+make -C platform/5DS.114 prism-v7i-validate prism-v7i-test
+```
+
+The full package is `build/prism-v7i/prism-v7i-taskrun.bin` under this platform, 5,408 bytes, SHA-256 `443e3432606f3a23eed5347de7d1283d2b71b7e1b2dcf38c356bd800d82e3dc4`. Use `PRISM_V7I_OUT` for a separate output directory. The 1,600-byte core is incomplete.
+
+**Short–short–long–short.** Two dark units precede the group, with one dark unit between pulses. Each unit uses half V7h’s short loop count. The last pulse ends dark. Later activity, including possible equal post-hook pulses, is separate. The marker runs at `0x001CC62C` before the usage store and pre-hook. Validation injects a synthetic task launch after checking the handoff to Canon’s creator. It follows the saved arguments to stock Thumb entry. The observed sequence supports entry into `my_init_task()`. V7i alone cannot establish pre-hook entry, stock return, post-hook entry or full ML initialization.
+
+## V7j pre-init hook
+
+**V7j passed at insertion.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7j-hardware-evidence) shows four pulses of 6, 16, 6 and 6 frames at about 60 fps. Six dark frames separate the marker from later light. The lamp cleared at 6.437 s. Power-on, shooting, shutdown and SD readback remain unverified. Stage 13 rebuilds `boot_hooks.o` in the private diagnostic tree. The only marker runs in `diagnostics/boot_hooks.c` after the pre-init stage store and before the original lamp-off store and return. The task entry marker is absent. The reservation remains `0x840` bytes.
+
+Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7j
+make -C platform/5DS.114 prism-v7j
+make -C platform/5DS.114 prism-v7j-validate prism-v7j-test
+```
+
+The complete package is `build/prism-v7j/prism-v7j-preinit.bin` under this platform, 5,408 bytes, SHA-256 `e50590ed32048798002e20294cd3296b0c6e65007f174d7b8df8533e04208b95`. Use `PRISM_V7J_OUT` for a separate output directory. The 1,600-byte core is incomplete.
+
+**Short–long–short–short.** The long pulse is second. A one-unit dark wait after the last pulse helps separate the marker from later light. V7j uses V7i’s short wait unit. The marker spans `[0x001CC89C, 0x001CC97C)` and adds no stack operations. Validation follows a synthetic task dispatch through the hook and verifies the four arguments at stock Thumb entry. The observed marker supports reaching the pre-init stage. This V7j marker precedes hook return and stock initialization. See [V7k](#v7k-post-init-hook) for the later checkpoint.
+
+## V7k post-init hook
+
+**V7k passed at insertion on December 19, 2026.** The [recording analysis](https://github.com/teezyyoxo/prism/blob/research/5ds-inner-v7/research/5ds/notes/loader-2026-12-10.md#v7k-hardware-evidence) shows 16, 6, 6 and 6 lit frames at about 60 fps. The long pulse moved from second in V7j to first in V7k. The marker spans 4.552–5.335 s. Four dark frames separate the marker from later activity. The lamp cleared at 7.087 s.
+
+**Owner report.** The owner confirmed normal startup, shooting, Canon menu access, reviewing captured photos with the Play button, and shutdown. The owner also saw the startup lights at power-on, as with earlier diagnostic images. The recording covers insertion only. The power-on pulse sequence was not measured. SD readback remains unverified.
+
+Stage 14 puts the marker in `diagnostics/boot_hooks.c` after `boot_post_init_task()` stores its stage word and before the existing sleep loop. The pre-hook returns to its original stage store and lamp-off behavior. The reservation stays at `0x840` bytes.
+
+Use the V7g environment with the matching Prism `research/5ds/ghidra/PrismRelocCheck.java`. From the ML root run
+
+```sh
+make -C platform/5DS.114 prism-v7k
+make -C platform/5DS.114 prism-v7k
+make -C platform/5DS.114 prism-v7k-validate prism-v7k-test
+```
+
+The complete package is `build/prism-v7k/prism-v7k-postinit.bin` under this platform, 5,408 bytes, SHA-256 `c5e14de3da10950815aa1e34dc5fd4d1296fa6854176380673ca55442a152aaa`. Use `PRISM_V7K_OUT` for a separate output directory. The 1,600-byte core is incomplete.
+
+**Long–short–short–short.** The first pulse is long. The marker at `[0x001CC8CC, 0x001CC9AC)` keeps V7j’s wait lengths and final dark interval. Three equal flashes may follow. They come from the original loop, which requests six 250 ms sleeps. The shared card lamp can obscure the sequence.
+
+The validator checks entry to Canon initialization with all four arguments and supplies a simulated return. It checks the post-hook stage, marker, sleep calls, completion stage and task return with the original result. The observed marker supports entry to the post-hook after the stock call returned. The recording shows 86 consecutive lit frames after the gap, then a final one-frame flash after 14 dark frames. This does not resolve three separate sleep-based pulses. Hook completion, the final task return and full ML initialization remain unverified on hardware.
+
+**Next build.** This closes the planned V7 observations. The full application still stops at undefined `PLAY_MODE`. Verify GUI state, button events and bitmap fonts for 5DS.114. Canon playback working on the camera does not establish the port’s constants. The unresolved V7b startup failure remains a reliability concern and does not block offline compilation.
