@@ -644,7 +644,13 @@ void ml_assert_handler(char* msg, char* file, int line, const char* func)
 #ifdef CONFIG_DIGIC_678X
     uart_printf("[SJE] ml_assert_msg: %s", assert_msg);
 #endif
-    backtrace_getstr(assert_msg + len, sizeof(assert_msg) - len);
+#ifdef CONFIG_5DS_114
+    // A full diagnostic leaves only the terminator. Do not append a trace.
+    if (len >= 0 && (size_t)len < sizeof(assert_msg) - 1)
+#endif
+    {
+        backtrace_getstr(assert_msg + len, sizeof(assert_msg) - len);
+    }
     request_crash_log(2);
 }
 

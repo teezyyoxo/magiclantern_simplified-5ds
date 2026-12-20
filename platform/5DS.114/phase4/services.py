@@ -1,6 +1,7 @@
 """Reviewed 5DS.114 Thumb entry points and direct stock BL call sites."""
 
 SERVICES = {
+    "uart_printf": (0xfe465788, (0xfe0a3820, 0xfe0a3744)),
     # No direct caller identified. Check the request, callback, cache and
     # diagnostic in the wrapper itself and replay both paths in test_clock.
     "LoadCalendarFromRTC": (0xfe460fa0, ()),

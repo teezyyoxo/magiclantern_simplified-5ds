@@ -27,6 +27,7 @@ VENEERS = {
 SYMBOLS = {
     "task_dispatch_hook": 0x46ec, "task_trampoline": 0x80001723,
     "current_task": 0x44f4, "DryosDebugMsg": 0x269,
+    "vsnprintf": 0x1d70,
     "gui_main_struct": 0x4b80, "gui_main_task": 0xfe12b1f1,
     "gui_init_end": 0xfe461729, "SetGUIRequestMode": 0xfe480075,
     "_rgb_vram_info": 0xdb5c, "bmp_vram_info": 0xdb60, "XimrExe": 0xfe268b15,
@@ -58,6 +59,15 @@ def check_objects(build, rom):
               "initial hook slot")
     v.require(struct.unpack_from("<II", rom, 0xea43ac) == (0xe51ff004, 0xfe0f782d),
               "initial context veneer")
+    v.require(struct.unpack_from("<II", rom, 0xe9a0e8 + symbols["vsnprintf"]) ==
+              (0xe51ff004, 0x8000704d), "vsnprintf veneer")
+    v.require(v.decode_thumb(rom, 0xea4858, 0x80007284) == ("blx", 0x80006fcc)
+              and struct.unpack_from("<II", rom, 0xea45a0) == (0xe51ff004, symbols["uart_printf"])
+              and rom.startswith(b"!!! ERROR !!!\n\0", 0xea4c54), "console diagnostic")
+    v.require(v.word(rom, 0x4657c4) == 0x1b570, "console stream")
+    for pc, target in ((0xfe465794, 0xfe127850), (0xfe46579c, 0xfe1277d4)):
+        v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", target),
+                  f"console call at {pc:#x}")
     v.require("_prop_request_change" not in symbols, "property writes must stay disabled")
     v.require(v.word(rom, 0x64ab14) == 0xfe64a9f9 and v.word(rom, 0x64ab18) == 0xfc64
               and rom.startswith(b"CancelDateTimer\0", 0x64ab64), "MenuMain date timer")

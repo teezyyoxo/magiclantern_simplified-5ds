@@ -96,6 +96,8 @@ THUMB_FN(0xFE268B14,  XimrExe)                             /* RefreshVrmsSurface
 
 /** Debug messages **/
 THUMB_FN(     0x268,  DryosDebugMsg)
+// Stock console printf and flush. RAM 80007284 calls it via 80006FCC.
+THUMB_FN(0xFE465788, uart_printf)
 
 /** Dumper **/
 THUMB_FN(0xFE1B1690,  dump_file)

@@ -55,7 +55,7 @@ class Replay:
         cpu.reg_write(REGS[1], result >> 32 & FAIL)
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
 
-    def call(self, name, args, expected, *calls, wide=False):
+    def call(self, name, args, expected, *calls, wide=False, limit=1000):
         self.pending = deque(calls)
         cpu = self.cpu
         for index, reg in enumerate(REGS):
@@ -69,7 +69,7 @@ class Replay:
             entry = SERVICES[name][0] | 1
         else:
             entry = name
-        cpu.emu_start(entry, STOP, count=1000)
+        cpu.emu_start(entry, STOP, count=limit)
         v.require(cpu.reg_read(UC_ARM_REG_PC) == STOP and not self.pending, f"{name} dispatch")
         v.require(cpu.reg_read(UC_ARM_REG_SP) == STACK, f"{name} stack balance")
         result = cpu.reg_read(REGS[0])

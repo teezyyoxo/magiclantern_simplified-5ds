@@ -175,3 +175,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Bound the 5DS.114 dispatch slot and Thumb trampoline in the ordinary application. Preserve an occupied slot and require an intact initial task frame before changing its entry.
 - The offline ARM replay ran the stock task constructor, selected switch path, compiled ML hook and trampoline with a synthetic GUI mapping. Six undefined symbols remain at ten sites. No hardware test took place. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 debug output
+
+- Traced `uart_printf` to the stock console and verified the bounded formatting veneer. Skip the backtrace append when the 5DS assertion fills its buffer. The [ARM replay](phase4/README.md#debug-output) checks formatted bytes, argument order, truncation and failed writes. Physical serial output remains unverified.
+- Four wrong bindings and three altered task or assertion checks failed offline. The previous fixtures, pinned task binaries, preview, 18 V7k tests and 80D.103 control passed. Five undefined names remain at nine sites. No camera or card was used. Codex assisted with analysis, implementation, testing and documentation.

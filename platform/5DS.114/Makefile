@@ -197,6 +197,16 @@ $(BUILD_DIR)/dispatch-test.elf: $(BUILD_DIR)/dispatch-test.o $(BUILD_DIR)/stubs.
 prism-phase4-dispatch-test: prism-phase4-platform-test $(BUILD_DIR)/dispatch-test.elf
 	python3 -B phase4/test_dispatch.py "$(ROM)" "$(BUILD_DIR)/dispatch-test.elf"
 
+$(BUILD_DIR)/debug-test.o: phase4/test_debug.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/debug-stdio.o: $(SRC_DIR)/stdio.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/debug-test.elf: $(BUILD_DIR)/debug-test.o $(BUILD_DIR)/debug-stdio.o $(BUILD_DIR)/stubs.o
+	$(LD) -N -Ttext=0x100000 -e test_debug --gc-sections -o $@ $^
+.PHONY: prism-phase4-debug-test
+prism-phase4-debug-test: prism-phase4-platform-test $(BUILD_DIR)/debug-test.elf
+	python3 -B phase4/test_debug.py "$(ROM)" "$(BUILD_DIR)/debug-test.elf"
+
 $(BUILD_DIR)/clock-test.o: phase4/test_clock.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
 $(BUILD_DIR)/clock-test.elf: $(BUILD_DIR)/clock-test.o $(BUILD_DIR)/stubs.o

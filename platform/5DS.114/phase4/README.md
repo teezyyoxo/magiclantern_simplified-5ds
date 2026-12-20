@@ -50,25 +50,31 @@ make -C platform/5DS.114 prism-phase4-gui-test
 make -C platform/5DS.114 prism-phase4-property-test
 make -C platform/5DS.114 prism-phase4-clock-test
 make -C platform/5DS.114 prism-phase4-dispatch-test
+make -C platform/5DS.114 prism-phase4-debug-test
 make -C platform/5DS.114 prism-phase4-io-test
 make -C platform/5DS.114 prism-phase4-video-test
 make -C platform/5DS.114 -j4 build/autoexec.bin
 ```
 
-**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to 10 at 18 sites. Calendar reads reduced it to nine at 13 sites and date timer cancellation to eight at 12 sites. The dispatch slot and trampoline reduced that to **six at ten sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
+**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to 10 at 18 sites. Calendar reads reduced it to nine at 13 sites and date timer cancellation to eight at 12 sites. The dispatch slot and trampoline reduced that to six at ten sites. Console output brought it to **five at nine sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
 
 | Remaining area | Names | Reported sites |
 | --- | ---: | ---: |
 | Shared memory and ENGIO | 3 | 7 |
-| Debug output | 1 | 1 |
 | Card and partition access | 2 | 2 |
-| **Total** | **6** | **10** |
+| **Total** | **5** | **9** |
 
 ### Task dispatch
 
 [The replay](test_dispatch.py) builds one task using the 5DS.114 constructor at 80001746, the ARM veneer at 80006DD8 and the Thumb context builder at FE0F782C. A synthetic free list and stack replace the live system. The saved PC is 80001723. The dispatcher at 80000836 calls the slot at 46EC with the reason, previous task and next task. The [compiled ML hook](test_dispatch.c) uses one inert test mapping for the real GUI entry.
 
 The test checks that only the matching task entry changes, that the trampoline passes the original argument and that an occupied slot, a late call and invalid frames leave the task alone. Interrupt helpers, the final context switch, task body and teardown are simulated. No scheduler or live GUI runs. The separate task core has no dispatch hook.
+
+### Debug output
+
+[The assertion fixture](test_debug.c) links ML's `snprintf` and the normal assertion handler. [The replay](test_debug.py) executes the stock bounded formatter, console formatter, stream callback and flush against synthetic RAM. ML's `uart_printf` name refers to the console function at FE465788. Stock calls include FE0A3820 and the formatter's own error path at 80007284 via the ARM veneer at 80006FCC.
+
+The checks cover register and stack arguments, literal percent signs, the 511-byte message limit, trace space, a non-writable stream and a failed write. The console can return a positive character count even on a failed flush. The test checks the bytes and stream error separately. Locks, the device write, task name, stack trace and crash request are simulated. No physical UART route or live assertion handling has been verified. Crash logging and the Canon assertion hook remain disabled.
 
 ### File and memory tests
 
