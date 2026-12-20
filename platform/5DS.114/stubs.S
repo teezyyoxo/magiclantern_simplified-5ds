@@ -106,8 +106,10 @@ THUMB_FN(0xFE465806,  call)
 THUMB_FN(0xFE460FA0, LoadCalendarFromRTC)
 
 /** GUI timers **/
-THUMB_FN(0xFE52B6AA,  SetHPTimerNextTick)                   // same "worker" function as SetHPTimerAfterNow
-THUMB_FN(0xFE52B65A,  SetHPTimerAfterNow)                   // from error message
+/* FE5DC8A2 and FE5DC8B2 call the relative timer. Both wrappers read the
+ * same 20-bit counter and dispatch to FE52B63E. */
+THUMB_FN(0xFE52B702, SetHPTimerAfterNow)
+THUMB_FN(0xFE52B752, SetHPTimerNextTick)
 /* MenuMain schedules the date callback at FE64AA48 and keeps its
  * handle at FC64. FE6DE12E calls the no-argument cancellation wrapper. */
 THUMB_FN(0xFE46D90C, SetTimerAfter)

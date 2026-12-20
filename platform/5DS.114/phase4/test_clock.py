@@ -133,6 +133,52 @@ def check_date_timer(r, rom):
     print("PASS: date handle, slow timer scheduling, collision, cancellation and errors")
 
 
+def check_high_precision(r):
+    # Only a synthetic read-only register page exists in this emulator.
+    r.cpu.mem_map(0xc0242000, 0x1000, UC_PROT_READ)
+    counter, state = 0xc0242014, 0x57f4
+    r.code = [(0xfe52b570, 0xfe52b7b6), (0xfe50f32e, 0xfe50f332),
+              (0xfe305624, 0xfe30562e)]
+    after, tick = "SetHPTimerAfterNow", "SetHPTimerNextTick"
+    callback, overrun, context = 0xfe000001, 0xfe000011, 0x1234
+    args = (callback, overrun, context)
+    r.store(state, 1)
+    r.call(after, (1, *args), 0x17)
+    r.call(tick, (10, 1, *args), 0x17)
+    r.store(state, 0)
+    r.call(after, (0x100000, *args), 3)
+    r.call(tick, (0x100000, 1, *args), 3)
+    r.call(tick, (0, 0x100000, *args), 3)
+    r.store(counter, 0xabc00011)
+    r.call(after, (0, *args), 0x15, (overrun & ~1, (0x11, context), 0))
+    # 0xffff0 + 0x20 wraps to 0x10. At 0x11 this deadline just passed.
+    r.call(tick, (0xffff0, 0x20, *args), 0x15, (overrun & ~1, (0x10, context), 0))
+
+    node, channel = 0x110500, 0x110540
+    active, waiting, free, channels = (state + n for n in (0x1c, 0x24, 0x2c, 0x34))
+    make_ring(r, free)
+    r.call(after, (1, *args), 5, ENTER, LEAVE)
+    for name, params, now, deadline in (
+        (after, (1000,), 50, 1050),
+        (tick, (0xffff0, 0x30), 0xffff8, 0x100020),
+    ):
+        r.store(counter, now)
+        r.store(state + 4, 27)
+        make_ring(r, active)
+        make_ring(r, waiting)
+        make_ring(r, free, node)
+        make_ring(r, channels, channel)
+        r.store(channel + 8, 0x42)
+        # Run the real queue insertion. Stop at the hardware programming call.
+        r.call(name, (*params, *args), 54, ENTER,
+               (0xfe50f7c8, (0x42, now, deadline, 1), 0), LEAVE)
+        v.require(r.load(active + 4) == node and r.load(node + 16) == channel,
+                  f"{name} active timer")
+        v.require(struct.unpack("<4I", r.cpu.mem_read(node + 20, 16)) ==
+                  (now, deadline, callback, context), f"{name} deadline and callback")
+    print("PASS: both high-precision wrappers, 20-bit wrap, overrun and channel assignment")
+
+
 if __name__ == "__main__":
     rom = Path(sys.argv[1]).read_bytes()
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
@@ -140,3 +186,4 @@ if __name__ == "__main__":
     replay.cpu.mem_map(0x4000, 0x1f000, UC_PROT_READ | UC_PROT_WRITE)
     check_calendar(replay, Path(sys.argv[2]))
     check_date_timer(replay, rom)
+    check_high_precision(replay)

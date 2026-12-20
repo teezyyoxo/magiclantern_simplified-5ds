@@ -49,6 +49,12 @@ def check_objects(build, rom):
     v.require("_prop_request_change" not in symbols, "property writes must stay disabled")
     v.require(v.word(rom, 0x64ab14) == 0xfe64a9f9 and v.word(rom, 0x64ab18) == 0xfc64
               and rom.startswith(b"CancelDateTimer\0", 0x64ab64), "MenuMain date timer")
+    for pc, target in ((0xfe52b722, 0xfe50f32e), (0xfe52b77c, 0xfe50f32e),
+                       (0xfe52b73c, 0xfe52b63e), (0xfe52b7a2, 0xfe52b63e)):
+        v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", target),
+                  f"high-precision timer call at {pc:#x}")
+    v.require(v.decode_thumb(rom, 0x50f32e, 0xfe50f32e) == ("b.w", 0xfe305624)
+              and v.word(rom, 0x3057a8) == 0xc0242000, "timer counter source")
     v.require(v.word(rom, 0x46117c) == 0x22918 and v.word(rom, 0x461180) == 0xfe460eab
               and rom.startswith(b"[RTC] LoadCalenderFromRTC ", 0x461194), "RTC reader")
     for pc, kind, target in ((0xfe460fb2, "blx", 0xfe3f44e8),

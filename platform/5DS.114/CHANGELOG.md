@@ -160,3 +160,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Bound CancelDateTimer and corrected the inherited SetTimerAfter and CancelTimer entries. Under emulation the stock menu routine scheduled its own callback and canceled only that handle, preserving another timer in the same hash bucket. Checks covered repeated cancellation, an empty pool and the zero-delay callback.
 - The clean application link is down to eight missing names at 12 sites. Both inherited high-precision timer bindings still require correction. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • Phase 4 high-precision timers
+
+- Corrected both timer entries used by ML's startup fade. Replayed the 20-bit counter, fifth argument, overrun callbacks, queue insertion and channel assignment. The timer register and hardware programming call were simulated.
+- All six deliberately changed clock or timer bindings failed the platform check. A caller using the wrong month failed the calendar replay. The remaining link count is unchanged. Codex assisted with analysis, code, tests and documentation.

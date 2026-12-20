@@ -7,6 +7,10 @@ SERVICES = {
     "SetTimerAfter": (0xfe46d90c, (0xfe64aa1a, 0xfe64aa48, 0xfe52d3ee)),
     "CancelTimer": (0xfe46d97e, (0xfe64aa74, 0xfe107f06)),
     "CancelDateTimer": (0xfe64aa64, (0xfe6de12e,)),
+    "SetHPTimerAfterNow": (0xfe52b702, (0xfe5dc8a2, 0xfe5dc8b2)),
+    # The five-argument wrapper has no identified external caller. Both
+    # outgoing calls are checked against those of the relative timer.
+    "SetHPTimerNextTick": (0xfe52b752, ()),
     "prop_register_slave": (0xfe465c12, (0xfe0a5afc, 0xfe1120ce, 0xfe111b26)),
     "_prop_cleanup": (0xfe4661f4, (0xfe0f0660, 0xfe111afa, 0xfe1681a8)),
     "GUI_Control": (0xfe12b396, (0xfe0f1a1a, 0xfe1bab28)),
