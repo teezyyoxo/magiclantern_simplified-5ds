@@ -634,12 +634,13 @@ struct audio_level
 static inline int16_t
 audio_read_level( int channel )
 {
-        #if defined(CONFIG_DIGIC_8X)
-        // crashes on DIGIC 8+, untested but doesn't crash on D67
+        #if defined(CONFIG_DIGIC_8X) || defined(CONFIG_5DS_114)
+        // The legacy meter registers are unverified on the 5DS.
         return 0;
-        #endif
+        #else
         uint32_t *audio_level = (uint32_t*)( 0xC0920000 + 0x110 );
         return (int16_t) audio_level[channel];
+        #endif
 }
 
 struct audio_level *get_audio_levels(void);

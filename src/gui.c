@@ -112,13 +112,30 @@ void ml_gui_main_task()
     memcpy(funcs, (void*)GMT_FUNCTABLE, 4*GMT_NFUNCS);
 
     gui_init_end(); // no params?
-#ifdef CONFIG_5DS_114
-    ml_gui_running = 1;
-#endif
 
     while(1)
     {
-        #if defined(CONFIG_550D) || defined(CONFIG_7D)
+        #if defined(CONFIG_5DS_114)
+        /* Do not signal readiness or enter DryOS with an invalid queue.
+         * A failed receive leaves the previous output word untouched. */
+        struct msg_queue *queue = gui_main_struct.msg_queue;
+        if (!queue || IS_ERROR(queue))
+        {
+            ml_gui_running = 0;
+            msleep(20);
+            continue;
+        }
+        ml_gui_running = 1;
+        event = NULL;
+        if (msg_queue_receive(queue, &event, 0))
+        {
+            ml_gui_running = 0;
+            msleep(20);
+            continue;
+        }
+        if (gui_main_struct.counter)
+            gui_main_struct.counter--;
+        #elif defined(CONFIG_550D) || defined(CONFIG_7D)
         msg_queue_receive(gui_main_struct.msg_queue_550d, &event, 0);
         gui_main_struct.counter_550d--;
         #elif defined(CONFIG_R) || defined(CONFIG_RP) || defined(CONFIG_850D) || defined (CONFIG_R5) || defined(CONFIG_SX70) || defined(CONFIG_M6II)

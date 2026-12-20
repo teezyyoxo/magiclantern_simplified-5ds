@@ -84,6 +84,7 @@ def replay(rom, payload, s, case):
     # Run the linked GUI prologue up to its first receive. No button
     # event is needed to distinguish a running GUI from a missing hook.
     if not occupied and case != "no GUI":
+        r.store(SYMBOLS["gui_main_struct"] + 0x30, 0x102)
         r.pending = deque([(SYMBOLS["gui_init_end"] & ~1, (), 0)])
         r.cpu.emu_start(s["ml_gui_main_task"], s["msg_queue_receive"], count=200)
         v.require(not r.pending and r.cpu.reg_read(UC_ARM_REG_PC) == s["msg_queue_receive"]

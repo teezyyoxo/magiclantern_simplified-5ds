@@ -3863,7 +3863,7 @@ clearscreen_loop:
                     goto clearscreen_loop;
             }
             bmp_off();
-            while ((get_halfshutter_pressed() || dofpreview)) msleep(100);
+            while (!ml_shutdown_requested && (get_halfshutter_pressed() || dofpreview)) msleep(100);
             bmp_on();
             #ifdef CONFIG_ZOOM_BTN_NOT_WORKING_WHILE_RECORDING
             msleep(100);
@@ -4074,10 +4074,11 @@ livev_hipriority_task( void* unused )
         //~ vsync(&YUV422_LV_BUFFER_DISPLAY_ADDR);
         fps_ticks++;
 
-        while (is_mvr_buffer_almost_full())
+        while (!ml_shutdown_requested && is_mvr_buffer_almost_full())
         {
             msleep(100);
         }
+        if (ml_shutdown_requested) return;
 
         int zd = zebra_draw && (lv_luma_is_accurate() || PLAY_OR_QR_MODE) && (zebra_rec || NOT_RECORDING); // when to draw zebras (should match the one from draw_zebra_and_focus)
         if (!zd) digic_zebra_cleanup();
@@ -4088,8 +4089,9 @@ livev_hipriority_task( void* unused )
         
         if (!zebra_should_run())
         {
-            while (clearscreen == 1 && (get_halfshutter_pressed() || dofpreview)) msleep(100);
-            while (RECORDING_H264_STARTING) msleep(100);
+            while (!ml_shutdown_requested && clearscreen == 1 && (get_halfshutter_pressed() || dofpreview)) msleep(100);
+            while (!ml_shutdown_requested && RECORDING_H264_STARTING) msleep(100);
+            if (ml_shutdown_requested) return;
             if (!zebra_should_run())
             {
                 digic_zebra_cleanup();
@@ -4100,10 +4102,11 @@ livev_hipriority_task( void* unused )
                 #ifdef CONFIG_RAW_LIVEVIEW
                 if (raw_flag) { raw_lv_release(); raw_flag = 0; }
                 #endif
-                while (!zebra_should_run()) 
+                while (!ml_shutdown_requested && !zebra_should_run())
                 {
                     msleep(100);
                 }
+                if (ml_shutdown_requested) return;
                 vram_params_set_dirty();
                 zoom_overlay_triggered_by_focus_ring_countdown = 0;
                 crop_set_dirty(10);
@@ -4261,7 +4264,7 @@ livev_hipriority_task( void* unused )
 static void loprio_sleep()
 {
     msleep(200);
-    while (is_mvr_buffer_almost_full()) msleep(100);
+    while (!ml_shutdown_requested && is_mvr_buffer_almost_full()) msleep(100);
 }
 
 #if defined(LV_OVERLAYS_MODE) && defined(CONFIG_COMPOSITOR_DEDICATED_LAYER)

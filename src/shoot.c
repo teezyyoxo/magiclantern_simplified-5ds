@@ -5506,6 +5506,8 @@ shoot_task( void* unused )
         }
         if (!err && msg != 1) err = DRYOS_WAIT_TIMEOUT;
         if (AcquireRecursiveLock(shoot_task_rlock, 0)) return;
+        /* Shutdown may have arrived while another task held the lock. */
+        if (ml_shutdown_requested) break;
 #else
         ReleaseRecursiveLock(shoot_task_rlock);
         int err = msg_queue_receive(shoot_task_mqueue, (struct event**)&msg, delay);        

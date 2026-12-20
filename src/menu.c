@@ -106,6 +106,15 @@ int take_semapore_dbg(int sem, int timeout, int line)
 
 static struct semaphore * menu_sem;
 extern struct semaphore * gui_sem;
+
+static inline void signal_menu_task(void)
+{
+#ifdef CONFIG_5DS_114
+    if (!ml_tasks_running()) return;
+#endif
+    give_semaphore(gui_sem);
+}
+
 static struct semaphore * menu_redraw_sem;
 static int menu_damage;
 static int menu_shown = false;
@@ -5287,7 +5296,7 @@ handle_ml_menu_keys(struct event * event)
             my_menu_dirty = 1;
             #else
             // close ML menu
-            give_semaphore(gui_sem);
+            signal_menu_task();
             #endif
         }
         break;
@@ -5304,7 +5313,7 @@ handle_ml_menu_keys(struct event * event)
     case BGMT_PRESS_HALFSHUTTER: // If they press the shutter halfway
         //~ menu_close();
         redraw_flood_stop = 1;
-        give_semaphore(gui_sem);
+        signal_menu_task();
         return 1;
     
     #if !defined(CONFIG_500D) && !defined(CONFIG_5DC) // LV is Q
@@ -5620,14 +5629,14 @@ void
 gui_stop_menu( )
 {
     if (gui_menu_shown())
-        give_semaphore(gui_sem);
+        signal_menu_task();
 }
 
 void
 gui_open_menu( )
 {
     if (!gui_menu_shown())
-        give_semaphore(gui_sem);
+        signal_menu_task();
 }
 
 int FAST
@@ -6427,7 +6436,7 @@ int handle_ml_menu_erase(struct event *event)
 
         if (gui_state == GUISTATE_IDLE || (gui_menu_shown() && !beta_should_warn()))
         {
-            give_semaphore( gui_sem );
+            signal_menu_task();
             return 0;
         }
     }
@@ -6437,7 +6446,7 @@ int handle_ml_menu_erase(struct event *event)
         /* some cameras will trigger the Q menu (with photo settings) from a joystick press, others will do nothing */
         if (gui_state == GUISTATE_IDLE || gui_state == GUISTATE_QMENU)
         {
-            give_semaphore( gui_sem );
+            signal_menu_task();
             return 0;
         }
     }
@@ -6657,7 +6666,7 @@ int handle_quick_access_menu_items(struct event * event)
         #endif
         {
             select_menu("Expo", 0);
-            give_semaphore( gui_sem ); 
+            signal_menu_task();
             return 0;
         }
         #ifdef CURRENT_GUI_MODE_2
@@ -6667,7 +6676,7 @@ int handle_quick_access_menu_items(struct event * event)
         #endif
         {
             select_menu("Focus", 0);
-            give_semaphore( gui_sem ); 
+            signal_menu_task();
             return 0;
         }
     }

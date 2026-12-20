@@ -543,6 +543,7 @@ static void audio_common_task(void * unused)
     TASK_LOOP
     {
         msleep(MIN_MSLEEP);
+        if (ml_shutdown_requested) return;
         int meters_sleep_cycles = (DISPLAY_IS_ON ? (50/MIN_MSLEEP) : (500/MIN_MSLEEP));
         meters_slept_times++;
         compute_audio_levels(0);

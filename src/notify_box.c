@@ -11,6 +11,9 @@
 #include "config.h"
 #include "gui.h"
 #include "lens.h"
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 
 static struct semaphore * notify_box_show_sem = 0;
 static struct semaphore * notify_box_main_sem = 0;
@@ -27,6 +30,10 @@ static void NotifyBox_task(void* priv)
     {
         // wait until some other task asks for a notification
         int err = take_semaphore(notify_box_show_sem, 500);
+#ifdef CONFIG_5DS_114
+        if (err && err != DRYOS_WAIT_TIMEOUT) msleep(50);
+#endif
+        if (ml_shutdown_requested) return;
         if (err)
             continue;
         
@@ -46,6 +53,7 @@ static void NotifyBox_task(void* priv)
             }
             bmp_printf(FONT_LARGE,  50,  50, notify_box_msg);
             msleep(50);
+            if (ml_shutdown_requested) return;
             if (notify_box_stop_request)
                 break;
         }
@@ -64,7 +72,19 @@ void NotifyBoxHide()
 void NotifyBox(int timeout, char* fmt, ...) 
 {
     // make sure this is thread safe
+#ifdef CONFIG_5DS_114
+    if (!ml_tasks_running() || !notify_box_main_sem || IS_ERROR(notify_box_main_sem) ||
+        !notify_box_show_sem || IS_ERROR(notify_box_show_sem) ||
+        take_semaphore(notify_box_main_sem, 0))
+        return;
+    if (ml_shutdown_requested)
+    {
+        give_semaphore(notify_box_main_sem);
+        return;
+    }
+#else
     take_semaphore(notify_box_main_sem, 0);
+#endif
     
     va_list ap;
     va_start( ap, fmt );

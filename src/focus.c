@@ -18,6 +18,9 @@
 #include "shoot.h"
 #include "math.h"
 #include "lvinfo.h"
+#ifdef CONFIG_5DS_114
+#include "boot-hack.h"
+#endif
 
 #ifdef FEATURE_LCD_SENSOR_SHORTCUTS
 #include "lcdsensor.h"
@@ -593,6 +596,9 @@ focus_reset_a( void * priv, int delta )
 static void
 focus_toggle( void * priv )
 {
+#ifdef CONFIG_5DS_114
+    if (!ml_tasks_running()) return;
+#endif
     if (focus_rack_delta) return; // another rack focus operation in progress
     menu_enable_lv_transparent_mode();
     focus_task_delta = -focus_task_delta;
@@ -672,6 +678,9 @@ lens_focus_start(
     int     dir
 )
 {
+#ifdef CONFIG_5DS_114
+    if (!ml_tasks_running()) return;
+#endif
     if( dir == 0 )
         focus_task_dir_n_speedx = focus_dir ? 1 : -1;
     else
@@ -746,9 +755,13 @@ focus_task( void* unused )
     TASK_LOOP
     {
         int err = take_semaphore( focus_task_sem, 500 );
+#ifdef CONFIG_5DS_114
+        if (err && err != DRYOS_WAIT_TIMEOUT) msleep(50);
+#endif
         if (err) continue;
         
-        while (lens_info.job_state) msleep(100);
+        while (lens_info.job_state && !ml_shutdown_requested) msleep(100);
+        if (ml_shutdown_requested) return;
 
         if( focus_rack_delta )
         {
@@ -786,7 +799,7 @@ focus_task( void* unused )
             continue;
         }
 
-        while( focus_task_dir_n_speedx )
+        while( focus_task_dir_n_speedx && !ml_shutdown_requested )
         {
             int f = focus_task_dir_n_speedx; // avoids race condition, as focus_task_dir_n_speedx may be changed from other tasks
             if (LensFocus2(1, f * lens_focus_stepsize) == 0) 
@@ -1049,7 +1062,7 @@ focus_misc_task(void* unused)
             #ifdef CONFIG_60D
             while (CURRENT_GUI_MODE_2 == DLG2_FOCUS_MODE) msleep(100);
             #else
-            while (CURRENT_GUI_MODE == GUIMODE_FOCUS_MODE) msleep(100);
+            while (!ml_shutdown_requested && CURRENT_GUI_MODE == GUIMODE_FOCUS_MODE) msleep(100);
             #endif
         }
     }

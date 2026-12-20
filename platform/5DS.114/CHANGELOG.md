@@ -245,3 +245,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Create menu and shooting redraw queues and the shooting lock during initialization. Prevent posts before task release and during shutdown. Keep the capture lock free during receives and handle error returns. Omit the unused vsync queue on this timed-wait port.
 - The [queue replay](phase4/README.md#task-synchronization) exercised the ROM veneers with synthetic kernel replies. All 43 callback failures and three simulated memory budgets passed. No device was used. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-20 • Phase 4 task bodies and GUI delivery
+
+- Exercise all 15 linked tasks with distinct stacks, two shared redraw queues and three signals. Guard menu, focus and notification requests during startup and shutdown. Exit idle Live View waits on shutdown and release the shooting lock when shutdown arrives during acquisition. Skip unverified audio meter reads on the 5DS.
+- Check Canon GUI readiness against the queue handle. Retry failed receives without forwarding stale events or decrementing the pending count.
+- The [cooperative replay](phase4/README.md#task-synchronization) passed, including duplicate posts, wait errors, cancellation, timer wrap and shutdown. The 219,072-byte core and 222,912-byte package passed offline audits. Ten altered inputs and six unsupported configurations were rejected. The other application tests, ten interface fixtures, separate task preview, 18 V7k tests and 80D.103 build passed. Preemption and hardware remain untested. Codex assisted with analysis, implementation, tests and documentation.
