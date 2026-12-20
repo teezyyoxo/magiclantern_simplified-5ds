@@ -145,3 +145,8 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Added the two Thumb bindings and checked six BL callers and two cleanup tail calls against ROM1. The platform check rejects a property-write binding. Run `make prism-phase4-property-test` with the same environment as the GUI test.
 - Replayed a stock subscriber through registration, token delivery, value delivery and acknowledgement. Inactive cleanup posted no event. The clean application link now has 13 undefined names at 24 sites. Codex assisted with analysis, code, tests and documentation.
+
+## 2026-12-19 • Phase 4 read-only settings
+
+- Added [Auto Lighting Optimizer, Highlight Tone Priority and mirror lockup](phase4/README.md#properties-and-custom-functions) from the 5DS menu tables and display handlers. ML declines automatic release on an unknown or active mirror setting. Property writes remain disabled.
+- The clean compile passed. Ten linker names remain at 18 sites. The ROM replay and ML fixture passed, and four deliberately altered builds failed. V7k, the task preview, 80D.103 and the previous service fixtures passed their offline checks. No camera test took place. Codex assisted with analysis, implementation, testing and documentation.

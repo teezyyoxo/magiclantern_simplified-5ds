@@ -40,28 +40,28 @@ The replay neither executes a Canon scheduler nor predicts actual task timing. T
 
 ## Application compile and link status
 
-The standard 5DS.114 application compiles with Arm GNU 13.3.Rel1. In a clean LF checkout, use the environment above and run these commands from the ML root. The compile target builds the same inputs as the normal inner application link. The services and GUI tests include `prism-phase4-platform-test` and check the local ROM. The GUI, I/O and video tests also run isolated ML code under Unicorn.
+The standard 5DS.114 application compiles with Arm GNU 13.3.Rel1. In a clean LF checkout, use the environment above and run these commands from the ML root. The compile target builds the same inputs as the normal inner application link. The services, GUI and property tests include `prism-phase4-platform-test` and check the local ROM. The GUI, property, I/O and video tests also run isolated ML code under Unicorn.
 
 ```bash
 export READELF=arm-none-eabi-readelf
 make -C platform/5DS.114 -j4 prism-phase4-compile
 make -C platform/5DS.114 prism-phase4-services-test
 make -C platform/5DS.114 prism-phase4-gui-test
+make -C platform/5DS.114 prism-phase4-property-test
 make -C platform/5DS.114 prism-phase4-io-test
 make -C platform/5DS.114 prism-phase4-video-test
 make -C platform/5DS.114 -j4 build/autoexec.bin
 ```
 
-**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to **15 at 26 sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
+**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to **10 at 18 sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
 
 | Remaining area | Names | Reported sites |
 | --- | ---: | ---: |
-| Properties and custom functions | 5 | 8 |
 | Shared memory and ENGIO | 3 | 7 |
 | Tasks and debug output | 3 | 3 |
 | Clock and timers | 2 | 6 |
 | Card and partition access | 2 | 2 |
-| **Total** | **15** | **26** |
+| **Total** | **10** | **18** |
 
 ### File and memory tests
 
@@ -83,9 +83,23 @@ The eight resolved names include ML's own `_set_at_startup` flag, which is neede
 
 These checks cannot establish object lifetime during concurrent changes, physical key mapping, real queue timing or display output. No Phase 4 camera run has taken place.
 
+### Properties and custom functions
+
+The 5DS port receives these settings through the existing ML property dispatcher. It has no setters for them. Property writes stay disabled.
+
+| Setting | Property | Payload and behavior |
+| --- | --- | --- |
+| Auto Lighting Optimizer | `0x8000003D` | Three bytes. Read the effective mode from byte zero, range 0–3. Default to off until a valid value arrives. |
+| Highlight Tone Priority | `0x8000004A` | One aligned 32-bit word, 0 or 1. Default to 0. |
+| Mirror lockup | `0x80000047` | One aligned 32-bit word. The menu contains 0, 1 and 3–7. Missing or malformed input gives −1. Only a confirmed 0 allows ML's normal release path. |
+
+[ROM replay](test_properties.py) follows the registration packet from a stock subscriber to the token callback and an initial value delivery. It checks cleanup for a pending property, a late cleanup and the three display handlers against the ROM menu tables. Allocation, queues, lookup, windows and scheduling are simulated. The [compiled fixture](test_properties.c) links ML's dispatcher, the 5DS getters and the mirror release decision. It checks registration filtering, duplicate handlers, one cleanup per delivery, null and malformed payloads, and recovery. It places the three ALO bytes at the end of mapped memory.
+
+Four altered builds failed as expected with a wrong cleanup address, a four-byte ALO read, acceptance of mirror value 2 and a disabled release guard. The restored test ELF matched the clean build. The actual callback lengths, initial delivery order, camera menus and shutter timing still need hardware confirmation. No property write or shutter operation was issued.
+
 ### What the checks establish
 
-- [The platform check](check_platform.py) covers 23 platform symbols and 24 service symbols. It verifies the ARM veneers, stock branch destinations, dialog callbacks, initialized signature pointers, seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base and the two reporting objects' imports. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
+- [The platform check](check_platform.py) covers 23 platform symbols and 26 service symbols. It verifies the ARM veneers, stock branch destinations, dialog callbacks, initialized signature pointers, seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base, the read-only providers' imports and both stock property cleanup tail calls. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
 - `test_video.c` exercises the real video property handler and recording guard in emulation. It checks the nominal rate and rounded integer for 29.97 and 59.94 fps, Live View and mode changes, null and truncated inputs, invalid rates, recovery and both recording flags. The 5DS build uses nominal property values only. It has no calibrated sensor clock or FPS override.
 - The port defers optional work during recording. It leaves AF button reassignment, focus confirmation, HD DMA access, Canon front buffer control, SRM and dynamic range calibration unavailable. The standard application still contains unreviewed calls and inherited addresses. The eight imports and private renderer of the separate task core are unchanged.
 - Two fresh task builds reproduced the pinned binaries. Both ELF files matched the earlier files after removing debug information. Use a fresh `PRISM_PHASE4_OUT` to preserve a previous archive if the publisher detects different files. The 80D.103 control linked, the V7k binaries reproduced byte for byte and the 18 V7k checks passed.

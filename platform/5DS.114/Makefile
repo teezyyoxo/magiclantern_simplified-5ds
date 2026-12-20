@@ -181,10 +181,6 @@ prism-phase4-gui-test: prism-phase4-platform-test $(BUILD_DIR)/gui-test.elf
 	python3 -B phase4/test_gui.py "$(ROM)"
 	python3 -B phase4/run_fixture.py "$(BUILD_DIR)/gui-test.elf"
 
-.PHONY: prism-phase4-property-test
-prism-phase4-property-test: prism-phase4-platform-test
-	python3 -B phase4/test_properties.py "$(ROM)"
-
 $(BUILD_DIR)/gui-test.o: phase4/test_gui.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
 $(BUILD_DIR)/gui-test-dialog.o: $(SRC_DIR)/dialog_test.c | $(BUILD_DIR)
@@ -193,6 +189,17 @@ $(BUILD_DIR)/gui-test.elf: $(BUILD_DIR)/gui-test.o $(BUILD_DIR)/gui-test-dialog.
 	$(LD) -N -Ttext=0x100000 -e test_gui --gc-sections -o $@ $^
 
 # Keep fixture objects separate from both application and task builds.
+$(BUILD_DIR)/property-test.o: phase4/test_properties.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/property-test-lens.o: $(SRC_DIR)/lens.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/property-test.elf: $(BUILD_DIR)/property-test.o $(BUILD_DIR)/property.o $(BUILD_DIR)/cfn.o $(BUILD_DIR)/property-test-lens.o phase4/test_properties.lds
+	$(LD) -N -Ttext=0x100000 -T phase4/test_properties.lds -e test_properties --gc-sections -o $@ $(filter %.o,$^)
+.PHONY: prism-phase4-property-test
+prism-phase4-property-test: prism-phase4-platform-test $(BUILD_DIR)/property-test.elf
+	python3 -B phase4/test_properties.py "$(ROM)"
+	python3 -B phase4/run_fixture.py "$(BUILD_DIR)/property-test.elf"
+
 $(BUILD_DIR)/video-test.o: phase4/test_video.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
 $(BUILD_DIR)/video-test-%.o: %.c | $(BUILD_DIR)

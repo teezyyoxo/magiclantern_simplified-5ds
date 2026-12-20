@@ -71,6 +71,12 @@ def check_objects(build, rom):
         v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", target),
                   f"stock Thumb call at {pc:#x}")
 
+    # Settings are local caches. Only the dispatcher needs Canon services.
+    v.require(not v.tool("nm", "-u", build / "cfn.o").strip(), "unexpected settings imports")
+    prop_imports = {line.split()[-1] for line in v.tool("nm", "-u", build / "property.o").splitlines()}
+    v.require({"prop_register_slave", "_prop_cleanup"} <= prop_imports and
+              "_prop_request_change" not in prop_imports, "read-only property services")
+
     # No ENGIO or recording-buffer dependencies in the read-only providers.
     for obj, expected in (
         ("fps-readonly.o", {"is_movie_mode", "lv", "lens_info", "raw2shutterf",

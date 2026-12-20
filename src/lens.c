@@ -896,8 +896,14 @@ void lens_wait_readytotakepic(int wait)
 }
 
 static int mirror_locked = 0;
-int mlu_lock_mirror_if_needed() // called by lens_take_picture; returns 0 if success, 1 if camera took a picture instead of locking mirror
+/* 0 on success, 1 if the camera took a picture, -1 to abort release. */
+int mlu_lock_mirror_if_needed()
 {
+#ifdef CONFIG_5DS_114
+    /* The 5DS has several mirror-up modes with unverified timing.
+     * Never send a preparatory release. Require a confirmed off setting. */
+    return get_mlu() == 0 ? 0 : -1;
+#else
     #ifdef CONFIG_5DC
     if (get_mlu()) set_mlu(0); // can't trigger shutter with MLU active, so just turn it off
     return 0;
@@ -947,6 +953,7 @@ int mlu_lock_mirror_if_needed() // called by lens_take_picture; returns 0 if suc
     }
     //~ NotifyBox(1000, "MLU locked");
     return 0;
+#endif
 }
 
 #ifndef CONFIG_NO_AF_BUTTON_ASSIGNMENT
@@ -1054,6 +1061,7 @@ lens_take_picture(
         return -1;
 #endif
 
+    int ret = 0;
     ml_taking_pic = 1;
 
     printf("[LENS] taking picture @ %s %s %s %s\n",
@@ -1081,6 +1089,11 @@ lens_take_picture(
     goto end;
 #else
     int took_pic = mlu_lock_mirror_if_needed();
+    if (took_pic < 0)
+    {
+        ret = -1;
+        goto finish;
+    }
     if (took_pic) goto end;
 #endif
     
@@ -1141,7 +1154,6 @@ end:;
         msleep(20);
     }
 
-    int ret = 0;
     if( !wait_to_finish )
     {
         //~ give_semaphore(lens_sem);

@@ -410,6 +410,10 @@
 #define PROP_MLU 0x80000047
 #endif
 
+#ifdef CONFIG_5DS_114
+#define PROP_MLU 0x80000047 /* FEBC6ED4, DisplayPropertyEvent_Value_MirrorupSetting */
+#endif
+
 #ifdef CONFIG_7D2
 #define PROP_MLU 0x80000047 // SJE FIXME check this is really the same as 6d and 5d3
 #endif

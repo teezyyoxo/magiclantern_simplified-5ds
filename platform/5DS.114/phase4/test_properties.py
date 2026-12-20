@@ -77,9 +77,50 @@ def check_registration(r, rom):
     print("PASS: registration, token, stock callback, acknowledgement and inactive cleanup")
 
 
+def check_settings(r, rom):
+    # Compare the display dispatch table, dialog choices and stock readers.
+    # The property record starts with an ID and has inline data at +4.
+    handle, message = 0x105000, 0x106000
+
+    def get_window(out, _):
+        r.store(out, handle)
+        return 0
+
+    r.code = [(0xfe5fcae2, 0xfe5fcb2c), (0xfe5fc91e, 0xfe5fc95a),
+              (0xfe5fd05e, 0xfe5fd09a), (0xfe476380, 0xfe476388),
+              (0xfe477252, 0xfe47725a), (0xfe477440, 0xfe477446)]
+    expected = {0x8000003d: (3, 1, 0, 2), 0x8000004a: (0, 1),
+                0x80000047: (0, 1, 3, 4, 5, 6, 7)}
+    # Table offset, property, display handler, diagnostic, getter, RAM, choices
+    for offset, prop, handler, label, getter, slot, choices in (
+        (0xbc6df0, 0x8000003d, 0xfe5fcae3, 0xfe5fce00, 0xfe476381, 0xcca4,
+         tuple(v.word(rom, 0xbce324 + i * 24) for i in range(4))),
+        (0xbc6e8c, 0x8000004a, 0xfe5fd05f, 0xfe5fd428, 0xfe477441, 0xcff8,
+         tuple(v.word(rom, 0xbc8368 + i * 12) for i in range(2))),
+        (0xbc6ed4, 0x80000047, 0xfe5fc91f, 0xfe5fcca4, 0xfe477253, 0xcfec,
+         tuple(v.word(rom, 0xdbe034 + i * 12) for i in range(7))),
+    ):
+        v.require(v.word(rom, offset) == prop and v.word(rom, offset + 8) == handler,
+                  f"display entry for {prop:#x}")
+        v.require(choices == expected[prop], f"menu choices for {prop:#x}")
+        for value in choices:
+            # Extra ALO bytes must not affect the byte-wide comparison.
+            data = value | 0x010200 if prop == 0x8000003d else value
+            r.store(slot, data)
+            r.call(getter, (), value)
+            r.store(message, prop)
+            r.store(message + 4, data)
+            # Matching the cached setting exits without a drawing request.
+            r.call(handler, (0x44, message, 1), None,
+                   (0xfe3d4444, (None, 0x44), get_window),
+                   (0xfe3f4530, (0x83, 1, label, value), 0))
+    print("PASS: Canon ALO, HTP and mirror menu values, getters and display comparisons")
+
+
 if __name__ == "__main__":
     rom = Path(sys.argv[1]).read_bytes()
     v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
     replay = Replay(rom)
     replay.cpu.mem_map(0x4000, 0xa000, UC_PROT_READ | UC_PROT_WRITE)
     check_registration(replay, rom)
+    check_settings(replay, rom)
