@@ -323,3 +323,9 @@ Codex assisted with the offline review and documentation for item 5.
 The full fixture build caught an undefined shutdown flag in the isolated hook test. Provide the missing test-owned integer in [the fixture](phase4/test_dispatch.c). The rebuilt dispatch ELF linked and passed task frame, occupied hook, invalid context and argument checks. No application changes.
 
 Codex assisted with the offline review and documentation for item 1b.
+
+## 2026-12-20 • Phase 4 · Dual DIGIC startup dependency
+
+[Stock and loader comparison](phase4/test_dual.py) passed six cases. Both send 00020040 only after status bit 4 becomes ready. Neither advanced in the bounded absent-ready test. Any real peer response and the behavior of an indefinitely busy link remain unknown. The clean application audit rejected three injected RPC symbols. Build guards exclude incompatible processor configurations. [Scope and gates](phase4/README.md#dual-digic-dependency).
+
+Codex assisted with the offline review and documentation for item 6.

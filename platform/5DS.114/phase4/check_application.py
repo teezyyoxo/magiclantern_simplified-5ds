@@ -55,6 +55,8 @@ def check_core(c, flat, end):
                                   "bootflag_write_bootblock", "sd_device", "cf_device",
                                   "fsuDecodePartitionTable", "_prop_request_change"}
     v.require(forbidden.isdisjoint(c), "unsupported application services")
+    v.require({"RequestRPC", "RegisterRPCHandler"}.isdisjoint(c) and
+              not any(k.startswith("ml_rpc_") for k in c), "unverified DIGIC RPC")
     v.require((CORE + len(flat) + 63) & ~63 == c["_bss_start"] <= c["_reloc"] and
               c["_reloc"] + 0x1e0 == c["ml_reserved_mem"] < end and
               (end + 63) & ~63 == c["_bss_end"] <= USER_END - 0x80010,
@@ -135,7 +137,8 @@ def audit(build, rom_path):
         check_package(*outer, image, flat)
     # Permit split-host replay where the ARM tools and Unicorn live apart.
     record = {"sha256": sha256(flat).hexdigest(), "symbols": {k: c[k] for k in REPLAY}}
-    record["loader"] = {k: outer[0][k] for k in ("_start", "eos5ds_identity_check", "cstart")}
+    record["loader"] = {k: outer[0][k] for k in
+                        ("_start", "eos5ds_identity_check", "cstart", "sync_caches")}
     record["loader"]["sha256"] = sha256(image).hexdigest()
     (build / "application.json").write_text(json.dumps(record, indent=2) + "\n")
     print(f"PASS: {len(flat)}-byte core, {len(image)}-byte package, no undefined symbols")

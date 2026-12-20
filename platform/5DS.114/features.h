@@ -20,3 +20,8 @@
     defined(FEATURE_IMAGE_EFFECTS) || defined(FEATURE_SHUTTER_FINE_TUNING)
 #error 5DS.114 does not support ENGIO changes or DMA transfers
 #endif
+
+#if !defined(CONFIG_DUAL_DIGIC) || !defined(CONFIG_DIGIC_VI) || \
+    defined(CONFIG_7D_MASTER) || defined(CONFIG_ML_RPC) || defined(CONFIG_FIXUP_BOOT_MEMORY)
+#error 5DS.114 requires the dual DIGIC 6 loader without foreign processor services
+#endif
