@@ -161,3 +161,6 @@
 
 #define CONFIG_TASK_STRUCT_V2
 #define CONFIG_TASK_ATTR_STRUCT_V3
+
+/* Use only cached engine state on 5DS.114. */
+#define CONFIG_ENGIO_READ_ONLY

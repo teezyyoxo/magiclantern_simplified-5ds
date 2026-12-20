@@ -1,4 +1,8 @@
-# EOS 5DS 1.1.4 · Phase 4 offline task core
+# EOS 5DS 1.1.4 · Phase 4 offline builds
+
+The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
+
+## Offline task core
 
 This opt-in build uses the existing ML entry, DIGIC 6 startup, cache code, linker script, font and outer loader. It replaces the normal application with one registered `ml_init` worker and one header callback. It has no ML menus, display driver, key handler, card I/O, property requests, modules or task overrides. Only eight firmware symbols are linked in the core. The stock outer loader still includes dual-DIGIC initialization and its error display. The pre-init hook switches off the shared lamp.
 
@@ -36,7 +40,7 @@ The optional PBM path must be new. The other targets accept `PRISM_PHASE4_OUT` f
 
 The ARM replay starts at `my_create_init_task` with a synthetic DryOS descriptor. It checks the 5,120-byte reservation, four original initialization arguments, lamp write and task creation call. It supplies the stock return values, then invokes the worker on a separate stack. It checks all pixels against a host raster of ML's font for playback, Canon menu and an unknown mode. It checks clipping, the final ready store, two simulated failures and an invalid worker argument. Six corruption controls cover both binary pins.
 
-The replay neither executes a Canon scheduler nor predicts actual task timing. The renderer touches only the private buffer. There is no full-system emulation, physical display output or SD readback. The ordinary application build remains incomplete. Its candidate button numbers come from the 5DS.114 Thumb dispatch at `FE2FC7F8` and need physical confirmation. The full build uses `CONFIG_NO_BFNT` to avoid an unverified Canon font pointer.
+The replay neither executes a Canon scheduler nor predicts actual task timing. The renderer touches only the private buffer. There is no full-system emulation, physical display output or SD readback. The ordinary application's candidate button numbers come from the 5DS.114 Thumb dispatch at `FE2FC7F8` and need physical confirmation. The full build uses `CONFIG_NO_BFNT` to avoid an unverified Canon font pointer.
 
 ## Application compile and link status
 
@@ -54,15 +58,31 @@ make -C platform/5DS.114 prism-phase4-debug-test
 make -C platform/5DS.114 prism-phase4-card-test
 make -C platform/5DS.114 prism-phase4-io-test
 make -C platform/5DS.114 prism-phase4-video-test
-make -C platform/5DS.114 -j4 build/autoexec.bin
+make -C platform/5DS.114 prism-phase4-engine-test
+make -C platform/5DS.114 -j4 prism-phase4-application-test
 ```
 
-**The last command still fails at link time.** The compile target produced 111 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to 10 at 18 sites. Calendar reads reduced it to nine at 13 sites and date timer cancellation to eight at 12 sites. The dispatch slot and trampoline reduced that to six at ten sites. Console output brought it to five at nine sites. Excluding the unused bootblock writer leaves **three at seven sites**. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
+**Both ELFs link with zero undefined symbols and no remaining relocations.** The compile target produced 111 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. File operations reduced that to 33 at 67 sites and memory services to 23 at 37 sites. The startup flag and GUI queue brought the count to 21 at 33 sites. Dialog support reduced it to 15 at 26 sites, then property registration and cleanup to 13 at 24 sites. The three read-only getters brought the count to 10 at 18 sites. Calendar reads reduced it to nine at 13 sites and date timer cancellation to eight at 12 sites. The dispatch slot and trampoline reduced that to six at ten sites. Console output brought it to five at nine sites. Excluding the unused bootblock writer left three at seven sites. The cached EDMAC reader replaced five generic read sites. Omitting unused ENGIO write wrappers removed the last two. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
 
-| Remaining area | Names | Reported sites |
-| --- | ---: | ---: |
-| Shared memory and ENGIO | 3 | 7 |
-| **Total** | **3** | **7** |
+### Ordinary application checks
+
+The [application audit](check_application.py) checks both ARMv7-R ELFs against their flat files. It checks the exception index, firmware signature, embedded application, transfer, footer and XOR. It also checks the GUI override, 16 tasks, 22 initialization records and 127 property records. The reviewed build has a 258,408-byte core and a 262,272-byte package. Version strings, time and host identity can change sizes and hashes across builds.
+
+The ordinary startup reserves 301,312 bytes from the synthetic DryOS user pool. The remaining 831,732 bytes exceed the compiled floor of 524,304. Registered task stacks total 167,936 bytes. Runtime heap pressure, Canon allocations and scheduler capacity remain unmeasured.
+
+The [ARM replay](test_application.py) executes the linked entry through BSS clearing and four relocated branches, stopping at the first cache call. It resumes separately at the ML creator and initialization wrappers. Simulated firmware calls exercise an available or occupied hook, delayed display descriptor, GUI ready or timeout, the request for a 16 KiB `ml_init` stack and preservation of Canon's result. The main worker does not run. Display initialization still waits indefinitely if no descriptor arrives.
+
+For separate tool hosts, run `make -j4 prism-phase4-application-check` here, then run `python3 -B phase4/test_application.py build "$ROM"` with Unicorn and the matching `build/application.json` and `build/magiclantern.bin`. The JSON records a digest and symbol addresses for one build. Re-run the check after a rebuild. Keep all outputs local.
+
+The ordinary build passes the firmware base to the assembler. Six optional exports lacked both callers and providers. The 5DS Makefile skips their forced linker requests. Restoring those requests with the same objects produced identical application bytes. A real unresolved call still failed. No external modules were tested.
+
+### Engine mirror
+
+The [5DS reader](../edmac-readonly.c) accepts aligned 32-bit reads in D0000000–D005FFFF only when RAM A6E8 holds 41D80000. The ENGINE_MIRROR descriptor at FEA09AF8 reserves 60000 hex bytes. Stock Thumb FE416614 masks to 19 bits, a larger window. ML checks the window before using one snapshot of the pointer. Failure returns all ones, which can also be a valid cached word.
+
+[Replay](test_engine.py) compared flags, start address and packed length for 26 channels against the stock reader with synthetic, read-only mirror data. FEA35354 supplies the channel bases. The generic live state, current pointer, routing and geometry helpers are excluded. The port omits the ENGIO writers, vignetting task and gain overrides. Both gain getters report unity. No live register access or DMA transfer was tested.
+
+Canon's DisablePowerSave call at FE112176 also identified the variadic event dispatcher at FE4658AE. The old FE465806 binding was inside semaphore setup. The [service replay](test_services.py) checks lookup failure and argument delivery to a synthetic handler. It never invokes a real named event.
 
 ### Card and partition access
 

@@ -11,6 +11,8 @@ from verify import v
 from services import DMA, SERVICES
 
 ROM_BASE = 0xfe000000
+ENGINE_WRITERS = {"EngDrvOut", "_EngDrvOut", "engio_write", "_engio_write",
+                  "vignetting_init", "lv_img_init", "edmac_get_pointer", "edmac_get_state"}
 # ARM veneer, Thumb destination, example stock BLX if traced.
 VENEERS = {
     "create_named_semaphore": (0xfe3f44d0, 0x18c1, None),
@@ -25,6 +27,7 @@ VENEERS = {
 }
 # Thumb function pointers include bit 0. Data symbols do not.
 SYMBOLS = {
+    "firmware_entry": 0xfe0a0000,
     "task_dispatch_hook": 0x46ec, "task_trampoline": 0x80001723,
     "current_task": 0x44f4, "DryosDebugMsg": 0x269,
     "vsnprintf": 0x1d70,
@@ -132,6 +135,17 @@ def check_objects(build, rom):
     prop_imports = {line.split()[-1] for line in v.tool("nm", "-u", build / "property.o").splitlines()}
     v.require({"prop_register_slave", "_prop_cleanup"} <= prop_imports and
               "_prop_request_change" not in prop_imports, "read-only property services")
+
+    engine = {line.split()[-1] for line in
+              v.tool("nm", "-g", build / "edmac-readonly.o").splitlines()}
+    v.require(engine == {"edmac_get_flags", "edmac_get_length", "edmac_get_address",
+                         "shamem_read"}, "unexpected EDMAC API or imports")
+    gain = {line.split()[-1] for line in
+            v.tool("nm", "--defined-only", "-g", build / "lv-img-engio.o").splitlines()}
+    v.require(gain == {"get_digic_iso_gain_movie", "get_digic_iso_gain_photo",
+                       "gain_to_ev_scaled"}, "unexpected image controls")
+    debug = {line.split()[-1] for line in v.tool("nm", build / "debug.o").splitlines()}
+    v.require(ENGINE_WRITERS.isdisjoint(debug | symbols.keys()), "ENGIO register writes")
 
     # No ENGIO or recording-buffer dependencies in the read-only providers.
     for obj, expected in (

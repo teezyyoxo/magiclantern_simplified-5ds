@@ -42,8 +42,13 @@ ML_BOOTFLAGS_OBJ = n
 ML_FPS_TIMER_OBJ =
 ML_FPS_OBJ = fps-readonly.o
 ML_EDMAC_OBJ = edmac-readonly.o
+# These names have no users or providers in the 5DS application. Forcing
+# them with ld -u leaves undefined entries in an otherwise linked ELF.
+ML_UNAVAILABLE_EXPORTS = strtof localeconv strerror strpbrk strspn memchr
 
 include ../Makefile
+# The normal assembler rule does not inherit the C firmware address.
+$(BUILD_DIR)/stubs.o: AFLAGS += -DMAIN_FIRMWARE_ADDR=$(MAIN_FIRMWARE_ADDR)
 ifneq ($(filter bootflags.o,$(notdir $(ML_OBJS))),)
 $(error 5DS.114 does not support writing card bootblocks)
 endif
@@ -178,13 +183,19 @@ prism-phase4-test:
 # Same prerequisites as ../Makefile's magiclantern link, without packaging.
 .PHONY: prism-phase4-compile prism-phase4-platform-test
 prism-phase4-compile: $(ML_LD_SCRIPT) $(ML_ENTRY_OBJ) $(ML_OBJS) $(ML_LIBC) | $(BUILD_DIR)
-	@echo "5DS.114 application objects compiled (link pending)"
+	@echo "5DS.114 application objects compiled"
 prism-phase4-platform-test: prism-phase4-compile
 	python3 -B phase4/check_platform.py "$(BUILD_DIR)" "$(ROM)"
 
 .PHONY: prism-phase4-services-test
 prism-phase4-services-test: prism-phase4-platform-test
 	python3 -B phase4/test_services.py "$(ROM)"
+
+.PHONY: prism-phase4-application-check prism-phase4-application-test
+prism-phase4-application-check: prism-phase4-platform-test $(BUILD_DIR)/autoexec.bin
+	python3 -B phase4/check_application.py "$(BUILD_DIR)" "$(ROM)"
+prism-phase4-application-test: prism-phase4-application-check
+	python3 -B phase4/test_application.py "$(BUILD_DIR)" "$(ROM)"
 
 $(BUILD_DIR)/engine-test.o: phase4/test_engine.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -c $< -o $@

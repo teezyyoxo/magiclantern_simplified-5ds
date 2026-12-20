@@ -1,0 +1,99 @@
+"""Audit the ordinary EOS 5DS 1.1.4 application and loader, offline only."""
+from functools import reduce
+from hashlib import sha256
+import json
+import operator
+from pathlib import Path
+import struct
+import sys
+import tempfile
+
+from check_platform import ENGINE_WRITERS, SYMBOLS
+from services import SERVICES
+from verify import CORE, STUBS, v
+
+USER_END = 0x2e0df4
+REPLAY = ("_bss_start", "_bss_end", "_reloc", "sync_caches", "my_bzero32",
+          "my_create_init_task", "my_pre_cstart_func", "my_init_task",
+          "my_task_dispatch_hook", "my_big_init_task", "ml_used_mem", "ml_reserved_mem",
+          "ml_gui_initialized", "rgb_vram_info", "get_digic_iso_gain_movie",
+          "get_digic_iso_gain_photo")
+
+
+def check_core(c, flat, end):
+    v.require(STUBS.items() <= c.items() and SYMBOLS.items() <= c.items() and
+              all(c[k] == a | 1 for k, (a, _) in SERVICES.items()), "linked services")
+    forbidden = ENGINE_WRITERS | {"bootflag_write_bootblock", "sd_device", "cf_device",
+                                  "fsuDecodePartitionTable", "_prop_request_change"}
+    v.require(forbidden.isdisjoint(c), "unsupported application services")
+    v.require((CORE + len(flat) + 63) & ~63 == c["_bss_start"] <= c["_reloc"] and
+              c["_reloc"] + 0x1e0 == c["ml_reserved_mem"] < end and
+              (end + 63) & ~63 == c["_bss_end"] <= USER_END - 0x80010,
+              "application RAM bounds")
+    v.require(c["_ptp_handlers_start"] == c["_ptp_handlers_end"], "PTP enabled")
+
+    def records(name, count, fmt):
+        start, stop = c[f"_{name}_start"], c[f"_{name}_end"]
+        v.require(CORE <= start < stop <= CORE + len(flat) and
+                  stop - start == count * struct.calcsize(fmt), name + " bounds")
+        return struct.iter_unpack(fmt, flat[start - CORE:stop - CORE])
+
+    def code(address):
+        return CORE <= address < c["_text_end"] and address % 4 == 0
+
+    v.require(next(records("task_overrides", 1, "<II")) ==
+              (c["gui_main_task"], c["ml_gui_main_task"]), "GUI override")
+    stacks = 0
+    for section, count in (("tasks", 16), ("init_funcs", 22)):
+        for name, entry, priority, stack, arg in records(section, count, "<5I"):
+            v.require(CORE <= name < CORE + len(flat) and
+                      0 < flat[name - CORE:name - CORE + 128].find(b"\0") and code(entry),
+                      section + " descriptor")
+            if section == "tasks":
+                v.require(0 < stack <= 0x8000 and not stack % 8, "task stack")
+                stacks += stack
+            else:
+                v.require((priority, stack, arg) == (0, 0, 0), "init callback fields")
+    for _, _, handler in records("prop_handlers", 127, "<III"):
+        v.require(handler == 0 or code(handler), "property callback")
+    print(f"RAM reserved {c['_bss_end'] - CORE}, remaining {USER_END - c['_bss_end']}, "
+          f"registered stacks {stacks} bytes")
+
+
+def check_package(s, raw, end, image, payload):
+    v.require(len(image) == len(raw) == end - v.LOADER and not len(image) % 4 and
+              s["autoexec_bin_footer"] == end - 8 and
+              raw[-8:] == struct.pack("<II", 0xe12fff13, 0xcccccccc), "loader footer")
+    v.require(raw[:-4] == image[:-4], "loader versus ELF")
+    v.require(reduce(operator.xor, (w for w, in struct.iter_unpack("<I", image))) == 0,
+              "loader XOR")
+    start = s["cstart"] - v.LOADER
+    v.require(v.LOADER < s["blob_start"] < s["blob_end"] == s["cstart"] and
+              image[s["blob_start"] - v.LOADER:start] == payload, "embedded application")
+    v.require(struct.unpack_from("<III", image, start + 0x228) ==
+              (v.FW, v.FW + 0x40000, 0x3cd7c83b), "signature literals")
+    v.check_transfer(image, start + 0x204)
+
+
+def audit(build, rom_path):
+    rom = rom_path.read_bytes()
+    v.require(sha256(rom).hexdigest() == v.ROM_HASH and
+              sum(struct.unpack_from("<65536I", rom, 0xa0000)) & 0xffffffff == 0x3cd7c83b,
+              "5DS.114 ROM and signature")
+    with tempfile.TemporaryDirectory() as directory:
+        tmp = Path(directory)
+        c, flat, end = v.check_elf(build / "magiclantern", CORE, tmp / "core", arm_exidx=True)
+        v.require(flat == (build / "magiclantern.bin").read_bytes(), "core versus ELF")
+        check_core(c, flat, end)
+        outer = v.check_elf(build / "autoexec", v.LOADER, tmp / "loader")
+        image = (build / "autoexec.bin").read_bytes()
+        check_package(*outer, image, flat)
+    # Permit split-host replay where the ARM tools and Unicorn live apart.
+    record = {"sha256": sha256(flat).hexdigest(), "symbols": {k: c[k] for k in REPLAY}}
+    (build / "application.json").write_text(json.dumps(record, indent=2) + "\n")
+    print(f"PASS: {len(flat)}-byte core, {len(image)}-byte package, no undefined symbols")
+    print("Package SHA-256", sha256(image).hexdigest())
+
+
+if __name__ == "__main__":
+    audit(Path(sys.argv[1]), Path(sys.argv[2]))

@@ -37,6 +37,11 @@
 #define SHADOW_LIFT_REGISTER_7 0xc0f0f178
 #define SHADOW_LIFT_REGISTER_8 0xc0f0ecf8 // more like ISO control (clips whites)
 
+#ifdef CONFIG_ENGIO_READ_ONLY
+/* No ML gain adjustment. 1024 represents unity, not a sensor ISO. */
+int get_digic_iso_gain_movie(void) { return 1024; }
+int get_digic_iso_gain_photo(void) { return 1024; }
+#else
 static CONFIG_INT("digic.iso.gain.movie", digic_iso_gain_movie, 0); // units: like with the old display gain
 static CONFIG_INT("digic.iso.gain.photo", digic_iso_gain_photo, 0);
 
@@ -79,6 +84,7 @@ void set_photo_digital_iso_gain_for_bv(int gain)
 {
     digic_iso_gain_photo_for_bv = gain;
 }
+#endif
 
 int gain_to_ev_scaled(int gain, int scale)
 {
@@ -87,6 +93,7 @@ int gain_to_ev_scaled(int gain, int scale)
 }
 
 
+#ifndef CONFIG_ENGIO_READ_ONLY
 MENU_UPDATE_FUNC(digic_iso_print_movie)
 {
     int G = 0;
@@ -1151,3 +1158,4 @@ static void vignetting_init (void * parm)
 
 INIT_FUNC("lv_img", lv_img_init);
 TASK_CREATE( "vignetting_init", vignetting_init, 0, 0x1e, 0x2000 );
+#endif

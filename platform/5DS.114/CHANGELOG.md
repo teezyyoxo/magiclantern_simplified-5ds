@@ -200,3 +200,9 @@ The owner recorded the inner entry pair at card insertion (`IMG_6803.MOV`) and a
 
 - Selected a 5DS reader for the named ENGINE_MIRROR allocation. It checks the window, alignment and installed pointer before reading. Only flags, start address and packed length from the two matching EDMAC banks are exposed. This excludes the generic live reads and speculative connection and geometry helpers.
 - All 78 cached fields matched the Canon Thumb reader under Unicorn. Bad pointers, holes, unsupported banks and out-of-range offsets failed closed. The application compiled with two unresolved write symbols at two sites. No live register or card access took place. Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-19 • First ordinary 5DS.114 application link
+
+- Excluded ENGIO write wrappers and image adjustments on this port. Retained gain conversion with unity reporting. Passed the firmware base to the normal assembler and removed six unavailable forced module exports from the 5DS link. The export control produced identical core bytes and a real missing call still failed.
+- [Application checks](phase4/README.md#ordinary-application-checks) verified both ELFs with zero undefined symbols, the 258,408-byte payload and the 262,272-byte package. Unicorn replayed the linked entry through relocation, then exercised the initialization wrappers separately through the request for `ml_init`. No real scheduler, main worker or display ran.
+- Eight altered application checks and four unsupported configurations failed as expected. All prior fixtures, pinned task images, RAM preview, 18 V7k tests and the 80D.103 reference passed. This is an offline milestone. No camera or card was used. Codex assisted with analysis, implementation, tests and documentation.

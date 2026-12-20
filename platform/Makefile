@@ -528,26 +528,12 @@ $(BUILD_DIR)/gcc-libgcc.a: $(ARM_LIBGCC_A) | $(BUILD_DIR)
 
 $(BUILD_DIR)/version.o: $(BUILD_DIR)/version.c | $(BUILD_DIR)
 
-LFLAGS = \
-        -u strcasecmp \
-        -u memmove \
-        -u strstr \
-        -u strtof \
-        -u log10f \
-        -u log2f \
-        -u localeconv \
-        -u asinf \
-        -u strerror \
-        -u strpbrk \
-        -u ceilf \
-        -u tanf \
-        -u strspn \
-        -u fmodf \
-        -u acosf \
-        -u atan2f \
-        -u expf \
-        -u memchr \
-        -u frexpf
+# Optional module exports. Omitting a forced export does not relax
+# the linker's checks for real references from application objects.
+ML_LIBC_EXPORTS = strcasecmp memmove strstr strtof log10f log2f localeconv \
+                  asinf strerror strpbrk ceilf tanf strspn fmodf acosf \
+                  atan2f expf memchr frexpf
+LFLAGS = $(foreach sym,$(filter-out $(ML_UNAVAILABLE_EXPORTS),$(ML_LIBC_EXPORTS)),-u $(sym))
 
 # Force including various arithmetic funcs that used to be provided
 # via the unpleasant hack in builtin-enforcing.c.

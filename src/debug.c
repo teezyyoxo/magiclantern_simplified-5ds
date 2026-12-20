@@ -2007,6 +2007,7 @@ int handle_tricky_canon_calls(struct event *event)
     return 1;
 }
 
+#ifndef CONFIG_ENGIO_READ_ONLY
 // engio functions may fail and lock the camera
 void EngDrvOut(uint32_t reg, uint32_t value)
 {
@@ -2035,3 +2036,4 @@ void engio_write(uint32_t* reg_list)
     if (!(MEM(0xC0400008) & 0x2)) return; // this routine requires LCLK enabled
     _engio_write(reg_list);
 }
+#endif

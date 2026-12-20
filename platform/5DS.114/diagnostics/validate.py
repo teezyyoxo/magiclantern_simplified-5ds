@@ -79,13 +79,17 @@ def word(data, offset):
     return struct.unpack_from("<I", data, offset)[0]
 
 
-def check_elf(path, base, flat_out):
+def check_elf(path, base, flat_out, *, arm_exidx=False):
     data = path.read_bytes()
     require(data[:7] == b"\x7fELF\x01\x01\x01" and
             struct.unpack_from("<HH", data, 16) == (2, 40), f"{path.name}: expected ELF32 LE ARM EXEC")
     entry, phoff = struct.unpack_from("<II", data, 24)
     phsize, count = struct.unpack_from("<HH", data, 42)
-    require(entry == base and (phsize, count) == (32, 1), f"{path.name}: entry or program headers")
+    require(entry == base and (phsize, count) == (32, 2 if arm_exidx else 1),
+            f"{path.name}: entry or program headers")
+    if arm_exidx:
+        exidx = struct.unpack_from("<8I", data, phoff)
+        phoff += phsize
     kind, offset, vaddr, paddr, filesz, memsz, flags, align = struct.unpack_from("<8I", data, phoff)
     require(kind == 1 and vaddr == paddr == base and flags & 1 and
             0 < filesz <= memsz and offset + filesz <= len(data), f"{path.name}: load segment")
@@ -99,6 +103,12 @@ def check_elf(path, base, flat_out):
         address, _, name = line.split(maxsplit=2)
         symbols[name] = int(address, 16)
     require(symbols["_start"] == base, f"{path.name}: _start")
+    if arm_exidx:
+        # The linker defines __exidx_start before aligning the section.
+        start, end = (symbols["__exidx_start"] + 3) & ~3, symbols["__exidx_end"]
+        require(base <= start < end == base + filesz and (end - start) % 8 == 0 and
+                exidx == (0x70000001, offset + start - base, start, start,
+                          end - start, end - start, 4, 4), "ARM exception index")
     tool("objcopy", "-O", "binary", path, flat_out)
     flat = flat_out.read_bytes()
     require(flat == data[offset:offset + filesz], f"{path.name}: ELF vs flat load image")
@@ -189,7 +199,11 @@ def check_fixups(rom, symbols, elf, tmp, transfer=None):
         if variant in (V7G, V7H, V7I, V7J, V7K):
             require(first == symbols["copy_and_restart"] + 0x90, "unexpected startup BSS store PC")
         print(f"First observed BSS clear at {first:#010x}")
-    fixed = result.read_bytes()
+    check_relocated(regions, result.read_bytes(), symbols)
+
+
+def check_relocated(regions, fixed, symbols):
+    base = symbols["_reloc"]
     reference = bytearray(regions)
     cases = [
         (0xa4, FW + 0xa4, "bl", 0xfe0ee2dc, "blx", symbols["my_pre_cstart_func"]),

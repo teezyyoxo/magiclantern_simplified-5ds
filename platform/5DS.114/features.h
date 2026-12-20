@@ -13,3 +13,10 @@
 #if defined(FEATURE_TRAP_FOCUS) || defined(FEATURE_FPS_OVERRIDE) || defined(FEATURE_MAGIC_ZOOM)
 #error 5DS.114 lacks verified focus feedback, sensor timing and HD DMA interfaces
 #endif
+
+#if !defined(CONFIG_ENGIO_READ_ONLY) || defined(CONFIG_DIGIC_POKE) || \
+    defined(CONFIG_EDMAC_MEMCPY) || defined(CONFIG_EDMAC_RAW_SLURP) || \
+    defined(FEATURE_EXPO_ISO_DIGIC) || defined(FEATURE_LV_DISPLAY_GAIN) || \
+    defined(FEATURE_IMAGE_EFFECTS) || defined(FEATURE_SHUTTER_FINE_TUNING)
+#error 5DS.114 does not support ENGIO changes or DMA transfers
+#endif
