@@ -46,6 +46,24 @@ ARM32_FN(0xFE3F4478,  task_create)
 #ifndef PRISM_TASK_CORE
 THUMB_FN(0x80001358,  get_task_info_by_id)
 
+/* 5DS.114 ARM veneers to the low-RAM Thumb system interfaces.
+ * The unmodified offline task core does not import these functions. */
+ARM32_FN(0xFE3F44D0, create_named_semaphore) // KerSem, 18C0
+ARM32_FN(0xFE3F44E0, take_semaphore)         // EndGuiInit, FE461738
+ARM32_FN(0xFE3F4480, give_semaphore)         // EndGuiInit, FE461752
+ARM32_FN(0xFE3F4460, msg_queue_create)       // GuiMainQueue, FE12B2A8
+ARM32_FN(0xFE3F4490, msg_queue_post)         // FE12B1BE
+ARM32_FN(0xFE3F4498, msg_queue_receive)      // FE12B210
+ARM32_FN(0xFE3F4318, CreateRecursiveLock)    // KerMisc 2306 -> KerRLock 324C
+ARM32_FN(0xFE3F4328, AcquireRecursiveLock)   // QIF, FE45A2AC
+ARM32_FN(0xFE3F4330, ReleaseRecursiveLock)   // QIF, FE45A2E6
+
+/* GuiMainTask and EndGuiInit, verified statically. */
+DATA_PTR(0x00004B80, gui_main_struct)        // queue +30, count +0C
+THUMB_FN(0xFE12B1F0, gui_main_task)          // task entry supplied at FE12B2BC
+THUMB_FN(0xFE461728, gui_init_end)
+THUMB_FN(0xFE480074, SetGUIRequestMode)
+
 /** Interrupts **/
 DATA_PTR(   0x1A770,  isr_table_handler)
 DATA_PTR(   0x1A774,  isr_table_param)
@@ -53,7 +71,9 @@ DATA_PTR(    0x44B4,  post_isr_hook)
 DATA_PTR(    0x44B0,  pre_isr_hook)
 
 /** Bitmap **/
+DATA_PTR(    0xDB5C,  _rgb_vram_info)                       /* InitializeScreen, FE45B44A */
 DATA_PTR(    0xDB60,  bmp_vram_info)                        /* first VRAM buffer, used right after UpdateOSDVram */
+THUMB_FN(0xFE268B14,  XimrExe)                             /* RefreshVrmsSurface, FE45CF8E */
 
 /** Debug messages **/
 THUMB_FN(     0x268,  DryosDebugMsg)
@@ -86,9 +106,9 @@ ARM32_FN(0xFE3F41D8,  GetMemoryInformation)
 ARM32_FN(0xFE3F41E0,  GetSizeOfMaxRegion)
 
 /** Memory info **/
-THUMB_FN(0xFE333940,  malloc_info)
+THUMB_FN(0xFE3339E8,  malloc_info)   // Malloc Information, FE333A22
 THUMB_FN(0xFE19E390,  smemShowFix)
-THUMB_FN(0xFE3339D8,  sysmem_info)
+THUMB_FN(0xFE333A80,  sysmem_info)   // System Memory Information, FE333A8A
 
 /** Misc **/
 ARM32_FN(    0x1D70,  vsnprintf)

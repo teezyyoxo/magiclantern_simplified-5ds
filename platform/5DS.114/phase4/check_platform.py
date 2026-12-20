@@ -1,0 +1,91 @@
+"""Cross-check the 5DS.114 application objects against local stock ROM1.
+
+Only static checks. No firmware routine is executed.
+"""
+from hashlib import sha256
+from pathlib import Path
+import struct
+import sys
+
+from verify import v
+
+ROM_BASE = 0xfe000000
+# ARM veneer, Thumb destination, example stock BLX if traced.
+VENEERS = {
+    "create_named_semaphore": (0xfe3f44d0, 0x18c1, None),
+    "take_semaphore": (0xfe3f44e0, 0x19b7, 0xfe461738),
+    "give_semaphore": (0xfe3f4480, 0x1a2f, 0xfe461752),
+    "msg_queue_create": (0xfe3f4460, 0x2f85, 0xfe12b2a8),
+    "msg_queue_post": (0xfe3f4490, 0x31a1, 0xfe12b1be),
+    "msg_queue_receive": (0xfe3f4498, 0x304d, 0xfe12b210),
+    "CreateRecursiveLock": (0xfe3f4318, 0x2307, None),
+    "AcquireRecursiveLock": (0xfe3f4328, 0x32bd, 0xfe45a2ac),
+    "ReleaseRecursiveLock": (0xfe3f4330, 0x338b, 0xfe45a2e6),
+}
+# Thumb function pointers include bit 0. Data symbols do not.
+SYMBOLS = {
+    "gui_main_struct": 0x4b80, "gui_main_task": 0xfe12b1f1,
+    "gui_init_end": 0xfe461729, "SetGUIRequestMode": 0xfe480075,
+    "_rgb_vram_info": 0xdb5c, "bmp_vram_info": 0xdb60, "XimrExe": 0xfe268b15,
+    "malloc_info": 0xfe3339e9, "sysmem_info": 0xfe333a81,
+}
+
+
+def check_objects(build, rom):
+    symbols = {}
+    for line in v.tool("nm", "--defined-only", build / "stubs.o").splitlines():
+        address, _, name = line.split(maxsplit=2)
+        symbols[name] = int(address, 16)
+    for name, expected in SYMBOLS.items():
+        v.require(symbols.get(name) == expected, name)
+    for name, (address, target, caller) in VENEERS.items():
+        v.require(symbols.get(name) == address, name)
+        words = struct.unpack_from("<II", rom, address - ROM_BASE)
+        v.require(words == (0xe51ff004, target), name + " ARM veneer")
+        if caller:
+            v.require(v.decode_thumb(rom, caller - ROM_BASE, caller) == ("blx", address),
+                      name + " stock caller")
+    for pc, target in ((0xfe12b1fe, symbols["gui_init_end"] & ~1),
+                       (0xfe45cf8e, symbols["XimrExe"] & ~1),
+                       (0xfe333a0a, 0xfe4c3e60), (0xfe2fd95e, 0xfe4683d4)):
+        v.require(v.decode_thumb(rom, pc - ROM_BASE, pc) == ("bl", target),
+                  f"stock Thumb call at {pc:#x}")
+
+    # No ENGIO or recording-buffer dependencies in the read-only providers.
+    for obj, expected in (
+        ("fps-readonly.o", {"is_movie_mode", "lv", "lens_info", "raw2shutterf",
+                            "roundf", "video_mode_fps_x100"}),
+        ("recording-guard.o", {"__recording", "__recording_custom"}),
+    ):
+        imports = {line.split()[-1] for line in v.tool("nm", "-u", build / obj).splitlines()}
+        v.require(imports - {"__aeabi_f2iz", "__aeabi_fdiv"} == expected, obj + " imports")
+
+
+def check_tables(rom):
+    header = Path(__file__).resolve().parents[1] / "consts.h"
+    macros = v.tool("gcc", "-E", "-dM", "-x", "c", header)
+    values = {parts[1]: parts[2] for parts in map(str.split, macros.splitlines())
+              if len(parts) == 3 and parts[0] == "#define"}
+    v.require(int(values["MALLOC_STRUCT_ADDR"], 0) == 0x22bdc, "allocator base")
+    table = int(values["GMT_FUNCTABLE"], 0)
+    v.require(table == 0xfe743808 and int(values["GMT_NFUNCS"], 0) == 7, "GUI table")
+    v.require(struct.unpack_from("<7I", rom, table - ROM_BASE) == (
+        0xfe12b53b, 0xfe12b801, 0xfe12b867, 0xfe12b89b,
+        0xfe12b8ed, 0xfe12b8f5, 0xfe12b8fb), "GUI function pointers")
+    for i in range(4):
+        pos = 0xa09b64 + i * 12
+        label, address, size = struct.unpack_from("<III", rom, pos)
+        name = f"IMG_VRAM{i + 1}"
+        v.require(rom.startswith(name.encode() + b"\0", label - ROM_BASE), name + " label")
+        expected = int(values[f"YUV422_LV_BUFFER_{i + 1}"], 0)
+        v.require(address == expected and size == 0x3f4800, name + " allocation")
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:
+        sys.exit("usage: check_platform.py BUILD ROM1")
+    rom = Path(sys.argv[2]).read_bytes()
+    v.require(len(rom) == 32 << 20 and sha256(rom).hexdigest() == v.ROM_HASH, "ROM1 identity")
+    check_objects(Path(sys.argv[1]), rom)
+    check_tables(rom)
+    print("PASS: 18 symbols, 11 stock calls, allocator and GUI constants, 4 VRAM records and provider imports")

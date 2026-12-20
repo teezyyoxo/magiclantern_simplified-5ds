@@ -38,4 +38,40 @@ The ARM replay starts at `my_create_init_task` with a synthetic DryOS descriptor
 
 The replay neither executes a Canon scheduler nor predicts actual task timing. The renderer touches only the private buffer. There is no full-system emulation, physical display output or SD readback. The ordinary application build remains incomplete. Its candidate button numbers come from the 5DS.114 Thumb dispatch at `FE2FC7F8` and need physical confirmation. The full build uses `CONFIG_NO_BFNT` to avoid an unverified Canon font pointer.
 
-Codex assisted with implementation, tests and documentation in the personal fork.
+## Application compile and link status
+
+The standard 5DS.114 application now compiles with Arm GNU 13.3.Rel1. In a clean LF checkout, use the environment above and run these commands from the ML root. The compile target builds the same inputs as the normal inner application link. The second target adds checks against the local ROM. The third runs a small ARM test under Unicorn.
+
+```bash
+export READELF=arm-none-eabi-readelf
+make -C platform/5DS.114 -j4 prism-phase4-compile
+make -C platform/5DS.114 prism-phase4-platform-test
+make -C platform/5DS.114 prism-phase4-video-test
+make -C platform/5DS.114 -j4 build/autoexec.bin
+```
+
+**The last command still fails at link time.** The compile target produced 112 top-level objects and zero compiler errors. The normal build also compiled the outer loader inputs. The linker initially reported 61 undefined names at 239 sites. After the first interface fixes it reported 45 names at 99 sites. No full 5DS image was produced. The existing TCC warning about extra memory for `adtg_gui` and the RWX segment warning remain.
+
+| Remaining area | Names | Reported sites |
+| --- | ---: | ---: |
+| File and directory I/O | 12 | 32 |
+| Heap, DMA and memory suites | 10 | 30 |
+| GUI, dialogs and startup keys | 8 | 11 |
+| Properties and custom functions | 5 | 8 |
+| Shared memory and ENGIO | 3 | 7 |
+| Tasks and debug output | 3 | 3 |
+| Clock and timers | 2 | 6 |
+| Card and partition access | 2 | 2 |
+
+### What the checks establish
+
+- `check_platform.py` compares 18 object symbols, nine ARM veneers, 11 stock call sites, the seven GUI entries and four named VRAM reservations against the pinned firmware and reviewed constants. It also checks the allocator base and the two reporting objects' imports. Deliberate changes to a semaphore address and a VRAM address failed these checks. Calling conventions, buffer ownership and display behavior need independent validation.
+- `test_video.c` exercises the real video property handler and recording guard in emulation. It checks the nominal rate and rounded integer for 29.97 and 59.94 fps, Live View and mode changes, null and truncated inputs, invalid rates, recovery and both recording flags. The 5DS build uses nominal property values only. It has no calibrated sensor clock or FPS override.
+- The port defers optional work during recording. It leaves AF button reassignment, focus confirmation, HD DMA access, Canon front buffer control, SRM and dynamic range calibration unavailable. The standard application still contains unreviewed calls and inherited addresses. The eight imports and private renderer of the separate task core are unchanged.
+- Two fresh task builds reproduced the pinned binaries. Both ELF files matched the earlier files after removing debug information. Use a fresh `PRISM_PHASE4_OUT` to preserve a previous archive if the publisher detects different files. The 80D.103 control linked, the V7k binaries reproduced byte for byte and the 18 V7k checks passed.
+
+### Model references
+
+[Canon's EOS 5DS specifications](https://www.usa.canon.com/support/p/eos-5ds) give the 1/8000 s limit and ±5 EV exposure range. The [Canon Camera Museum](https://global.canon/en/c-museum/product/dslr828.html) lists ±3 EV flash compensation. The [launch announcement](https://www.the-digital-picture.com/Press-Release/Canon-EOS-5Ds-and-5Ds-R.aspx) gives the 150,000-cycle rating. [DPReview's hardware review](https://www.dpreview.com/reviews/3179047006/canon-eos-5ds-sr/) documents the lack of a headphone jack. ML's `src/lens.c` maps 1/8000 s to raw code 160. The daylight matrix comes from model `0x80000382` in `modules/raw_video/mlv_rec/dng/camera_id.h`. The 11 ms sleep floor follows other DIGIC 6 ports and remains unmeasured on the 5DS.
+
+Codex assisted with firmware analysis, implementation, tests and documentation in the personal fork.

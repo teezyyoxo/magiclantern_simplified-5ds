@@ -891,7 +891,12 @@ int get_lv_focus_confirmation()
 
 int get_focus_confirmation()
 {
+#ifdef CONFIG_NO_FOCUS_CONFIRMATION
+    /* Never report a focus lock without a verified source. */
+    return 0;
+#else
     return FOCUS_CONFIRMATION;
+#endif
 }
 
 int is_manual_focus()

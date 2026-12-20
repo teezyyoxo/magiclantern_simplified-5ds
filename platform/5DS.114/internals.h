@@ -9,6 +9,21 @@
  * The offline task build uses the built-in 8x8 font in private RAM. */
 #define CONFIG_NO_BFNT
 
+/* FE4C3E60 copies total, peak, allocated and count from the V2 offsets.
+ * Keep the shoot memory pool disabled until its buffer lifetime is known. */
+#define CONFIG_MALLOC_STRUCT_V2
+#define CONFIG_MEMORY_SRM_NOT_WORKING
+
+/* No calibrated ISO curve. Leave the raw/dual-ISO capability unavailable. */
+#define CONFIG_NO_DXO_DYNAMIC_RANGE
+
+/* No AF assignment properties, display writes or HD DMA guesses. */
+#define CONFIG_NO_AF_BUTTON_ASSIGNMENT
+#define CONFIG_NO_FOCUS_CONFIRMATION
+#define CONFIG_NO_CANON_FRONT_BUFFER_CONTROL
+#define CONFIG_NO_HD_BUFFER
+#define CONFIG_FPS_FROM_VIDEO_MODE
+
 /* Unverified callbacks, file writes and task monitoring stay disabled. */
 #undef CONFIG_CRASH_LOG
 #undef CONFIG_AUTOBACKUP_ROM

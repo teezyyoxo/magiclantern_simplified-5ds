@@ -307,6 +307,11 @@ else
     ML_OBJS += $(ML_ENTRY_OBJ)
 endif
 
+# Preserve object order on existing ports. A platform with no verified
+# sensor timer mapping may select a read-only implementation instead.
+ML_FPS_TIMER_OBJ ?= fps-engio_per_cam.o
+ML_FPS_OBJ ?= fps-engio.o
+
 ML_SRC_OBJS_00 = \
     task_utils.o \
     backtrace.o \
@@ -331,7 +336,7 @@ ML_SRC_OBJS_00 = \
     imath.o \
     electronic_level.o \
     cfn.o \
-    fps-engio_per_cam.o \
+    $(ML_FPS_TIMER_OBJ) \
     gui.o \
     exmem.o \
     compositor.o \
@@ -355,7 +360,7 @@ ML_SRC_OBJS_00 = \
     dialog_test.o \
     vram.o \
     greenscreen.o \
-    fps-engio.o \
+    $(ML_FPS_OBJ) \
     shoot.o \
     hdr.o \
     lv-img-engio.o \

@@ -214,6 +214,9 @@ PROP_HANDLER(PROP_DISPSENSOR_CTRL)
 
 volatile int video_mode_crop = 0;
 volatile int video_mode_fps = 0;
+#ifdef CONFIG_FPS_FROM_VIDEO_MODE
+volatile uint32_t video_mode_fps_x100 = 0;
+#endif
 volatile int video_mode_resolution = 0; // 0 if full hd, 1 if 720p, 2 if 480p
 PROP_HANDLER(PROP_VIDEO_MODE)
 {
@@ -221,6 +224,16 @@ PROP_HANDLER(PROP_VIDEO_MODE)
     video_mode_resolution = buf[0];
     video_mode_fps = buf[1];
     #elif defined(CONFIG_DIGIC_678X)
+    #ifdef CONFIG_FPS_FROM_VIDEO_MODE
+    /* Preserve the reported hundredths for ports without an ENGIO clock.
+     * Reject truncated properties and rates outside the 5DS video range. */
+    if (!buf || len < 3 * sizeof(buf[0]) || buf[2] < 100 || buf[2] > 6000)
+    {
+        video_mode_fps_x100 = 0;
+        return;
+    }
+    video_mode_fps_x100 = buf[2];
+    #endif
     video_mode_crop = buf[0];
     video_mode_resolution = buf[1];
     // New cams report more precision for fps, as fps * 100.

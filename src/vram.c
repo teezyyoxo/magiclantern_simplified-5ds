@@ -700,7 +700,11 @@ struct vram_info * get_yuv422_hd_vram()
         return get_yuv422_vram();
 //~ #endif
 
+#ifdef CONFIG_NO_HD_BUFFER
+    vram_hd.vram = NULL;
+#else
     vram_hd.vram = CACHEABLE(YUV422_HD_BUFFER_DMA_ADDR);
+#endif
     return &vram_hd;
 }
 

@@ -949,6 +949,7 @@ int mlu_lock_mirror_if_needed() // called by lens_take_picture; returns 0 if suc
     return 0;
 }
 
+#ifndef CONFIG_NO_AF_BUTTON_ASSIGNMENT
 #define AF_BUTTON_NOT_MODIFIED 100
 static int orig_af_button_assignment = AF_BUTTON_NOT_MODIFIED;
 
@@ -993,9 +994,12 @@ void restore_af_button_assignment()
     //~ give_semaphore(lens_sem);
 }
 
+#endif
+
 // keep retrying until it succeeds, or until the 3-second timeout expires
 void restore_af_button_assignment_at_shutdown()
 {
+#ifndef CONFIG_NO_AF_BUTTON_ASSIGNMENT
     for (int i = 0; i < 30; i++)
     {
         if (orig_af_button_assignment == AF_BUTTON_NOT_MODIFIED)
@@ -1003,6 +1007,7 @@ void restore_af_button_assignment_at_shutdown()
         restore_af_button_assignment();
         info_led_blink(1,50,50);
     }
+#endif
 }
 
 /* also used in bulb_take_pic */
@@ -1011,7 +1016,8 @@ volatile int ml_taking_pic = 0;
 int lens_setup_af(int should_af)
 {
     ASSERT(should_af != AF_DONT_CHANGE);
-    
+
+#ifndef CONFIG_NO_AF_BUTTON_ASSIGNMENT
     if (!is_manual_focus())
     {
         if (should_af == AF_ENABLE) assign_af_button_to_halfshutter();
@@ -1020,11 +1026,14 @@ int lens_setup_af(int should_af)
         
         return 1;
     }
+#endif
     return 0;
 }
 void lens_cleanup_af()
 {
+#ifndef CONFIG_NO_AF_BUTTON_ASSIGNMENT
     restore_af_button_assignment();
+#endif
 }
 
 /* please try to call take_a_pic() instead of this one */
@@ -1038,6 +1047,12 @@ lens_take_picture(
     {
         return -1;
     }
+
+#ifdef CONFIG_NO_AF_BUTTON_ASSIGNMENT
+    /* Do not shoot with a different AF policy than the caller requested. */
+    if (should_af != AF_DONT_CHANGE && !is_manual_focus())
+        return -1;
+#endif
 
     ml_taking_pic = 1;
 

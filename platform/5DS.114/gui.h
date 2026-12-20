@@ -24,6 +24,7 @@
 #define BGMT_PRESS_DOWN          0x3f
 #define BGMT_PRESS_HALFSHUTTER   0x50
 #define GMT_GUICMD_PRESS_BUTTON_SOMETHING 0x54
+#define GMT_OLC_INFO_CHANGED     0x6a  /* FE2FD95E calls copyOlcDataToStorage */
 
 #define INFO_BTN_NAME "INFO"
 #define Q_BTN_NAME "Q"

@@ -35,6 +35,9 @@ CFLAGS_PLATFORM += -mlong-calls
 PLATFORM_ARCH = armv7-r
 
 ML_BOOT_OBJ = boot-d678.o
+ML_BITRATE_OBJ = recording-guard.o
+ML_FPS_TIMER_OBJ =
+ML_FPS_OBJ = fps-readonly.o
 
 include ../Makefile
 .DEFAULT_GOAL := $(BUILD_DIR)/cam_complete
@@ -161,3 +164,21 @@ prism-phase4-validate:
 prism-phase4-test:
 	python3 -B phase4/test_bundle.py "$(PRISM_PHASE4_OUT)"
 	python3 -B phase4/replay.py "$(PRISM_PHASE4_OUT)"
+
+# Same prerequisites as ../Makefile's magiclantern link, without packaging.
+.PHONY: prism-phase4-compile prism-phase4-platform-test
+prism-phase4-compile: $(ML_LD_SCRIPT) $(ML_ENTRY_OBJ) $(ML_OBJS) $(ML_LIBC) | $(BUILD_DIR)
+	@echo "5DS.114 application objects compiled (link pending)"
+prism-phase4-platform-test: prism-phase4-compile
+	python3 -B phase4/check_platform.py "$(BUILD_DIR)" "$(ROM)"
+
+# Keep fixture objects separate from both application and task builds.
+$(BUILD_DIR)/video-test.o: phase4/test_video.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/video-test-%.o: %.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) $(CDEPS_FLAGS) $(INCLUDE_ARGS) -ffunction-sections -fdata-sections -c $< -o $@
+$(BUILD_DIR)/video-test.elf: $(BUILD_DIR)/video-test.o $(BUILD_DIR)/video-test-fps-readonly.o $(BUILD_DIR)/video-test-recording-guard.o
+	$(LD) -N -Ttext=0x100000 -e test_video --gc-sections -o $@ $^
+.PHONY: prism-phase4-video-test
+prism-phase4-video-test: $(BUILD_DIR)/video-test.elf
+	python3 -B phase4/test_video.py "$<"

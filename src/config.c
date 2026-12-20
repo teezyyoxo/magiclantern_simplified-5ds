@@ -41,6 +41,29 @@ static int config_deleted = 0;
 static struct semaphore *config_save_sem = 0;
 #endif
 
+/* Asset and menu code also requests the default path on builds that
+ * never select, load or save configuration presets. */
+#ifdef CONFIG_CONFIG_FILE
+static char config_dir[0x80];
+static char* config_preset_name;
+#else
+static char config_dir[] = "ML/SETTINGS/";
+#endif
+
+char* get_config_dir()
+{
+    return config_dir;
+}
+
+char* get_config_preset_name()
+{
+#ifdef CONFIG_CONFIG_FILE
+    return config_preset_name;
+#else
+    return NULL;
+#endif
+}
+
 static int config_ok = 0;
 
 static char* config_file_buf = 0;
@@ -606,20 +629,6 @@ static char* config_preset_choices[16] = {  /* preset names (reusable as menu ch
     "Preset 12  ",
     "Preset 13  ", /* space needed: 8.3 */
 };
-
-static char config_dir[0x80];
-static char* config_preset_name;
-
-char* get_config_dir()
-{
-    return config_dir;
-}
-
-/* null if no preset */
-char* get_config_preset_name()
-{
-    return config_preset_name;
-}
 
 static struct menu_entry cfg_menus[];
 

@@ -2739,6 +2739,14 @@ void raw_force_aspect_ratio(int rx, int ry)
 
 int get_dxo_dynamic_range(int raw_iso)
 {
+#ifdef CONFIG_NO_DXO_DYNAMIC_RANGE
+#ifdef CONFIG_RAW_LIVEVIEW
+#error Photo LiveView requires a camera-specific dynamic range curve
+#endif
+    /* dual_iso uses zero to detect an unavailable camera profile. */
+    (void)raw_iso;
+    return 0;
+#else
     int iso = raw_iso;
     int iso_rounded = COERCE((iso + 3) / 8 * 8, 72, 72 + (COUNT(dynamic_ranges)-1) * 8);
     int dr_index = COERCE((iso_rounded - 72) / 8, 0, COUNT(dynamic_ranges)-1);
@@ -2763,6 +2771,7 @@ int get_dxo_dynamic_range(int raw_iso)
     }
 
     return dr;
+#endif
 }
 
 
