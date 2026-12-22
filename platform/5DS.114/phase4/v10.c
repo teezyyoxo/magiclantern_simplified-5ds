@@ -176,7 +176,12 @@ static void retire(struct menu *m, int quiet)
     m->window = 0;
 }
 
+#ifdef PRISM_5DS_V12
+#include "gui_wait.h"
+static void dispatch_one(int type, int param, handler stock, struct event *event)
+#else
 void v10_event(int type, int param, handler stock, struct event *event)
+#endif
 {
     const int stopping = type == 3 && (param == 0x15 || param == 0x20);
     if (stopping || (type == GUI_INIT && attempted)) {
@@ -190,7 +195,13 @@ void v10_event(int type, int param, handler stock, struct event *event)
     }
 
     /* The handler may consume its payload. Only the saved type survives. */
+#ifdef PRISM_5DS_V12
+    int armed = attempted && !stopping && type != GUI_INIT && enter_wait();
+#endif
     stock(event);
+#ifdef PRISM_5DS_V12
+    if (armed) leave_wait();
+#endif
     if (type != GUI_INIT || attempted) return;
     attempted = 1;
     if (bind_screen(&panel)) {
@@ -201,6 +212,24 @@ void v10_event(int type, int param, handler stock, struct event *event)
 #endif
     }
 }
+
+#ifdef PRISM_5DS_V12
+void v10_event(int type, int param, handler stock, struct event *event)
+{
+    dispatch_one(type, param, stock, event);
+    /* Resume ordinary events in FIFO order on the original GUI task,
+     * outside the sender and before its next receive. No recursion. */
+    while (used) {
+        struct gui_record e = backlog[first];
+        first = (first + 1) % SAVED;
+        used--;
+        if (e.type < 7) {
+            handler f = ((handler const *)0xfe743808)[e.type];
+            if (f) dispatch_one(e.type, e.param, f, (struct event *)&e);
+        }
+    }
+}
+#endif
 
 /* Leave the ordinary ML post-init worker and its registry dormant. */
 void v10_post_init(void) {}

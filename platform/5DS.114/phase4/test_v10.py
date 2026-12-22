@@ -94,7 +94,8 @@ class Boot(Window):
                           m.mem_read(reloc, 0x1e0), s)
         self.code.append((reloc + 0x140, reloc + 0x1e0))
         # The relocated cstart now lives in the application's BSS.
-        m.mem_protect(reloc & ~4095, 4096, RW | UC_PROT_EXEC)
+        pages = ((reloc + 0x1e0 + 4095) & ~4095) - (reloc & ~4095)
+        m.mem_protect(reloc & ~4095, pages, RW | UC_PROT_EXEC)
         info = STACK - 0x7c
 
         def zero(dst, size):

@@ -405,3 +405,9 @@ Codex assisted with analysis, implementation, tests and documentation.
 The [V11 opt-in profile](phase4/README.md#v11-passive-static-menu) removes the extra synchronous display requests at window opening and dismissal. A full-screen stock redraw composited the background and Shoot in a single refresh during replay. With the display queue and pixels inaccessible, the GUI released the window once and submitted both Canon lifecycle notifications. A lost reply during Canon's own refresh still blocked its sender. Two clean builds matched. No card or camera was used.
 
 Codex assisted with implementation, analysis, tests and documentation.
+
+## 2026-12-22 • V12 GUI shutdown during a display wait
+
+[V12](phase4/README.md#v12-cooperative-gui-wait) temporarily changes the wait callback during eligible GUI dispatches. With peer replies withheld, the packaged GUI forwarded real queued lifecycle events without advancing the display consumer index. The replay also covered a missed wake, late completion, deferred keys, a foreign callback and pre-ready shutdown. The sender remains blocked on a permanently lost reply. Two builds matched across all eight files. No hardware test. The V10, V11 and V12 sections now include captures from their respective emulated CPU surfaces.
+
+Codex produced the V12 implementation, tests, captures and documentation with owner direction.

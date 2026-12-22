@@ -2,7 +2,36 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V12 cooperative GUI wait
+
+**EOS 5DS with 1.1.4 only. Offline experiment.** The complete local package is `build/prism-v12/5DS-114-v12-static-menu.BIN` (240,224 bytes, SHA-256 `859182de82d17a82def27f540233886e1d36f8c99b4b4c3e921575c2d3c0ee7a`). Keep the inner `v12.bin` and the other six files with it for verification. No SD or camera step.
+
+From this platform directory use the existing Arm GNU 13.3 and Ghidra environment with the private ROM1 file. Replay and capture require Unicorn 2.1.4. Use a new destination for each capture.
+
+```sh
+make prism-v12 ROM="$ROM"
+make prism-v12-validate ROM="$ROM"
+python3 -B phase4/test_v12.py build/prism-v12 "$ROM"
+python3 -B phase4/capture_gui.py v12 build/prism-v12 "$ROM" "$CAPTURES"
+```
+
+[V12](v12.mk) retains V11's passive window. [gui_wait.h](gui_wait.h) temporarily replaces the stock RAM wait callback around an eligible post-init GUI dispatch. For this task's synchronous sender only, a 50 ms event wait gives Canon a chance to check for completion even after a lost wake. The interval bounds one wait. The transaction can still take indefinitely long. The original sender retains its packet, semaphore, status and index comparison. No forced completion or extra redraw is issued.
+
+Only a validated suspend or abort actually received from GuiMainQueue takes priority. Ordinary messages ahead of it are copied and dispatched in order once the original handler returns. Window release also waits for that return. The backlog holds 64 records. A deeper queue, another task holding a needed lock, a foreign slot or a wait outside this callback can still stall progress. The callback changes shared RAM. Live lock ordering, timing and memory ownership require review. A peer that never completes still leaves the sender waiting.
+
+[The replay](test_v12.py) drives both synchronous display stages and observes the shutdown notifications during the stall. The key-to-redraw action, kernel primitives, property consumer and display processor are modeled. The replay cannot establish that every shutdown participant finishes, that the camera powers off, or that the menu reaches the LCD.
+
+![V12 Shoot from emulated GUI memory](replay/v12-shoot.png)
+
+The PNG is the full 960 × 540 CPU surface from the packaged application over an opaque neutral test background. The capture utility can also replay [V10](replay/v10-shoot.png) and [V11](replay/v11-shoot.png) by changing the version and bundle directory. All three runs produced the same static menu. Capture SHA-256 `7ca4a26fcfd910bebab03e148de5c87356b38f68e97c6204a46bdf7012adf2a1`.
+
+Codex produced the V12 code, tests, replay captures and notes with owner direction.
+
 ## V11 passive static menu
+
+![V11 emulator surface after a stock refresh](replay/v11-shoot.png)
+
+Captured from the V11 package with a neutral test root using [the replay utility](capture_gui.py).
 
 **EOS 5DS 1.1.4 only. Offline candidate.** The complete local package is `build/prism-v11/5DS-114-v11-static-menu.BIN` (238,560 bytes, SHA-256 `495c7f75db17a274c3c6a57af07bc2e90aa5695b62ab982d6c37fa696536194e`). The smaller `v11.bin` is for verification. Build output stays local. No deployment step or camera test.
 
@@ -24,6 +53,10 @@ python3 -B phase4/test_v11.py build/prism-v11 "$ROM"
 Codex assisted with implementation, analysis, tests and documentation.
 
 ## V10 static menu package
+
+![V10 emulator surface after the initial submission](replay/v10-shoot.png)
+
+Captured from the V10 package with a neutral test root using [the replay utility](capture_gui.py).
 
 **EOS 5DS 1.1.4 only. Offline candidate.** The complete package is `build/prism-v10/5DS-114-v10-static-menu.BIN` (237,792 bytes, SHA-256 `ace4ed60007e44aa08b68be773644ce6b45d778dc255ef4cd9437b3e479d846b`). The smaller `v10.bin` is the inner payload used by the verifier. The build targets have no deployment step. Keep both files off cards pending hardware review.
 

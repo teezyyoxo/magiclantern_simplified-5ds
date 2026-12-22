@@ -198,6 +198,16 @@ prism-v11-validate:
 prism-v11-test:
 	python3 -B phase4/test_v11.py "$(PRISM_V11_OUT)" "$(ROM)"
 
+# V12 lives only in a fresh build tree. The ordinary target never enables it.
+PRISM_V12_OUT ?= $(CURDIR)/build/prism-v12
+.PHONY: prism-v12 prism-v12-validate prism-v12-test
+prism-v12:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v12.py "$(PRISM_V12_OUT)" "$(ROM)"
+prism-v12-validate:
+	python3 -B phase4/verify_v12.py "$(PRISM_V12_OUT)" "$(ROM)"
+prism-v12-test:
+	python3 -B phase4/test_v12.py "$(PRISM_V12_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test
