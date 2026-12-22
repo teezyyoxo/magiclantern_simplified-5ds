@@ -2,9 +2,15 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V9 staged application
+
+**December 22, 2026 · Offline only.** V9 links the ordinary application. Its [staged entry](phase4/v9.c) checks the actual registry, current task, stack, available slots and heap. It leaves the Canon dispatch hook, controls, files and display alone. Full application startup and menu navigation run only in a separate emulator rehearsal. There is no runtime switch to enable them.
+
+[Build, verification and evidence limits](phase4/README.md#v9-staged-application) · Complete package `build/prism-v9/5DS-114-v9-application.bin` · 225,120 bytes. Keep this build off cards pending separate hardware review. The peer wait and earlier V7b incident remain unresolved.
+
 ## V8b delayed worker
 
-**December 22, 2026 · Verified offline. Camera result pending.** The two V8a recordings left gaps unresolved on the shared lamp. V8b moves the same five pulses later. The [worker](phase4/v8a.c) still sleeps 500 ms before checking that the creator published a valid result. Only after claiming the signal does it yield for another 4,500 ms. No polling or extra delay in Canon init. No lamp writes by the worker during the wait.
+**December 22, 2026 · Power-on marker passed.** Both readbacks matched, including the final name after remount. The recorded power-on marker comprised 10, 10, 28, 28 and 10 lit frames separated by four eight-frame gaps. The initial insertion window showed no marker. Worker return remains unverified. The two V8a recordings left gaps unresolved on the shared lamp. V8b moves the same five pulses later. The [worker](phase4/v8a.c) still sleeps 500 ms before checking that the creator published a valid result. Only after claiming the signal does it yield for another 4,500 ms. No polling or extra delay in Canon init. No lamp writes by the worker during the wait.
 
 The first pulse is requested five seconds after worker entry. The requested on-times are 150, 150, 450, 450 and 150 ms with four 150 ms gaps. The last pulse ends at about 6.95 s from worker entry. Canon can still interfere with the lamp and an insertion wake may end earlier. Treat a partial or absent marker as inconclusive. No repeat or automatic power-on test.
 

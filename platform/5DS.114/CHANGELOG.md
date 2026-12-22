@@ -366,6 +366,12 @@ Codex assisted with implementation and offline validation for V8a step 3.
 
 V8a showed three lit intervals at insertion and four at power-on. SD readback was skipped. The power-on timing partially matched the request but two expected gaps remained lit. Worker execution is unresolved.
 
-[Version V8b](README.md#v8b-delayed-worker) adds a single 4,500 ms worker sleep after the original 500 ms check and successful claim. The five-pulse table, gaps, one-task limit, loader checks and error paths remain intact. Versioned build and replay targets keep outputs separate. Independent builds matched. Normal and early scheduling, missed publication, rejected creation, duplicate calls and package corruption checks passed offline. V8a, V7k and the Phase 4 task binaries retained their pinned hashes. Camera evidence is pending.
+[Version V8b](README.md#v8b-delayed-worker) adds a single 4,500 ms worker sleep after the original 500 ms check and successful claim. The five-pulse table, gaps, one-task limit, loader checks and error paths remain intact. Versioned build and replay targets keep outputs separate. Independent builds matched. Normal and early scheduling, missed publication, rejected creation, duplicate calls and package corruption checks passed offline. V8a, V7k and the Phase 4 task binaries retained their pinned hashes. The later owner recording showed the full marker at power-on. Both Windows SD readbacks matched.
 
 Codex assisted with implementation, validation and documentation.
+
+## 2026-12-22 • V9 staged application
+
+[Implementation and tests](phase4/README.md#v9-staged-application) at `9cb892d9e`. Linked the actual application with separate guarded calls before and after Canon init. Shared the admission check with the normal worker. Verified the 225,120-byte package across clean builds, executed relocated cstart and exercised both sample windows with injected failures. The emulator separately exercised the ordinary startup, task orders, menu and shutdown. V7k, V8a and V8b pairs reproduced, and the normal build still uses its own hooks.
+
+No V9 hardware result. No physical display submission. Codex assisted with implementation, validation and documentation.

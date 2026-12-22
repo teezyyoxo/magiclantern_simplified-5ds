@@ -2,6 +2,39 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V9 staged application
+
+**EOS 5DS 1.1.4 only. Offline evidence.** The [isolated rules](v9.mk) redirect just the two startup calls in `boot-d678.o`. The [entry](v9.c) and ordinary ML worker use the same admission check in `src/init.c`. The normal application build has no V9 entry. The staged binary has no switch to install the ordinary hooks.
+
+Use the [toolchain below](#reproduce) with the Prism relocation harness from `15ebdc15d` or later. From this platform directory, keep the private ROM local. The Python replay can run separately on a host with Unicorn 2.1.4 and the same ML sources.
+
+```sh
+make prism-v9
+make prism-v9-validate
+(cd build/prism-v9 && sha256sum -c SHA256SUMS)
+make prism-v9-test
+python3 -B phase4/test_v9.py build/prism-v9 "$ROM" --ordinary --gallery build/v9-frames
+```
+
+Set `PRISM_V9_OUT` for a separate bundle and pass the same path to Python. The gallery requires a new directory. [The builder](build_v9.py) uses an isolated source tree, deterministic version text and the ordinary console dependency. [Verification](verify_v9.py) checks the private ROM, fixed addresses, both ELF load images, the calls in the init wrapper, all four relocated branches, registry, replay symbols, footer and package. A different existing bundle is refused. All generated binaries stay in ignored build directories.
+
+| File | Bytes | SHA-256 |
+|---|---:|---|
+| Complete `5DS-114-v9-application.bin` | 225,120 | `5c037d6bbcf22ecbc7bbf186a73c55b17d3e99d93d47f1b85f1c0edb49a2b5d8` |
+| Internal `v9.bin` | 221,312 | `a26097f0b0b8a1ce0afc8a931bbdcf6ed280e660f40d13f27c2294437b109b80` |
+
+### What runs by default
+
+The standard outer loader still performs its identity checks and dual DIGIC exchange. The application reserves 252,160 bytes and leaves 880,884 bytes in the modeled user pool. After Canon init returns, V9 requests at most one 16 KiB worker with priority 30. A preexisting dispatcher or failed task request prevents progression. The worker waits 500 ms for the creation result, claims the run once, then waits 4,250 ms. It checks the reservation and all 15 task descriptors totaling 151,552 stack bytes. It takes two samples 250 ms apart.
+
+Both samples must pass the stock system-object bounds, ML task identity and 15-slot admission checks. Each requires at least 8 KiB to the current stack base and 384 KiB reported free in the malloc pool. These are conservative V9 thresholds. Neither predicts peak usage, fragmentation or future allocations. The separate display-ready and slot words are recorded only in private RAM, without following the pointer. Success requests two 600 ms lights separated by 300 ms, starting around five seconds after worker entry. Failures produce no success signal. The shared lamp cannot establish why a check failed or whether the task returned.
+
+### What runs in emulation
+
+[The staged replay](test_v9.py) executes the packaged loader and the inner entry at separate boundaries. It resumes at the relocated stock Thumb cstart, checks the real descriptor stores and uses a separate stock constructor with a synthetic task slot. It permits only expected memory writes and checks rejection paths. Creation, scheduling and elapsed time are simulated. A missing peer stalls the loader. The harness bounds observation only.
+
+With `--ordinary`, Unicorn separately directs the two staged calls to the ordinary hooks in the same linked bytes. This mode exercises the 21 callbacks, 15 tasks, private menu and teardown. Each task ran first in one of 15 rotations, with 225 balanced returns. The test reports overwritten stack bytes through the first waits and shutdown. It excludes interrupt frames and real kernel work. Actual controls, LCD ownership, storage, peak memory, shutdown and recovery remain open. Both links retain RWX segment warnings.
+
 ## Offline task core
 
 This opt-in build uses the existing ML entry, DIGIC 6 startup, cache code, linker script, font and outer loader. It replaces the normal application with one registered `ml_init` worker and one header callback. It has no ML menus, display driver, key handler, card I/O, property requests, modules or task overrides. Only eight firmware symbols are linked in the core. The stock outer loader still includes dual-DIGIC initialization and its error display. The pre-init hook switches off the shared lamp.
@@ -209,7 +242,7 @@ The deterministic [loader tests](test_dual.py) exercise the known CPU instructio
 | Input | Queued erase events, filtered internal codes and forwarded playback | Actual button IDs and stock controls through playback and menu exit |
 | Storage | Read-only application and memory-backed wrapper comparisons | Owner verification of complete saved files, normal shutdown and clean restart |
 
-The latest [menu gallery](#menu-frames) remains representative. A fresh render matched six PNGs byte for byte. The warning and Help images differed only on their build timestamp and host line. No camera screen was captured. Keep both Phase 4 images off cards. V7k remains the last observed camera checkpoint.
+The latest [menu gallery](#menu-frames) remains representative. A fresh render matched six PNGs byte for byte. The warning and Help images differed only on their build timestamp and host line. No camera screen was captured. Keep both Phase 4 images off cards. The latest hardware evidence is the [V8b power-on marker](../README.md#v8b-delayed-worker).
 
 ### Engine mirror
 
