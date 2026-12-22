@@ -145,6 +145,8 @@ def stock(rom):
     v.require(all(m.mem_read(address + 16, 0x300) == data for address, data in snapshots.items()),
               "retained copies contain stale surface addresses after teardown")
     print("PASS: stock A/B rotation, 15 OSD commands and paired semaphore paths, stale copies")
+    # Immutable packet templates for a separate synthetic screen lifetime.
+    return snapshots[MSG], snapshots[MSG + 0x400]
 
 
 if __name__ == "__main__":

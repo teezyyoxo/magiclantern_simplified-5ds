@@ -375,3 +375,9 @@ Codex assisted with implementation, validation and documentation.
 [Implementation and tests](phase4/README.md#v9-staged-application) at `9cb892d9e`. Linked the actual application with separate guarded calls before and after Canon init. Shared the admission check with the normal worker. Verified the 225,120-byte package across clean builds, executed relocated cstart and exercised both sample windows with injected failures. The emulator separately exercised the ordinary startup, task orders, menu and shutdown. V7k, V8a and V8b pairs reproduced, and the normal build still uses its own hooks.
 
 No V9 hardware result. No physical display submission. Codex assisted with implementation, validation and documentation.
+
+## 2026-12-22 • Offline LCD and V7b follow-up
+
+The [new replay](phase4/README.md#offline-lcd-packet-replay) compares V7b with V7c at the shared restart path. It also checks an isolated second layer against the ROM setters and follows the V9 menu through the ARM queue. Prism replays selected display processor routines using the exported records. Physical delivery and the cause of the V7b incident remain open. No camera target changed.
+
+Codex assisted with analysis, implementation and testing.

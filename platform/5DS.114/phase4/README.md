@@ -2,6 +2,23 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## Offline LCD packet replay
+
+This test runs independently of every camera target. Nothing here enables physical output. It requires the reviewed V9 package with its symbol record, the pinned 5DS.114 ROM, Arm GNU 13.3 and Python with Unicorn 2.1.4. Run from `platform/5DS.114`.
+
+```sh
+make prism-lcd-fixture
+python3 -B phase4/test_lcd.py build/prism-v9 "$ROM" build/lcd-test.elf
+python3 -B phase4/test_v7bc.py build "$ROM"
+```
+
+The first two steps are also available as `make prism-lcd-test`. For a split host set `PRISM_LCD_DIR` to a separate local directory during compilation and pass its ELF to Python. The last step needs the retained V7b and V7c directories. The optional fourth argument to `test_lcd.py` is a **new local directory** for seven simulated queue records. Keep these out of Git. Prism's `research/5ds/ghidra/Check5DSLcd.java` checks the records with selected Xtensa code from the same private ROM.
+
+- [lcd_packet.c](lcd_packet.c) prepares a private copy from a caller-owned snapshot and an immutable surface. [test_lcd.py](test_lcd.py) compares every byte against output from five Canon setters. The host supplies the snapshot, I/O, allocation and kernel responses and redirects the argument to the stock XIMR wrapper only inside Unicorn. Each frame uses an independent queue setup.
+- The linked menu produced six visible frames and a transparent close. The final record contains only the original layer. A delayed response, an allocation retry, a failed result and a withheld response exercise different paths. The ARM side can remain blocked. Neither rotation nor a zero result proves a completed draw.
+- The private surface in this test is independent of the renderer. A real implementation still needs an ownership protocol for a stable frame, display replacement and cancellation, cache visibility, memory headroom, and evidence that the compositor has finished reading the surface. Physical controls remain disabled.
+- [test_v7bc.py](test_v7bc.py) compares the original images with full delays. It checks state after the reordered marker and clear, relocation, cache routine return and the init wrapper with simulated services. The historical V7b incident remains unresolved. Keep both diagnostic packages off cards.
+
 ## V9 staged application
 
 **EOS 5DS 1.1.4 only. Offline evidence.** The [isolated rules](v9.mk) redirect just the two startup calls in `boot-d678.o`. The [entry](v9.c) and ordinary ML worker use the same admission check in `src/init.c`. The normal application build has no V9 entry. The staged binary has no switch to install the ordinary hooks.

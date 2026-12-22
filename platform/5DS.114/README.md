@@ -4,6 +4,8 @@ Project Prism builds on upstream Magic Lantern. This platform targets the 5DS wi
 
 ## V9 staged application
 
+[Offline LCD packet replay](phase4/README.md#offline-lcd-packet-replay) checks six menu screens and close through the stock sender. The fixture is separate from V9.
+
 **December 22, 2026 · Offline only.** V9 links the ordinary application. Its [staged entry](phase4/v9.c) checks the actual registry, current task, stack, available slots and heap. It leaves the Canon dispatch hook, controls, files and display alone. Full application startup and menu navigation run only in a separate emulator rehearsal. There is no runtime switch to enable them.
 
 [Build, verification and evidence limits](phase4/README.md#v9-staged-application) · Complete package `build/prism-v9/5DS-114-v9-application.bin` · 225,120 bytes. Keep this build off cards pending separate hardware review. The peer wait and earlier V7b incident remain unresolved.
