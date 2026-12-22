@@ -188,6 +188,16 @@ prism-v8a-validate:
 prism-v8a-test:
 	python3 -B phase4/test_v8a.py "$(PRISM_V8A_OUT)" "$(ROM)"
 
+# Delayed marker. Keep both versioned outputs separate from normal builds.
+PRISM_V8B_OUT ?= $(CURDIR)/build/prism-v8b
+.PHONY: prism-v8b prism-v8b-validate prism-v8b-test
+prism-v8b:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build.py "$(PRISM_V8B_OUT)" "$(ROM)" --v8b
+prism-v8b-validate:
+	python3 -B phase4/verify_v8a.py "$(PRISM_V8B_OUT)" "$(ROM)" --v8b
+prism-v8b-test:
+	python3 -B phase4/test_v8a.py "$(PRISM_V8B_OUT)" "$(ROM)" --v8b
+
 # Same prerequisites as ../Makefile's magiclantern link, without packaging.
 .PHONY: prism-phase4-compile prism-phase4-platform-test
 prism-phase4-compile: $(ML_LD_SCRIPT) $(ML_ENTRY_OBJ) $(ML_OBJS) $(ML_LIBC) | $(BUILD_DIR)

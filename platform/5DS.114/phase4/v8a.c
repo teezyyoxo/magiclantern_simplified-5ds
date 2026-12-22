@@ -34,7 +34,12 @@ static void v8a_worker(void *arg)
     if (!__atomic_compare_exchange_n(&v8a_state, &expected, RUNNING, 0,
                                      __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) return;
 
-    /* Only this worker emits the V8a marker. No post-init pulse train. */
+#ifdef PRISM_V8B
+    /* Keep V8a's 500 ms publication deadline. Only the successful worker
+     * waits longer. Do not hold the shared lamp or block Canon init. */
+    msleep(4500);
+#endif
+    /* Both profiles use the same five pulses. */
     static const uint16_t duration[] = {150, 150, 450, 450, 150};
     for (unsigned i = 0; i < COUNT(duration); ++i)
     {
