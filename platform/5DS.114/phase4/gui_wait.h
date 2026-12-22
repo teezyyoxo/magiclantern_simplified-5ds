@@ -33,6 +33,10 @@ static int shutdown_record(const volatile struct gui_record *e)
     return WORD(obj+4) == 0x8000 && WORD(obj+8) <= 1;
 }
 
+#ifdef PRISM_5DS_V13
+#include "idle_shutdown.h"
+#endif
+
 /* Producer slots are only a hint. Only an actual dequeue authorizes
  * dispatch. Do not consume routine input just because a refresh is slow. */
 static void service_shutdown(void)
@@ -48,6 +52,13 @@ static void service_shutdown(void)
         scan--;
     }
     if (!scan) return;
+#ifdef PRISM_5DS_V13
+    /* Leave the event in its real queue during a brief, recoverable wait. */
+    if (wait_count && wait_count < STALL_SLICES && idle_candidate()) {
+        struct gui_record hint = ((const volatile struct gui_record *)RECORDS)[slot];
+        if (shutdown_record(&hint) && gui_stage(&hint)) return;
+    }
+#endif
 
     /* FE3F42E0 is the zero-time queue poll. FE3F4498 with timeout 0
      * would block here. Copy ordinary messages before producer wrap. */
@@ -60,6 +71,9 @@ static void service_shutdown(void)
         struct gui_record e = *p;
         if (shutdown_record(&e)) {
             stop_pending = 1;
+#ifdef PRISM_5DS_V13
+            if (finish_idle_gui(&e)) break;
+#endif
             /* Only the stock type-3 dispatcher. Never unlink the active
              * window, post a completion or call the display from here. */
             FN(handler, 0xfe12b89a)((struct event *)&e);
@@ -83,6 +97,10 @@ static u32 gui_wait(u32 ring)
         return ((wait_fn)ORIGINAL_WAIT)(ring);
 
     u32 rc = ((wait_flag_fn)0xfe3f43d0)(flag_id, 1, SLICE_MS);
+#ifdef PRISM_5DS_V13
+    __asm__ volatile ("dmb sy" ::: "memory");
+    observe_wait(rc);
+#endif
     if (!rc) return ((clear_flag_fn)0xfe3f43c8)(flag_id, 1);
     /* The stock loop rereads both indices after every callback. A
      * timeout is never a reply. A late consumer advance wins the race. */
@@ -124,6 +142,9 @@ static int enter_wait(void)
         !queue || !flag || ((queue | flag) & 1) || !display_idle() ||
         WORD(RING+0x24) != ORIGINAL_WAIT || WORD(RING+0x18) != RING+0x68)
         return 0;
+#ifdef PRISM_5DS_V13
+    wait_count = 0;
+#endif
     owner = task;
     queue_id = queue;
     flag_id = flag;

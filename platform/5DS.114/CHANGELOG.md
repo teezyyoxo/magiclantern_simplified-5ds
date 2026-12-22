@@ -411,3 +411,9 @@ Codex assisted with implementation, analysis, tests and documentation.
 [V12](phase4/README.md#v12-cooperative-gui-wait) temporarily changes the wait callback during eligible GUI dispatches. With peer replies withheld, the packaged GUI forwarded real queued lifecycle events without advancing the display consumer index. The replay also covered a missed wake, late completion, deferred keys, a foreign callback and pre-ready shutdown. The sender remains blocked on a permanently lost reply. Two builds matched across all eight files. No hardware test. The V10, V11 and V12 sections now include captures from their respective emulated CPU surfaces.
 
 Codex produced the V12 implementation, tests, captures and documentation with owner direction.
+
+## 2026-12-22 • V13 idle shutdown with a silent display
+
+[V13](phase4/README.md#v13-idle-shutdown) adds a guarded GUI completion path during a stalled stock refresh. The replay reached Canon's final transfer and sequencer exit for shutdown and abort with both display commands unanswered in separate runs. The simulator also reproduced the stock display-off waits, card dependency and independent transfer failure. Two fresh builds matched. Two CPU surface captures are included. Physical shutdown is unverified. No card or camera was used.
+
+Codex produced the V13 implementation, tests, captures and documentation with owner direction.

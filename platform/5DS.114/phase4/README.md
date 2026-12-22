@@ -2,6 +2,29 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V13 idle shutdown
+
+**EOS 5DS 1.1.4 only. Offline experiment.** The complete local package is `build/prism-v13/5DS-114-v13-static-menu.BIN` (241,504 bytes, SHA-256 `3343a9bf3dac4a756ffbf5b64c29b5126c4a31755fb533a8103a87f99c29c8d7`). Keep the seven companion files for verification. Neither LCD presentation nor physical power-off has been tested.
+
+From the platform directory, use the same Arm GNU 13.3, Ghidra, private ROM1 and Unicorn 2.1.4 environment as V12. Use fresh output and capture directories.
+
+```sh
+make prism-v13 ROM="$ROM"
+make prism-v13-validate ROM="$ROM"
+make prism-v13-test ROM="$ROM"
+python3 -B phase4/test_v13.py build/prism-v13 "$ROM" "$CAPTURES"
+```
+
+The [opt-in build](v13.mk) retains the passive Shoot window. Canon's idle controller normally calls `GUILock_ShutDownSyncTurnOffDisplay` before reporting GUI completion. [V13](idle_shutdown.h) allows the GUI alone to report completion after four consecutive 50 ms timeouts for the same outstanding stock sync or XIMR command. It requires a real queued shutdown event, a matching live sequencer stage, the sole idle controller under its mutex, no pending idle callbacks, an inactive history timer and no recording. V13 calls the stock GUI callback with mask `0x8000` once in the tested path. Other conditions retain the [V12 path](gui_wait.h). The timeout count is a heuristic. The display sender keeps its outstanding command and window.
+
+[Packaged replay](test_v13.py) runs Canon request, execute and abort stages through command `0x180f` and the exit of the corresponding sequencer. The kernel, external property transitions, card operation, persistence services and transfer interrupt are modeled. The normal sequence waited for the file manager. The abort replay supplied its media callback before Canon's own timeout. The test with a missing independent transport interrupt reached Canon's IPC assertion. The GUI completion shortcut after initialization remains experimental. Cancellation, concurrent timers, other tasks, transport faults and earlier stalls can still prevent shutdown.
+
+| Pending XIMR during shutdown | After abort with sync still pending |
+| --- | --- |
+| ![V13 shutdown replay](replay/v13-shoot.png) | ![V13 abort replay](replay/v13-abort.png) |
+
+The two 960×540 CPU surface captures match byte for byte. The neutral root fill and the static Shoot frame remain in RAM while the display peer is silent. These pictures cannot show the LCD state or power rails.
+
 ## V12 cooperative GUI wait
 
 **EOS 5DS with 1.1.4 only. Offline experiment.** The complete local package is `build/prism-v12/5DS-114-v12-static-menu.BIN` (240,224 bytes, SHA-256 `859182de82d17a82def27f540233886e1d36f8c99b4b4c3e921575c2d3c0ee7a`). Keep the inner `v12.bin` and the other six files with it for verification. No SD or camera step.

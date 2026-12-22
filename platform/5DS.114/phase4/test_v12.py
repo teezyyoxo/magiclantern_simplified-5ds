@@ -23,7 +23,7 @@ ORIGINAL = 0xfe1e3125
 LOCK = [(0xfe3f4440, (), 0x99), (0xfe3f4448, (0x99,), 0)]
 
 
-def bundle(out, rom_path):
+def bundle(out, rom_path, profile=profile):
     rom, core, image = shared.inputs(out, rom_path, profile)
     raw = (out / shared.RECORD).read_bytes()
     record = json.loads(raw)
@@ -239,8 +239,8 @@ def ordinary(r, param, armed):
               "changed ring or lost ordinary event")
 
 
-def main(out, rom_path):
-    rom, core, s, loader, image = bundle(out, rom_path)
+def main(out, rom_path, profile=profile):
+    rom, core, s, loader, image = bundle(out, rom_path, profile)
     data = rom, core, s
     pixels = expected_pixels(core, s)
     packets = stock(rom)
