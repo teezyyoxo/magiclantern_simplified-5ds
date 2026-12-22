@@ -515,6 +515,12 @@ static int startup_task_valid(void)
         return 0;
     return task->self == task && (task->taskId & 0xffff) == delta / sizeof(*task) + 1;
 }
+
+/* Shared with the staged 5DS entry. This check creates no OS objects. */
+int eos5ds_startup_admitted(unsigned needed)
+{
+    return !ml_shutdown_requested && startup_slots_available(needed) && startup_task_valid();
+}
 #endif
 
 /* This runs ML initialization routines and starts user tasks.
@@ -530,8 +536,7 @@ static void my_big_init_task()
     static unsigned claimed;
     if (__atomic_exchange_n(&claimed, 1, __ATOMIC_ACQ_REL)) return;
     unsigned needed = _tasks_end - _tasks_start;
-    if (ml_shutdown_requested || !startup_slots_available(needed) || !startup_task_valid() ||
-        !_mem_init() || !_find_ml_card())
+    if (!eos5ds_startup_admitted(needed) || !_mem_init() || !_find_ml_card())
     {
         magic_off = 1;
         return;

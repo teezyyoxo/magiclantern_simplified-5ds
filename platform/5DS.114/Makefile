@@ -178,6 +178,16 @@ prism-phase4-test:
 	python3 -B phase4/test_bundle.py "$(PRISM_PHASE4_OUT)"
 	python3 -B phase4/replay.py "$(PRISM_PHASE4_OUT)"
 
+# One isolated application profile. No V9 flags in the normal object tree.
+PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
+.PHONY: prism-v9 prism-v9-validate prism-v9-test
+prism-v9:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v9.py "$(PRISM_V9_OUT)" "$(ROM)"
+prism-v9-validate:
+	python3 -B phase4/verify_v9.py "$(PRISM_V9_OUT)" "$(ROM)"
+prism-v9-test:
+	python3 -B phase4/test_v9.py "$(PRISM_V9_OUT)" "$(ROM)"
+
 # V8a uses a separate output and never updates a mounted volume.
 PRISM_V8A_OUT ?= $(CURDIR)/build/prism-v8a
 .PHONY: prism-v8a prism-v8a-validate prism-v8a-test

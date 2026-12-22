@@ -33,6 +33,18 @@ def machine(rom, payload, s, *, clear=False, replay_type=Replay):
 def replay(rom, payload, s, case, replay_type=Replay):
     from test_screen import RGB, RGB_PIXELS, SLOT, descriptor
     r = machine(rom, payload, s, replay_type=replay_type)
+    if "v9_pre_init" in s:
+        # Only the ordinary-application rehearsal uses this explicit host
+        # redirection. test_v9 runs the staged path without these hooks.
+        from unicorn import UC_HOOK_CODE
+
+        def ordinary(cpu, address, size, target):
+            cpu.reg_write(UC_ARM_REG_PC, target)
+
+        for when in ("pre", "post"):
+            gate = s[f"v9_{when}_init"]
+            r.cpu.hook_add(UC_HOOK_CODE, ordinary, s[f"boot_{when}_init_task"],
+                           begin=gate, end=gate)
     start, end = s["_bss_start"], s["_bss_end"]
     # Execute the actual ARM entry up to the first cache operation.
     r.cpu.reg_write(UC_ARM_REG_SP, STACK)

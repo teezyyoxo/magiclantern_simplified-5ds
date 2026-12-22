@@ -7,6 +7,7 @@ void _disable_ml_startup();
 /* The first button event may arrive long after the GUI starts. */
 extern volatile int ml_gui_running;
 void ml_startup_failed(void);
+int eos5ds_startup_admitted(unsigned needed);
 int ml_tasks_running(void);
 #endif
 

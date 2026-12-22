@@ -25,7 +25,7 @@ class Integrated(Batch):
         v.require(self.cpu.mem_read(STACK - size, 64) == b"\xa5" * 64, "worker stack")
 
 
-def integrated(data, case="ready"):
+def integrated(data, case="ready", *, order=None):
     rom, _, s = data
     r = replay(*data, case, replay_type=Integrated)
     v.require(not hasattr(r, "launch") or case in ("ready", "no button"), "unexpected launch")
@@ -52,7 +52,10 @@ def integrated(data, case="ready"):
         v.require(entry == s["start_registered_task"] and arg == task.record,
                   "task bridge")
         r.cpu.mem_write(base, b"\xa5" * size)
-    for name in WAITS:
+    if order is None:
+        order = tuple(WAITS)
+    v.require(len(order) == len(WAITS) and set(order) == set(WAITS), "task order")
+    for name in order:
         task = r.batch[name]
         r.advance(name)
         v.require(task.entered == 1 and task.wait and
