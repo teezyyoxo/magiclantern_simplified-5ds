@@ -2,9 +2,26 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V8b delayed worker
+
+**December 22, 2026 · Verified offline. Camera result pending.** The two V8a recordings left gaps unresolved on the shared lamp. V8b moves the same five pulses later. The [worker](phase4/v8a.c) still sleeps 500 ms before checking that the creator published a valid result. Only after claiming the signal does it yield for another 4,500 ms. No polling or extra delay in Canon init. No lamp writes by the worker during the wait.
+
+The first pulse is requested five seconds after worker entry. The requested on-times are 150, 150, 450, 450 and 150 ms with four 150 ms gaps. The last pulse ends at about 6.95 s from worker entry. Canon can still interfere with the lamp and an insertion wake may end earlier. Treat a partial or absent marker as inconclusive. No repeat or automatic power-on test.
+
+Use the [offline prerequisites](phase4/README.md#reproduce) from the platform directory. The V8b target uses the same [worker rules](phase4/v8a.mk), [validator](phase4/verify_v8a.py) and [replay](phase4/test_v8a.py) as V8a. Only the V8b worker object receives `PRISM_V8B`.
+
+```sh
+export PRISM_V8B_OUT="$PWD/build/prism-v8b"
+make prism-v8b
+make prism-v8b-validate
+make prism-v8b-test
+```
+
+On a separate Unicorn host run `python3 -B phase4/test_v8a.py "$PRISM_V8B_OUT" "$ROM" --v8b`. The complete file is `build/prism-v8b/5DS-114-v8b-task.bin`, 5,472 bytes, SHA-256 `d04dd16cc3051d3cb4d40fb0e914ef899b3bee60c38750c55d5a5ee3a8e57632`. The smaller `v8b.bin` is the internal core. V8a and V8b packages have equal lengths. Check the file on the SD under its final name after remounting in the reader. Keep the V7b incident, unbounded peer wait and recovery limits under review.
+
 ## V8a single-worker candidate
 
-**Verified offline, camera observation pending.** V8a asks whether a separate Magic Lantern task can run after Canon initialization. The [worker](phase4/v8a.c) controls only the shared lamp. The standard loader still performs its own startup, peer signaling and error handling. This experiment excludes display submission, GUI interception, file operations, modules, property changes and the ordinary ML task batch.
+**Inconclusive on camera, December 22, 2026.** Neither recording shows all five separate pulses. Do not repeat V8a. V8a asks whether a separate Magic Lantern task can run after Canon initialization. The [worker](phase4/v8a.c) controls only the shared lamp. The standard loader still performs its own startup, peer signaling and error handling. This experiment excludes display submission, GUI interception, file operations, modules, property changes and the ordinary ML task batch.
 
 | Pulse | 1 | 2 | 3 | 4 | 5 |
 | --- | ---: | ---: | ---: | ---: | ---: |

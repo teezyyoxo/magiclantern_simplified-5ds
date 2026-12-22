@@ -361,3 +361,11 @@ Codex assisted with implementation and offline validation for V8a step 2.
 Recorded the [single-task candidate](README.md#v8a-single-worker-candidate), isolated build commands, expected lamp timing and limits. The complete 5,472-byte file matched both the pinned digest and a second build byte for byte. The V8a experiment has no camera result yet. The V7k marker remains the last confirmed hardware checkpoint.
 
 Codex assisted with implementation and offline validation for V8a step 3.
+
+## 2026-12-22 • V8b · Delayed worker signal
+
+V8a showed three lit intervals at insertion and four at power-on. SD readback was skipped. The power-on timing partially matched the request but two expected gaps remained lit. Worker execution is unresolved.
+
+[Version V8b](README.md#v8b-delayed-worker) adds a single 4,500 ms worker sleep after the original 500 ms check and successful claim. The five-pulse table, gaps, one-task limit, loader checks and error paths remain intact. Versioned build and replay targets keep outputs separate. Independent builds matched. Normal and early scheduling, missed publication, rejected creation, duplicate calls and package corruption checks passed offline. V8a, V7k and the Phase 4 task binaries retained their pinned hashes. Camera evidence is pending.
+
+Codex assisted with implementation, validation and documentation.
