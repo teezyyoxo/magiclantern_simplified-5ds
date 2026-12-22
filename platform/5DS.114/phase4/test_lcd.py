@@ -44,7 +44,7 @@ def snapshot(current):
 
 
 class Screen(Replay):
-    def __init__(self, rom, elf, export=None):
+    def __init__(self, rom, elf, export=None, *, private=True):
         super().__init__(rom)
         self.export = export
         self.expected_records = None
@@ -61,7 +61,13 @@ class Screen(Replay):
                      (0xfe52f8dc, 0xfe52f90a), (0xfe553830, 0xfe55389e),
                      (0xfe553944, 0xfe553980), (0xfe52fc1c, 0xfe52fc30),
                      (0xfe52f780, 0xfe52f7a4)]
-        for page in (0xa000, 0xd000, 0xe000, 0x5b000, A & ~4095, B & ~4095):
+        for page in (0xa000, 0xd000, 0xe000, 0x5b000):
+            m.mem_map(page, 4096, RW)
+        m.mem_map(RING & ~4095, 0x2000, RW)
+        self.surfaces = A, B
+        if not private:
+            return
+        for page in (A & ~4095, B & ~4095):
             m.mem_map(page, 4096, RW)
         m.mem_write(A, descriptor(A, A_PIXELS, ALPHA_A))
         m.mem_write(B, descriptor(B, B_PIXELS, ALPHA_B))
@@ -71,7 +77,6 @@ class Screen(Replay):
         v.require(m.mem_read(MARV, 28) == descriptor(MARV, ML) and
                   self.load(MARV + 28) == 0x4d454d50, "private stock MARV/PMEM layout")
         m.mem_protect(ML - 4096, 0x200000, UC_PROT_READ)
-        m.mem_map(RING & ~4095, 0x2000, RW)
 
     def copy(self, dst, src, n):
         self.cpu.mem_write(dst, bytes(self.cpu.mem_read(src, n)))
@@ -132,14 +137,17 @@ class Screen(Replay):
     def send(self, templates, index, pixels, packet, show, marv_offset,
              status=0, retry=False, stalls=0, drop=False):
         m = self.cpu
-        current, other = (A, B) if index % 2 == 0 else (B, A)
-        raw = templates[current == B]
+        current, other = self.surfaces if index % 2 == 0 else self.surfaces[::-1]
+        raw = templates[index % 2]
         start = (31 + index) % 32
         end = (start + 1) % 32
         self.queue(start)
-        m.mem_write(SLOT - 4, words(1, RGB, A, B, current, 0, 1))
-        self.store(0xdb9c, 1)
-        m.mem_write(CONTEXT, templates[other == B])
+        if pixels is not None:
+            m.mem_write(SLOT - 4, words(1, RGB, A, B, current, 0, 1))
+            self.store(0xdb9c, 1)
+            m.mem_write(CONTEXT, templates[1 - index % 2])
+        else:
+            v.require(not show and (not index or self.load(SLOT + 12) == current), "native rotation")
         observed = []
 
         def handoff(cpu, pc, size, unused):
@@ -194,10 +202,12 @@ class Screen(Replay):
             calls.extend([(0xfe3f43d0, (EVENT, 1, 0), wait), (0xfe3f43c8, (EVENT, 1), 0)])
         post = [(LOG, (4, 6), 0)] if status == 1 else []
         commands, expected = osd(self, current, index)
+        if pixels is None:
+            # The first native send also creates the destination surface.
+            expected = struct.unpack_from("<II", raw, 16)
         hook = m.hook_add(UC_HOOK_CODE, handoff, begin=0xfe268b14, end=0xfe268b14)
         try:
-            self.call(0xfe45cf59, (), None, *calls, give, *post,
-                      (LOG, (4, 3, None, current), 0), *commands, limit=8000)
+            self.dispatch([*calls, give, *post, (LOG, (4, 3, None, current), 0), *commands])
             v.require(not drop and waits == [start] * stalls and self.load(SLOT + 12) == other
                       and not self.load(SLOT + 0x14), "premature release or lost rotation")
             completion(self, index, expected)
@@ -207,7 +217,11 @@ class Screen(Replay):
         finally:
             m.hook_del(hook)
         v.require(observed == [end] and m.mem_read(CONTEXT, SIZE) == raw and
-                  m.mem_read(ML, 4 * N) == pixels, "stock packet or pixels changed")
+                  (pixels is None or m.mem_read(ML, 4 * N) == pixels),
+                  "stock packet or pixels changed")
+
+    def dispatch(self, calls):
+        self.call(0xfe45cf59, (), None, *calls, limit=8000)
 
 
 class PeerBlocked(Exception):

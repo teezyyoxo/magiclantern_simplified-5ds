@@ -30,6 +30,20 @@ The first three steps are also available as `make prism-lcd-test`. For a split h
 
 These exercises end at the mixer inputs. They cannot prove the device's last read, cache behavior, output color, timing or LCD visibility. Nothing here patches refresh on a camera.
 
+### Static Shoot at GUI startup
+
+This **offline-only** experiment uses Canon's native window manager and one existing 960 × 540 input. [test_gui_start.py](test_gui_start.py) feeds the stock type-5 initialization record through the V9 GUI body with synthetic kernel and subsystem replies. [test_static.py](test_static.py) models one call to [static_menu.c](static_menu.c) after the original handler returns, using the saved event type and GUI stack. It resumes the real loop through its next receive. There is no camera-side call site in V9.
+
+From `platform/5DS.114`, use the pinned V9 build, private ROM1, GNU Arm Embedded 13.3 and a Python environment with Unicorn 2.1.4. Set `OUT` to a private scratch directory and `ROM` to the local ROM1 path.
+
+```sh
+arm-none-eabi-gcc -Os -Wall -Wextra -Werror -march=armv7-r -marm -ffreestanding -fno-builtin -ffunction-sections -fstack-usage -c phase4/static_menu.c -o "$OUT/static-menu.o"
+arm-none-eabi-ld -N -Ttext=0x100000 -e static_menu --gc-sections -o "$OUT/static-menu.elf" "$OUT/static-menu.o"
+python3 -B phase4/test_static.py build/prism-v9 "$ROM" "$OUT/static-menu.elf"
+```
+
+The fixture packs the previously verified V9 Shoot tab into 10,070 read-only bytes. The gallery generator uses simulated navigation before startup replay. No keys are sent to the startup path. The resulting window is static. It does not read or change settings. The callback paints just the clipped rectangle and marks the borrowed stock input dirty. A full root invalidation leaves the opaque window intact. Removal asks Canon to repaint the uncovered area. The test checks the original packet, the set/way cache clean and notification order on eight alternating submissions. The ELF is a test input only. The replay models the GUI handoff, root fills, memory allocation, OS and display peer. It cannot establish live ownership, cache coherence, shutdown timing or LCD visibility.
+
 ## V9 staged application
 
 **EOS 5DS 1.1.4 only. Offline evidence.** The [isolated rules](v9.mk) redirect just the two startup calls in `boot-d678.o`. The [entry](v9.c) and ordinary ML worker use the same admission check in `src/init.c`. The normal application build has no V9 entry. The staged binary has no switch to install the ordinary hooks.

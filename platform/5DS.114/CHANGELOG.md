@@ -387,3 +387,9 @@ Codex assisted with analysis, implementation and testing.
 [Host-only fixtures](phase4/README.md#composition-and-reuse) now compose the six real V9 screens over a synthetic background. The normal single input avoids a layer-order dependency. Matched each frame to five Xtensa tile waits with modeled status. Replayed cancellation, stale replies, aliases, the final partial tile and an immutable Shoot image over six alternating refreshes. The camera target still has no physical output integration.
 
 Codex assisted with analysis, implementation and tests.
+
+## 2026-12-22 • Static menu on GUI initialization
+
+[Offline ARM replay](phase4/README.md#static-shoot-at-gui-startup) follows the original type-5 handler through its completion callback and models a single call on the V9 GUI stack. The static Shoot window uses the existing screen input. Verified partial redisplay, an occluded root repaint, cache-clean order and stock window removal. Camera startup, the real GUI task registration and the V9 package remain unchanged.
+
+Codex assisted with analysis, implementation, tests and documentation.
