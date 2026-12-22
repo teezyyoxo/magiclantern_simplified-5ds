@@ -45,6 +45,7 @@ def expected_pixels(core, s):
 
 
 class Boot(Window):
+    drive_limit = 9000000
     sync_trace = (0xfe1e310e, 0xfe24d1d0)
 
     def __init__(self, rom, core, symbols, packets):
@@ -165,7 +166,7 @@ class Boot(Window):
             entry = self.resume
         self.pending = deque(sequence)
         self.stop_at = stop
-        m.emu_start(entry, 0, count=9000000)
+        m.emu_start(entry, 0, count=self.drive_limit)
         self.stop_at = None
         pc = m.reg_read(UC_ARM_REG_PC)
         v.require(pc == stop and not self.pending, f"stopped at {pc:#x} with {len(self.pending)} calls")
@@ -193,7 +194,7 @@ class Boot(Window):
         return 0
 
     def dispatch(self, calls):
-        name, _, _, before, after = self.request
+        name, args, result, before, after = self.request
         calls.remove((0xfe52a31e, (0, 0x8000), 0))
         if name == self.gui:
             def zero(dst, size):
@@ -214,8 +215,10 @@ class Boot(Window):
         if name == self.gui:
             self.drive(kernel.TRAMPOLINE, STOP_EVENT if self.fault else ALLOC,
                        [(0x80006f7c, (0,), 0), *sequence])
-        else:
+        elif name is None:
             self.drive(None, STOP_EVENT, sequence)
+        else:
+            self.call(name, args, result, *sequence, limit=self.drive_limit)
 
     def allocator(self, sequence):
         # Keep Canon's accounting, list lookup and allocator fallback.
@@ -308,12 +311,17 @@ class Boot(Window):
                       self.load(self.s["attempted"]) == 1, "failed stock fallback")
             return
         self.cpu.mem_protect(boot.OUTPUT, (boot.OUT_BYTES + 4095) & ~4095, UC_PROT_READ)
-        self.frame(1, pixels, None, (), before=[(ALLOC, (48,), WIN)], drop=drop)
+        if not self.open_window(pixels, drop):
+            return
         v.require(self.load(self.panel) == OPEN and self.load(self.panel + 4) == 1 and
                   self.load(self.panel + 8) == WIN and self.load(MANAGER + 12) == WIN,
                   "menu did not open")
         v.require(self.invocations[-3:] == ["ml_gui_main_task", "v10_event", "paint"] and
                   self.load(0x5174) == 96, "actual activation or allocation count")
+
+    def open_window(self, pixels, drop):
+        self.frame(1, pixels, None, (), before=[(ALLOC, (48,), WIN)], drop=drop)
+        return True
 
     def repaint(self, pixels):
         # A stale alias or an outstanding command must prevent CPU stores.

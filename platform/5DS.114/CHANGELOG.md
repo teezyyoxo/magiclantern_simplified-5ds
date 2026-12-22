@@ -399,3 +399,9 @@ Codex assisted with analysis, implementation, tests and documentation.
 The [isolated V10 profile](phase4/README.md#v10-static-menu-package) integrates the painter with the GUI task override. It attempts one window after the original type-5 handler returns and forwards the original events. It keeps the ordinary worker batch dormant. The linked package reached the paint callback and resumed receiving events in the offline replay. Suspend and abort removed the window without a new frame. Withholding a peer reply blocked the stock sender. Two clean builds matched across the eight local bundle files. No card or camera test was performed.
 
 Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-22 • V11 passive Shoot and shutdown replay
+
+The [V11 opt-in profile](phase4/README.md#v11-passive-static-menu) removes the extra synchronous display requests at window opening and dismissal. A full-screen stock redraw composited the background and Shoot in a single refresh during replay. With the display queue and pixels inaccessible, the GUI released the window once and submitted both Canon lifecycle notifications. A lost reply during Canon's own refresh still blocked its sender. Two clean builds matched. No card or camera was used.
+
+Codex assisted with implementation, analysis, tests and documentation.

@@ -2,6 +2,27 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V11 passive static menu
+
+**EOS 5DS 1.1.4 only. Offline candidate.** The complete local package is `build/prism-v11/5DS-114-v11-static-menu.BIN` (238,560 bytes, SHA-256 `495c7f75db17a274c3c6a57af07bc2e90aa5695b62ab982d6c37fa696536194e`). The smaller `v11.bin` is for verification. Build output stays local. No deployment step or camera test.
+
+From this platform directory use the existing offline Arm GNU 13.3 and Ghidra environment with the private ROM1 file. The replay needs Unicorn 2.1.4. On separate hosts, transfer all eight files as a unit. Use a fresh `PRISM_V11_OUT` for a repeat build.
+
+```sh
+make prism-v11 ROM="$ROM"
+make prism-v11-validate ROM="$ROM"
+python3 -B phase4/test_v11.py build/prism-v11 "$ROM"
+```
+
+[V11](v11.mk) reuses the V10 one-shot GUI profile. [The passive painter](passive.h) stages the same static Shoot panel after the original type-5 handler returns. It submits no display request and leaves the dirty flag alone. A later Canon refresh determines when it becomes visible. The panel uses the compositing flag at window offset +8 so the stock root redraw can cover the screen in one pass. Canon owns cache cleaning and presentation. No settings are read or changed.
+
+- A 19,392-byte buffer holds up to 3,072 background runs with duplicate-row reuse. On overflow or busy startup V11 skips the panel. MENU, PLAY and half-press remove it quietly before forwarding the key. Restoration requires a clean, idle, topmost surface and preserves pixels that differ from the snapshot. The next stock refresh controls when the restored image appears.
+- Suspend and abort skip restoration. The normal cleanup path releases the owned window under Canon's redraw suppression and preserves the previous nesting level. If ownership cannot be proved, cleanup avoids dereferencing a foreign node for removal. The original event still goes to Canon.
+- [The replay](test_v11.py) checks the package through the GUI, protects the queue from writes during activation, and forbids access to the queue and pixels during shutdown. It traces Canon's notification send and separately invokes the supplied completion callbacks. DryOS services, consumer scheduling, root fill and peer behavior are modeled.
+- **Remaining limit.** The stock loader and display waits are unchanged. A lost reply inside a Canon request can still stall the GUI before a shutdown event runs. No timeout, artificial acknowledgement or forced release is used. Physical shutdown, cache visibility, buffer lifetime and menu timing need independent review before a camera trial.
+
+Codex assisted with implementation, analysis, tests and documentation.
+
 ## V10 static menu package
 
 **EOS 5DS 1.1.4 only. Offline candidate.** The complete package is `build/prism-v10/5DS-114-v10-static-menu.BIN` (237,792 bytes, SHA-256 `ace4ed60007e44aa08b68be773644ce6b45d778dc255ef4cd9437b3e479d846b`). The smaller `v10.bin` is the inner payload used by the verifier. The build targets have no deployment step. Keep both files off cards pending hardware review.

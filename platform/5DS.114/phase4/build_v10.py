@@ -43,7 +43,8 @@ def shoot():
             fields(list(palette)) + "},\n{" + fields(offsets) + "},\n{" + fields(runs) + "}\n};\n")
 
 
-def build(work, bundle, rom):
+def build(work, bundle, rom, profile=verify_v10):
+    tag = profile.TAG
     for name in ("src", "include", "build_tools", "platform/5DS.114"):
         shutil.copytree(ROOT / name, work / name, ignore=shutil.ignore_patterns("build", "__pycache__"))
     for name in ("Makefile.globals", "platform/Makefile"):
@@ -53,31 +54,32 @@ def build(work, bundle, rom):
     output.mkdir()
     (output / "v10-shoot.inc").write_text(shoot())
     (output / "version.c").write_text(
-        'const char build_version[] = "v10.5DS.114";\n'
-        'const char build_id[] = "V10 static Shoot";\n'
+        f'const char build_version[] = "{tag}.5DS.114";\n'
+        f'const char build_id[] = "{tag.upper()} static Shoot";\n'
         'const char build_date[] = "2026-12-22";\n'
         'const char build_user[] = "5DS.114";\n')
-    (output / "version.bin").write_bytes(b"\nMagic Lantern V10 | EOS 5DS 1.1.4 | static Shoot\n")
+    (output / "version.bin").write_bytes(
+        f"\nMagic Lantern {tag.upper()} | EOS 5DS 1.1.4 | static Shoot\n".encode())
     env = dict(os.environ, ROM=str(rom.resolve()), LC_ALL="C", SOURCE_DATE_EPOCH="1797897600")
-    command = [os.getenv("GMAKE", "make"), "-j4", "-s", "-f", "phase4/v10.mk",
-               "-o", "build/version.c", "-o", "build/version.bin", "BUILD_DATE=v10",
+    command = [os.getenv("GMAKE", "make"), "-j4", "-s", "-f", f"phase4/{tag}.mk",
+               "-o", "build/version.c", "-o", "build/version.bin", f"BUILD_DATE={tag}",
                "CONFIG_TCC=n", "CONFIG_MODULES=n", "CONFIG_CONSOLE=y",
                "READELF=" + str(verify.v.TOOLS / "arm-none-eabi-readelf"),
                "prism-phase4-application-check"]
     subprocess.run(command, cwd=cam, check=True, env=env)
-    for source, target in verify_v10.OUTPUTS.items():
+    for source, target in profile.OUTPUTS.items():
         shutil.copyfile(output / source, bundle / target)
 
 
-def main(out, rom):
+def main(out, rom, profile=verify_v10):
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent) as stage:
         bundle = Path(stage) / "bundle"
         bundle.mkdir()
         with tempfile.TemporaryDirectory() as work:
-            build(Path(work), bundle, rom)
-        verify_v10.verify(bundle, rom, building=True)
-        (bundle / "SHA256SUMS").write_bytes(verify_v10.manifest(bundle).encode())
+            build(Path(work), bundle, rom, profile)
+        verify_v10.verify(bundle, rom, building=True, profile=profile)
+        (bundle / "SHA256SUMS").write_bytes(verify_v10.manifest(bundle, profile).encode())
         if out.is_symlink():
             sys.exit("Refusing symlink destination")
         if out.exists():
@@ -87,7 +89,7 @@ def main(out, rom):
                     sys.exit(f"Different output at {target}. Select another output directory.")
         else:
             bundle.rename(out)
-        print(f"Verified offline V10 bundle in {out}")
+        print(f"Verified offline {profile.TAG.upper()} bundle in {out}")
 
 
 if __name__ == "__main__":

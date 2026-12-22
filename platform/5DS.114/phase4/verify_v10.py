@@ -9,6 +9,7 @@ import tempfile
 from check_application import REPLAY, check_core, check_package
 from verify import CORE, v
 
+TAG = "v10"
 PACKAGE = "5DS-114-v10-static-menu.BIN"
 OUTPUTS = {
     "magiclantern.bin": "v10.bin", "magiclantern": "v10.elf", "location.map": "v10.map",
@@ -26,7 +27,7 @@ RECORD = "replay.json"
 RECORD_HASH = "6091f2f6ba0103e122b07dbf145df1e0a28a003a5f93fdd7862d09e291402987"
 
 
-def inputs(out, rom_path):
+def inputs(out, rom_path, profile=sys.modules[__name__]):
     rom = rom_path.read_bytes()
     v.require(sha256(rom).hexdigest() == v.ROM_HASH and
               sum(struct.unpack_from("<65536I", rom, 0xa0000)) & 0xffffffff == 0x3cd7c83b,
@@ -34,25 +35,26 @@ def inputs(out, rom_path):
     v.require(struct.unpack_from("<III", rom, 0xee388) == (CORE, 0x1149f4, 0x2e0df4)
               and rom[0xee322:0xee326] == bytes.fromhex("4ff43a10"), "stock cstart bounds")
     files = {}
-    for name, digest in PINS.items():
+    for name, digest in profile.PINS.items():
         data = (out / name).read_bytes()
         v.require(sha256(data).hexdigest() == digest, name + " digest")
         files[name] = data
-    return rom, files["v10.bin"], files[PACKAGE]
+    return rom, files[profile.TAG + ".bin"], files[profile.PACKAGE]
 
 
-def manifest(out):
-    names = sorted([*OUTPUTS.values(), RECORD])
+def manifest(out, profile=sys.modules[__name__]):
+    names = sorted([*profile.OUTPUTS.values(), RECORD])
     return "".join(f"{sha256((out / n).read_bytes()).hexdigest()}  {n}\n" for n in names)
 
 
-def verify(out, rom_path, *, building=False):
-    rom, core, image = inputs(out, rom_path)
-    v.require(b"Magic Lantern V10 | EOS 5DS 1.1.4 | static Shoot" in image and
-              b"v10.5DS.114" in core, "V10 labels")
+def verify(out, rom_path, *, building=False, profile=sys.modules[__name__]):
+    label = profile.TAG.upper()
+    rom, core, image = inputs(out, rom_path, profile)
+    v.require(f"Magic Lantern {label} | EOS 5DS 1.1.4 | static Shoot".encode() in image and
+              f"{profile.TAG}.5DS.114".encode() in core, label + " labels")
     with tempfile.TemporaryDirectory() as temp:
         tmp = Path(temp)
-        elf = out / "v10.elf"
+        elf = out / (profile.TAG + ".elf")
         s, flat, end = v.check_elf(elf, CORE, tmp / "inner", arm_exidx=True)
         v.require(flat == core, "application versus ELF")
         check_core(s, flat, end)
@@ -69,24 +71,27 @@ def verify(out, rom_path, *, building=False):
                   s["v10_post_init"] != s["boot_post_init_task"] and
                   s["_bss_start"] <= s["panel"] <= s["_bss_end"] - 72 and
                   s["_bss_start"] <= s["attempted"] < s["_bss_end"],
-                  "V10 entry or state bounds")
+                  label + " entry or state bounds")
+        if "underlay" in profile.EXTRA:
+            v.require(s["_bss_start"] <= s["underlay"] <= s["_bss_end"] - 19392 and
+                      CORE <= s["stage_window"] < s["_text_end"], "passive menu layout")
         start = s["shoot"] - CORE
         v.require(sha256(core[start:start + 10070]).hexdigest() == ASSET_HASH,
                   "embedded static menu")
-        record = {"sha256": sha256(core).hexdigest(), "symbols": {k: s[k] for k in REPLAY + EXTRA}}
+        record = {"sha256": sha256(core).hexdigest(), "symbols": {k: s[k] for k in REPLAY + profile.EXTRA}}
         record["loader"] = {k: outer[0][k] for k in
                             ("_start", "eos5ds_identity_check", "cstart", "sync_caches")}
         record["loader"]["sha256"] = sha256(image).hexdigest()
         data = (json.dumps(record, indent=2, sort_keys=True) + "\n").encode()
-        v.require(sha256(data).hexdigest() == RECORD_HASH, "V10 symbol record digest")
+        v.require(sha256(data).hexdigest() == profile.RECORD_HASH, label + " symbol record digest")
         if building:
             (out / RECORD).write_bytes(data)
         else:
             v.require((out / RECORD).read_bytes() == data, "replay versus ELF")
-            v.require((out / "SHA256SUMS").read_bytes() == manifest(out).encode(), "manifest")
+            v.require((out / "SHA256SUMS").read_bytes() == manifest(out, profile).encode(), "manifest")
         v.check_fixups(rom, s, elf, tmp)
-    print("PASS: V10 staged entry, ordinary ML registry, loader and relocation")
-    print(PACKAGE, len(image), sha256(image).hexdigest())
+    print(f"PASS: {label} staged entry, ordinary ML registry, loader and relocation")
+    print(profile.PACKAGE, len(image), sha256(image).hexdigest())
 
 
 if __name__ == "__main__":

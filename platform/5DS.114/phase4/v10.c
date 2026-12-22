@@ -66,6 +66,10 @@ static int separate(const struct menu *m)
     return 1;
 }
 
+#ifdef PRISM_5DS_PASSIVE
+#include "passive.h"
+#endif
+
 /* FE4887F0 stores fields before checking the allocator result. Split the
  * same allocation and insertion so exhaustion can return without stores. */
 static u32 *create_window(u32 x, u32 y, u32 w, u32 h, draw_fn draw, struct menu *m)
@@ -77,6 +81,15 @@ static u32 *create_window(u32 x, u32 y, u32 w, u32 h, draw_fn draw, struct menu 
         FN(window_fn, 0xfe45ea4c)(node);
         return 0;
     }
+#ifdef PRISM_5DS_PASSIVE
+    if (!save_underlay(m) || !display_idle() || *m->ready != 1 || !surface(m) ||
+        m->manager[3] != (u32)m->root || m->manager[4] != (u32)m->root ||
+        m->manager[6] != 7 || m->manager[7] != 1 || m->manager[8] ||
+        m->manager[9] || m->manager[11] || m->screen[6] || m->root[10]) {
+        FN(window_fn, 0xfe45ea4c)(node);
+        return 0;
+    }
+#endif
     node[0] = m->manager[5];
     node[1] = node[2] = node[3] = 0;
     node[4] = x;
@@ -115,7 +128,11 @@ static int bind_screen(struct menu *m)
         m->rgb[7] != 0x4d454d50 || !span((u32)m->pixels, 4 * STRIDE * ROWS + 44) ||
         !output_ok(m->output[0]) || !output_ok(m->output[1]) || !separate(m)) return 0;
     m->create = create_window;
+#ifdef PRISM_5DS_PASSIVE
+    m->show = stage_window;
+#else
     m->show = FN(window_fn, 0xfe488f48);
+#endif
     m->destroy = FN(window_fn, 0xfe488bf4);
     m->image = &shoot;
     m->size = SHOOT_BYTES;
@@ -144,6 +161,13 @@ static void retire(struct menu *m, int quiet)
     if (!quiet) quiet = g[8] || g[9] || g[11] || !*m->ready || !surface(m) ||
                        m->screen[6] || !display_idle();
     if (g[11] >= 0x7fffffffu) return;
+#ifdef PRISM_5DS_PASSIVE
+    if (!quiet && !m->window[10] && m->window[1] == 1 && m->paints &&
+        m->window[4] == X && m->window[5] == Y &&
+        m->window[6] == WIDTH && m->window[7] == HEIGHT)
+        restore_underlay(m);
+    quiet = 1;
+#endif
     /* The stock nesting count suppresses the destroy-time repaint. In
      * particular, suspend and abort must never enqueue an extra frame. */
     if (quiet) FN(action, 0xfe488798)();
@@ -169,8 +193,13 @@ void v10_event(int type, int param, handler stock, struct event *event)
     stock(event);
     if (type != GUI_INIT || attempted) return;
     attempted = 1;
-    if (bind_screen(&panel))
+    if (bind_screen(&panel)) {
         static_menu(&panel, GUI_INIT);
+#ifdef PRISM_5DS_PASSIVE
+        /* The ring or clip may have changed before the first callback. */
+        if (!panel.paints) retire(&panel, 1);
+#endif
+    }
 }
 
 /* Leave the ordinary ML post-init worker and its registry dormant. */

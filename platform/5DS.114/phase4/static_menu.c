@@ -110,7 +110,9 @@ static void paint(u32 *window, struct menu *m, u32 x, u32 y, u32 w, u32 h)
     /* Publish complete CPU stores before the stock dirty transition. Canon's
      * normal 0x13 sender cleans the data cache before notifying the peer. */
     __asm__ volatile ("dsb sy" ::: "memory");
+#ifndef PRISM_5DS_PASSIVE
     m->screen[6] = 1;
+#endif
     m->paints++;
 }
 
@@ -121,6 +123,10 @@ u32 static_menu(struct menu *m, u32 event)
 {
     if (event == CANCEL && m->phase == WAITING)
         m->phase = FINISHED;
+#ifdef PRISM_5DS_PASSIVE
+    /* All dismissals must pass through the quiet retire path. */
+    if (event != GUI_INIT) return m->phase;
+#endif
     if (!((m->phase == WAITING && event == GUI_INIT) ||
           (m->phase == OPEN && event == DISMISS)))
         return m->phase;
