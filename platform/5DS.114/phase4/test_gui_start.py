@@ -12,7 +12,7 @@ from verify_v9 import CORE, v
 READY, MANAGER = 0x7384, 0xdbc4
 GUI, RING, QUEUE, PAYLOAD = 0x4b80, 0x1c7f0, 0x108000, 0x108100
 SEM, TASK, CONTROL = 0x108200, 0x108300, 0x108400
-ROOT, WIN = 0x111000, 0x111100
+ROOT, WIN = 0x1211000, 0x1211100
 GUI_ARENA, OUTPUT = 0x02000000, 0x42000000
 INPUT = GUI_ARENA + 0x87d000
 IN_BYTES, OUT_BYTES = 0x1fa5dc, 0x2f7bb8
@@ -28,6 +28,7 @@ def prepare(r, rom, core, symbols, packets):
                    (0xfe13f5c6, 0xfe13f98a), (0xfe0f15bc, 0xfe0f15c6),
                    (0xfe2bf920, 0xfe2bf93c), (0xfe45b3f8, 0xfe45b4ba),
                    (0xfe2c09cc, 0xfe2c09fa)])
+    m.mem_map(ROOT, 4096, RW)
     m.mem_map(0x4000, 4096, RW)
     m.mem_map(0x7000, 4096, RW)
     m.mem_map(0x1c000, 0x5000, RW)
@@ -42,9 +43,12 @@ def prepare(r, rom, core, symbols, packets):
                   UC_PROT_READ | UC_PROT_EXEC)
     r.gui = symbols["ml_gui_main_task"]
     r.stop_at_return = False
-    r.code.extend([(r.gui, r.gui + 0x160), (0x1e1324, 0x1e132c),
-                   (symbols["magic_is_off"], symbols["magic_is_off"] + 48)])
-    m.hook_add(UC_HOOK_CODE, r.step, begin=base, end=symbols["_text_end"])
+    if "v10_event" in symbols:
+        r.boot(rom, symbols)
+    else:
+        r.code.extend([(r.gui, r.gui + 0x160), (0x1e1324, 0x1e132c),
+                       (symbols["magic_is_off"], symbols["magic_is_off"] + 48)])
+        m.hook_add(UC_HOOK_CODE, r.step, begin=base, end=symbols["_text_end"])
     v.require(r.load(0xfe0f144c) == 0xfe0f15bd, "GUI completion literal")
     r.call(0xfe12b23d, (0xfe0f15bd, 0x8000, 0x83, 0x17, 0x18), None,
            (LOG, (0x85, 3), 0), (0xfe3f4460, (None, 1024), QUEUE),

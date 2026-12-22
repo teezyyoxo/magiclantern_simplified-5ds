@@ -2,6 +2,23 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V10 static menu package
+
+**EOS 5DS 1.1.4 only. Offline candidate.** The complete package is `build/prism-v10/5DS-114-v10-static-menu.BIN` (237,792 bytes, SHA-256 `ace4ed60007e44aa08b68be773644ce6b45d778dc255ef4cd9437b3e479d846b`). The smaller `v10.bin` is the inner payload used by the verifier. The build targets have no deployment step. Keep both files off cards pending hardware review.
+
+From `platform/5DS.114` in the existing offline build environment, with `ROM` set to the private ROM1 path, use Arm GNU 13.3 and Python 3. The last step uses Unicorn 2.1.4 and can run on a separate host with the same bundle.
+
+```sh
+make prism-v10 ROM="$ROM"
+make prism-v10-validate ROM="$ROM"
+python3 -B phase4/test_v10.py build/prism-v10 "$ROM"
+```
+
+- [build_v10.py](build_v10.py) uses a temporary source tree and [v10.mk](v10.mk). The committed Shoot PNG, decoded palette and runs, core, package and symbol record are pinned. A different output in the destination fails the build. `PRISM_V10_OUT` selects a separate directory for a clean repeat.
+- The V10 profile installs the guarded GUI override, removes the dispatch hook on the matching switch and leaves the ordinary application registry dormant. [v10.c](v10.c) calls the stock handler first on type 5. If its completion and the single-root screen checks pass, it tries once to show a static 720 × 480 Shoot window. The image is fixed. It cannot report current settings or navigate. The package has no dependency on external fonts or menu files.
+- The [shared painter](static_menu.c) draws in the native clip through the stock RGB descriptor. V10 checks the display queue before writing. A store barrier precedes the dirty flag. Canon's normal sender performs the data cache clean. Suspend and abort request removal without a repaint. MENU, PLAY and half-shutter are candidate dismissal events and are passed through. Only the MENU code was exercised in the integrated key test.
+- [test_v10.py](test_v10.py) checks the package, relocated startup, task switch, original GUI callback, window, cache instruction order, fallback and withdrawal. The host supplies kernel and memory services, unrelated startup calls, root fill, hardware state and peer replies. The test never inserts a menu call. The stock loader and display waits can still block indefinitely. A GUI shutdown event cannot interrupt a stuck send. LCD output, live ownership, timing and shutdown on hardware are unverified.
+
 ## Offline LCD packet replay
 
 This test runs independently of every camera target. Nothing here enables physical output. It requires the reviewed V9 package with its symbol record, the pinned 5DS.114 ROM, Arm GNU 13.3 and Python with Unicorn 2.1.4. Run from `platform/5DS.114`.

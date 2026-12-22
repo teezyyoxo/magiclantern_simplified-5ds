@@ -104,6 +104,12 @@ my_task_dispatch_hook(
         return;
 
 #ifdef CONFIG_5DS_114
+#ifdef PRISM_5DS_V10
+    /* FE12B2B0 creates the stock GUI with an 8 KiB stack and a null argument. */
+    if (((uintptr_t)next_task & 3) || (uintptr_t)next_task->entry != 0xfe12b1f1 ||
+        next_task->stackSize != 0x2000 || next_task->arg)
+        return;
+#endif
     // 80001820 initializes the back pointer before the task becomes runnable.
     if (ml_started || magic_is_off() || ((uintptr_t)next_task & 3) || next_task->self != next_task)
         return;
@@ -173,6 +179,11 @@ my_task_dispatch_hook(
         );
 
         next_task->entry = mapping->replacement;
+#if defined(CONFIG_5DS_114) && defined(PRISM_5DS_V10)
+        /* Only GuiMainTask is mapped. Do not keep observing later switches. */
+        if (task_dispatch_hook == my_task_dispatch_hook)
+            task_dispatch_hook = 0;
+#endif
         break;
     }
 }
@@ -833,6 +844,11 @@ void boot_pre_init_task()
     #endif
     // Install our task creation hooks
 #ifdef CONFIG_5DS_114
+#ifdef PRISM_5DS_V10
+    /* Match the staged worker's handoff of the loader indicator to Canon. */
+    *(volatile uint32_t *)CARD_LED_ADDRESS = LEDOFF;
+    asm volatile ("dsb sy" ::: "memory");
+#endif
     // The startup copy initializes this slot to zero. Preserve any prior owner.
     if (task_dispatch_hook)
         return;

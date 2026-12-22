@@ -49,11 +49,8 @@ class Screen(Replay):
         self.export = export
         self.expected_records = None
         m = self.cpu
-        self.entry, base, image = read_image(elf)
-        v.require(len(image) <= 4096, "fixture too large")
-        m.mem_write(base, image)
-        m.mem_protect(base, 4096, UC_PROT_READ | UC_PROT_EXEC)
-        self.code = [(base, base + len(image)), (0xfe2bf93c, 0xfe2bfa88),
+        self.entry = None
+        self.code = [(0xfe2bf93c, 0xfe2bfa88),
                      (0xfe2f585c, 0xfe2f5896), (0xfe29ac80, 0xfe29b166),
                      (0xfe45cf58, 0xfe45cfc6), (0xfe268b14, 0xfe268b5a),
                      (0xfe3f4538, 0xfe3f4832), (0xfe1e30f4, 0xfe1e3140),
@@ -64,6 +61,12 @@ class Screen(Replay):
         for page in (0xa000, 0xd000, 0xe000, 0x5b000):
             m.mem_map(page, 4096, RW)
         m.mem_map(RING & ~4095, 0x2000, RW)
+        if elf is not None:
+            self.entry, base, image = read_image(elf)
+            v.require(len(image) <= 4096, "fixture too large")
+            m.mem_write(base, image)
+            m.mem_protect(base, 4096, UC_PROT_READ | UC_PROT_EXEC)
+            self.code.append((base, base + len(image)))
         self.surfaces = A, B
         if not private:
             return
@@ -120,6 +123,7 @@ class Screen(Replay):
         self.store(RING + 0x10, start)
         self.store(RING + 0x28, start)
         self.store(RING + 0x2c, 0xdeadbeef)
+        return start
 
     def refresh(self, templates, index, pixels, *, status=0, retry=False, stalls=0, drop=False):
         m = self.cpu
@@ -139,9 +143,8 @@ class Screen(Replay):
         m = self.cpu
         current, other = self.surfaces if index % 2 == 0 else self.surfaces[::-1]
         raw = templates[index % 2]
-        start = (31 + index) % 32
+        start = self.queue((31 + index) % 32)
         end = (start + 1) % 32
-        self.queue(start)
         if pixels is not None:
             m.mem_write(SLOT - 4, words(1, RGB, A, B, current, 0, 1))
             self.store(0xdb9c, 1)

@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
-/* 5DS.114 offline ARM fixture only. Never linked into autoexec.
- * Services, immutable asset and borrowed screen lifetime come from the replay.
+/* 5DS.114 shared painter for the isolated replay and opt-in V10 build.
+ * Services, immutable asset and borrowed screen lifetime come from the caller.
  * The caller must serialize on the GUI owner from create through destroy.
  */
 #include <stdint.h>
@@ -92,6 +92,9 @@ static void paint(u32 *window, struct menu *m, u32 x, u32 y, u32 w, u32 h)
         !surface(m))
         return;
 
+#ifdef PRISM_5DS_V10
+    if (!display_idle()) return;
+#endif
     /* Every row was validated before registration and is mapped read-only. */
     const struct image *im = m->image;
     for (u32 row = y; row < y + h; row++) {
@@ -104,13 +107,15 @@ static void paint(u32 *window, struct menu *m, u32 x, u32 y, u32 w, u32 h)
             left = right;
         }
     }
-    __asm__ volatile ("" ::: "memory");
+    /* Publish complete CPU stores before the stock dirty transition. Canon's
+     * normal 0x13 sender cleans the data cache before notifying the peer. */
+    __asm__ volatile ("dsb sy" ::: "memory");
     m->screen[6] = 1;
     m->paints++;
 }
 
 /* GUI_INIT is the saved event type after the stock handler returns.
- * The host never injects a key, calls paint, or overrides the packet pointer.
+ * The native window manager owns clipping, paint dispatch and publication.
  */
 u32 static_menu(struct menu *m, u32 event)
 {

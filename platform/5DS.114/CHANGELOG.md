@@ -393,3 +393,9 @@ Codex assisted with analysis, implementation and tests.
 [Offline ARM replay](phase4/README.md#static-shoot-at-gui-startup) follows the original type-5 handler through its completion callback and models a single call on the V9 GUI stack. The static Shoot window uses the existing screen input. Verified partial redisplay, an occluded root repaint, cache-clean order and stock window removal. Camera startup, the real GUI task registration and the V9 package remain unchanged.
 
 Codex assisted with analysis, implementation, tests and documentation.
+
+## 2026-12-22 • V10 static Shoot at startup
+
+The [isolated V10 profile](phase4/README.md#v10-static-menu-package) integrates the painter with the GUI task override. It attempts one window after the original type-5 handler returns and forwards the original events. It keeps the ordinary worker batch dormant. The linked package reached the paint callback and resumed receiving events in the offline replay. Suspend and abort removed the window without a new frame. Withholding a peer reply blocked the stock sender. Two clean builds matched across the eight local bundle files. No card or camera test was performed.
+
+Codex assisted with analysis, implementation, tests and documentation.

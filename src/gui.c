@@ -155,6 +155,14 @@ void ml_gui_main_task()
 
         index = event->type;
 
+#if defined(CONFIG_5DS_114) && defined(PRISM_5DS_V10)
+        /* The static build forwards each original event exactly once. */
+        extern void v10_event(int, int, void (*)(struct event *), struct event *);
+        if (index >= 0 && index < GMT_NFUNCS && funcs[index])
+            v10_event(index, event->param, funcs[index], event);
+        continue;
+#endif
+
         if (!magic_is_off())
         {
 

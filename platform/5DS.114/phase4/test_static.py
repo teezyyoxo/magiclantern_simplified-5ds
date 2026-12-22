@@ -53,6 +53,8 @@ def rect(dst, src, x, y, w, h):
 
 
 class Window(Screen):
+    sync_trace = ()
+
     def __init__(self, rom, elf, asset, core, symbols):
         super().__init__(rom, elf, private=False)
         self.code.extend([(0xfe13f1b6, 0xfe13f1d0),
@@ -67,6 +69,8 @@ class Window(Screen):
         # Limit code tracing to the stock and linked V9 ranges during pixel loops.
         m.hook_del(self.step_hook)
         self.step_hook = m.hook_add(UC_HOOK_CODE, self.step, begin=0xfe000000, end=0xffffffff)
+        if elf is None:  # V10 runs its embedded application and snapshot.
+            return
         m.mem_map(ASSET, CAP, UC_PROT_READ)
         m.mem_write(ASSET, asset)
         self.templates = boot.prepare(self, rom, core, symbols, stock(rom))
@@ -144,7 +148,7 @@ class Window(Screen):
         v.require(self.load(DIRTY) == int(name == FLUSH), "unexpected initial dirty flag")
         self.send(self.templates, index, None, self.templates[index % 2], False, 0x68, **kwargs)
         expected_trace = [0xfe4888ec, 0xfe4888ee] * callbacks + [
-            0xfe45cf58, 0xfe268b14, (0, 0x8000), 0xfe52a340, *CLEAN,
+            0xfe45cf58, *self.sync_trace, 0xfe268b14, (0, 0x8000), 0xfe52a340, *CLEAN,
             0xfe52a366, 0xfe1e310e, 0xfe24d1d0]
         v.require(self.trace == expected_trace, f"cache order {self.trace[:6]}")
         v.require(self.cpu.mem_read(CLIP, 16) == words(0, 0, W, H) and
