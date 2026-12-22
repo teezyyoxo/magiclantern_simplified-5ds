@@ -23,7 +23,7 @@ from verify_v9 import RECORD, RECORD_HASH, inputs, v
 RING, SEM, EVENT = 0xbff00400, 0x104000, 0x105000
 SLOTS, MSG = RING + 0x68, RING + 0x100
 RAW, PRIVATE, STATE, NATIVE = 0x108000, 0x109000, 0x10a000, 0x10b000
-ML = 0x42000000
+ML = 0x43000000
 MARV = ML + N * 4
 RW = UC_PROT_READ | UC_PROT_WRITE
 SIZE = 0x300
@@ -47,6 +47,7 @@ class Screen(Replay):
     def __init__(self, rom, elf, export=None):
         super().__init__(rom)
         self.export = export
+        self.expected_records = None
         m = self.cpu
         self.entry, base, image = read_image(elf)
         v.require(len(image) <= 4096, "fixture too large")
@@ -117,7 +118,7 @@ class Screen(Replay):
 
     def refresh(self, templates, index, pixels, *, status=0, retry=False, stalls=0, drop=False):
         m = self.cpu
-        current, other = (A, B) if index % 2 == 0 else (B, A)
+        current = A if index % 2 == 0 else B
         raw = templates[current == B]
         show = any(pixels[3::4])
         v.require(len(pixels) == 4 * N, "frame length")
@@ -126,6 +127,13 @@ class Screen(Replay):
         m.mem_write(ML, pixels)
         state = snapshot(current)
         packet = self.packet(raw, state if show else put(state, 4, 0), show)
+        self.send(templates, index, pixels, packet, show, 0xa4, status, retry, stalls, drop)
+
+    def send(self, templates, index, pixels, packet, show, marv_offset,
+             status=0, retry=False, stalls=0, drop=False):
+        m = self.cpu
+        current, other = (A, B) if index % 2 == 0 else (B, A)
+        raw = templates[current == B]
         start = (31 + index) % 32
         end = (start + 1) % 32
         self.queue(start)
@@ -150,8 +158,11 @@ class Screen(Replay):
             v.require(m.mem_read(MSG, 16) == words(0x24, 0x13, 0x304, MSG + 16) and
                       m.mem_read(MSG + 16, SIZE) == packet, "message body")
             if show:
-                ptr = self.load(MSG + 16 + 0xa4 + 4)
+                ptr = self.load(MSG + 16 + marv_offset + 4)
                 v.require(ptr == ML and m.mem_read(ptr, 4 * N) == pixels, "lost ML pixels")
+            if self.expected_records:
+                original = (self.expected_records / f"frame-{index}.dat").read_bytes()
+                v.require(m.mem_read(RING, 0x1400) == original, "changed queue at publication")
             if self.export and not status and not drop:
                 with (self.export / f"frame-{index}.dat").open("xb") as f:
                     f.write(m.mem_read(RING, 0x1400))

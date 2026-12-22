@@ -381,3 +381,9 @@ No V9 hardware result. No physical display submission. Codex assisted with imple
 The [new replay](phase4/README.md#offline-lcd-packet-replay) compares V7b with V7c at the shared restart path. It also checks an isolated second layer against the ROM setters and follows the V9 menu through the ARM queue. Prism replays selected display processor routines using the exported records. Physical delivery and the cause of the V7b incident remain open. No camera target changed.
 
 Codex assisted with analysis, implementation and testing.
+
+## 2026-12-22 • LCD composition and image lifetime
+
+[Host-only fixtures](phase4/README.md#composition-and-reuse) now compose the six real V9 screens over a synthetic background. The normal single input avoids a layer-order dependency. Matched each frame to five Xtensa tile waits with modeled status. Replayed cancellation, stale replies, aliases, the final partial tile and an immutable Shoot image over six alternating refreshes. The camera target still has no physical output integration.
+
+Codex assisted with analysis, implementation and tests.

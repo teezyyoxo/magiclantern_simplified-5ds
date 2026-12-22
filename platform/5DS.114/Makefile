@@ -331,13 +331,17 @@ $(BUILD_DIR)/io-test.elf: $(BUILD_DIR)/io-test.o $(BUILD_DIR)/io-test-fio.o
 prism-phase4-io-test: $(BUILD_DIR)/io-test.elf
 	python3 -B phase4/run_fixture.py "$<"
 
-# Isolated test executable. No dependency from camera images or packaging.
+# Isolated test executables. No dependency from camera images or packaging.
 PRISM_LCD_DIR ?= $(BUILD_DIR)
 .PHONY: prism-lcd-fixture prism-lcd-test
-prism-lcd-fixture: $(PRISM_LCD_DIR)/lcd-test.elf
-$(PRISM_LCD_DIR)/lcd-test.elf: phase4/lcd_packet.c
+prism-lcd-fixture: $(PRISM_LCD_DIR)/lcd-test.elf $(PRISM_LCD_DIR)/lcd-present.elf
+$(PRISM_LCD_DIR)/lcd-test.o: phase4/lcd_packet.c
 	@mkdir -p "$(@D)"
-	$(CC) -Os -Wall -Wextra -Werror -march=armv7-r -marm -ffreestanding -fno-builtin -c "$<" -o "$(@D)/lcd-test.o"
-	$(LD) -N -Ttext=0x100000 -e lcd_packet --gc-sections -o "$@" "$(@D)/lcd-test.o"
+	$(CC) -Os -Wall -Wextra -Werror -march=armv7-r -marm -ffreestanding -fno-builtin -ffunction-sections -c "$<" -o "$@"
+$(PRISM_LCD_DIR)/lcd-test.elf: $(PRISM_LCD_DIR)/lcd-test.o
+	$(LD) -N -Ttext=0x100000 -e lcd_packet --gc-sections -o "$@" "$<"
+$(PRISM_LCD_DIR)/lcd-present.elf: $(PRISM_LCD_DIR)/lcd-test.o
+	$(LD) -N -Ttext=0x100000 -e lcd_present --gc-sections -o "$@" "$<"
 prism-lcd-test: prism-lcd-fixture
 	python3 -B phase4/test_lcd.py "$(PRISM_V9_OUT)" "$(ROM)" "$(PRISM_LCD_DIR)/lcd-test.elf"
+	python3 -B phase4/test_present.py "$(PRISM_V9_OUT)" "$(ROM)" "$(PRISM_LCD_DIR)/lcd-present.elf"

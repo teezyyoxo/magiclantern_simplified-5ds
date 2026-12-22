@@ -9,15 +9,26 @@ This test runs independently of every camera target. Nothing here enables physic
 ```sh
 make prism-lcd-fixture
 python3 -B phase4/test_lcd.py build/prism-v9 "$ROM" build/lcd-test.elf
+python3 -B phase4/test_present.py build/prism-v9 "$ROM" build/lcd-present.elf
 python3 -B phase4/test_v7bc.py build "$ROM"
 ```
 
-The first two steps are also available as `make prism-lcd-test`. For a split host set `PRISM_LCD_DIR` to a separate local directory during compilation and pass its ELF to Python. The last step needs the retained V7b and V7c directories. The optional fourth argument to `test_lcd.py` is a **new local directory** for seven simulated queue records. Keep these out of Git. Prism's `research/5ds/ghidra/Check5DSLcd.java` checks the records with selected Xtensa code from the same private ROM.
+The first three steps are also available as `make prism-lcd-test`. For a split host set `PRISM_LCD_DIR` to a separate local directory during compilation and pass each ELF to Python. The last step needs the retained V7b and V7c directories. The optional fourth argument to `test_lcd.py` is a **new local directory** for seven simulated queue records. Keep these out of Git. Prism's `research/5ds/ghidra/Check5DSLcd.java` checks the records with selected Xtensa code from the same private ROM.
 
 - [lcd_packet.c](lcd_packet.c) prepares a private copy from a caller-owned snapshot and an immutable surface. [test_lcd.py](test_lcd.py) compares every byte against output from five Canon setters. The host supplies the snapshot, I/O, allocation and kernel responses and redirects the argument to the stock XIMR wrapper only inside Unicorn. Each frame uses an independent queue setup.
 - The linked menu produced six visible frames and a transparent close. The final record contains only the original layer. A delayed response, an allocation retry, a failed result and a withheld response exercise different paths. The ARM side can remain blocked. Neither rotation nor a zero result proves a completed draw.
 - The private surface in this test is independent of the renderer. A real implementation still needs an ownership protocol for a stable frame, display replacement and cancellation, cache visibility, memory headroom, and evidence that the compositor has finished reading the surface. Physical controls remain disabled.
 - [test_v7bc.py](test_v7bc.py) compares the original images with full delays. It checks state after the reordered marker and clear, relocation, cache routine return and the init wrapper with simulated services. The historical V7b incident remains unresolved. Keep both diagnostic packages off cards.
+
+### Composition and reuse
+
+[test_present.py](test_present.py) drives a separate entry in the ARM fixture. The host supplies serialized calls and stable source snapshots. The six V9 screens use binary alpha. A fully opaque menu pixel replaces the underlying pixel. A transparent one preserves all four bytes of the synthetic Canon input. The stock single-layer packet references only the private result. Partial menu coverage is unsupported and aborts preparation.
+
+- The CPU can redraw its source after composition. In the reusable model, the display image stays protected until a successful matching reply **and** five ordered, matching tile completions. The horizontal input intervals are [0,256), [224,480), [448,704), [672,928), [896,960). No camera binding supplies these completion events.
+- In the separate still test the first finished image stays immutable for the entire session. After a reply the CPU can prepare the next header for either stock output only if the proposed composite matches the held pixels. Close leaves storage pinned. This costs 2,073,600 bytes plus metadata and alignment beyond the CPU frame. The test assumes the caller owns the storage throughout.
+- For cross-processor replay, give the presentation script a new directory as its fourth argument. Run Prism's Ghidra check on it with the extra argument `composed`. Repeat the Python invocation with the same directory and `--trace path/to/ghidra.log`. This compares every submitted record to the export and checks the input raster using the recorded tile intervals. The records and log remain private.
+
+These exercises end at the mixer inputs. They cannot prove the device's last read, cache behavior, output color, timing or LCD visibility. Nothing here patches refresh on a camera.
 
 ## V9 staged application
 
