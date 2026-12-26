@@ -44,12 +44,20 @@ static void service_shutdown(void)
     u32 count = WORD(0x4b8c), slot = WORD(0x4ba8);
     if (!count || count >= SLOTS || slot >= SLOTS || used >= SAVED ||
         WORD(0x4bb0) != queue_id || WORD(0xfe743814) != 0xfe12b89b) return;
+#ifdef PRISM_5DS_V15
+    /* Find the oldest slot before limiting how many we can save.
+     * Looking at the newest 64 while polling the oldest 64 could
+     * route an earlier lifecycle record without watching it. */
+    slot = (slot + SLOTS - count) % SLOTS;
+#endif
     if (count > SAVED - used) count = SAVED - used;
     u32 scan = count;
 #ifdef PRISM_5DS_V14
     /* Match the earliest visible lifecycle record, in dequeue order.
      * A later abort must not obscure an older cancelled request. */
+#ifndef PRISM_5DS_V15
     slot = (slot + SLOTS - count) % SLOTS;
+#endif
     while (scan) {
         if (shutdown_record((const volatile struct gui_record *)RECORDS + slot)) break;
         slot = slot + 1 == SLOTS ? 0 : slot + 1;

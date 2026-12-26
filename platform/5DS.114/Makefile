@@ -228,6 +228,16 @@ prism-v14-validate:
 prism-v14-test:
 	python3 -B phase4/test_v14.py "$(PRISM_V14_OUT)" "$(ROM)"
 
+# V15 lives only in a fresh build tree. The ordinary target never enables it.
+PRISM_V15_OUT ?= $(CURDIR)/build/prism-v15
+.PHONY: prism-v15 prism-v15-validate prism-v15-test
+prism-v15:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v15.py "$(PRISM_V15_OUT)" "$(ROM)"
+prism-v15-validate:
+	python3 -B phase4/verify_v15.py "$(PRISM_V15_OUT)" "$(ROM)"
+prism-v15-test:
+	python3 -B phase4/test_v15.py "$(PRISM_V15_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test

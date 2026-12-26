@@ -2,6 +2,32 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V15 shutdown scheduling and abort lifetime
+
+**EOS 5DS 1.1.4 only. Offline experiment.** The complete package stays in `build/prism-v15/5DS-114-v15-static-menu.BIN` with seven supporting files. The 243,104-byte package has SHA-256 `f34286a600b287d4aab0bbbced1332d3a776dd0410d6662599bfc50b265fcaa8`. No camera or SD step.
+
+Use the platform directory, the private ROM1, Arm GNU 13.3, Ghidra 12.2 and Unicorn 2.1.4. Use fresh directories for the build and the captures.
+
+```sh
+make prism-v15 ROM="$ROM"
+make prism-v15-validate ROM="$ROM"
+make prism-v15-test ROM="$ROM"
+python3 -B phase4/test_v15.py build/prism-v15 "$ROM" "$CAPTURES"
+python3 -B phase4/test_abort_lifetime.py build/prism-v14 "$ROM"
+```
+
+The last command is a negative control using the previous package. With timer delivery delayed until after V14's direct abort completion, the timer read released sequence memory. V15 leaves abort completion to Canon. A late timer can now run while the task is still alive in the tested case. A missing timer or an abort during file manager work can still leave the stock controller blocked.
+
+For normal idle shutdown, [V15](deferred_post.h) uses Canon's per-task dispatch hold around the GUI post. It restores local IRQs and releases the controller mutex before resuming dispatch. [The queue replay](test_post.py) shows why masking IRQs alone was insufficient. [The package replay](test_v15.py) runs the stock post, task selection and mutex release with synthetic kernel objects. It models the context swap, media, persistence and peripheral timing. The guard also checks the watched queue generation before rereading sequence state and looks at the oldest eligible GUI records when more than 64 are queued.
+
+| Normal shutdown before final transfer | Abort after the timer and task exit |
+| --- | --- |
+| ![V15 emulated Shoot surface during an XIMR wait](replay/v15-shoot.png) | ![V15 emulated Shoot surface after timer-driven abort](replay/v15-abort.png) |
+
+The CPU surface stayed unchanged in both runs. LCD scanout, timing on the camera and physical shutdown remain unverified. The separate missing transmit interrupt still reaches Canon's assertion handler. V15 never retries the command or supplies a synthetic acknowledgement.
+
+Codex produced the V15 changes, replay tools, captures and documentation with owner direction.
+
 ## V14 shutdown timing and transfer readiness
 
 **EOS 5DS 1.1.4 only. Offline experiment.** The complete local package is `build/prism-v14/5DS-114-v14-static-menu.BIN` (242,656 bytes, SHA-256 `2699eea945b62a4fb2375b8f6756f5efd45827fd8c6cf1a008c1c2d706942f86`). Keep the seven verification files alongside it. No SD or camera step.

@@ -86,7 +86,7 @@ class Guard(Power):
             self.arm_timer()
             v.require(calls[-1][0] == 0xfe46d90c, "missing abort timer")
             super().call(name, args, expected, *calls[:-1], *LOCK, *LOCK, **kwargs)
-            v.require(self.load(NODE+20) == self.load(CLOCK)+410 and
+            v.require(self.load(NODE+20) == (self.load(CLOCK)+410) & 0xffffffff and
                       self.load(NODE+24) == 0xfe0f2a81 and self.load(TIMERS) == NODE,
                       "timer deadline or function")
             return
@@ -198,7 +198,11 @@ class Guard(Power):
                   not self.load(self.s["watch"]), "stale event or lost window")
         print("PASS: cancelled during a late display reply, no stale CtrlSrv call")
 
-    def stall(self, pixels, mode, case="normal"):
+    def direct_route(self, unlock):
+        notify = self.notify(int(self.abort))
+        return [*notify[:2], notify[-1], unlock]
+
+    def stall(self, pixels, mode, case="normal", *, reject=False, remaining=0):
         self.case = case
         self.at = 10 if self.abort else 4
 
@@ -212,8 +216,7 @@ class Guard(Power):
 
         lock = (0x1b48, (MUTEX >> 1, None), take)
         unlock = (0x1b40, (MUTEX >> 1,), 0)
-        notify = self.notify(int(self.abort))
-        self.route = [lock, *notify[:2], notify[-1], unlock]
+        self.route = [lock, *self.direct_route(unlock)]
         expected = True
         if case == "timer":
             self.at = 9
@@ -241,8 +244,8 @@ class Guard(Power):
                 self.store(CTRL+0x10c, 1)
             self.route = [lock, unlock, *self.ctrl_service()]
             expected = False
-        if case == "late-busy":
-            self.route = [lock, unlock, *self.ctrl_service()]
+        if case == "late-busy" or reject:
+            self.route = self.ctrl_service() if reject and self.abort else [lock, unlock, *self.ctrl_service()]
             expected = False
         if case == "mutex":
             self.route = [lock, *self.ctrl_service()]
@@ -267,7 +270,7 @@ class Guard(Power):
         self.protect_ring(UC_PROT_READ)
         v.require(self.observed == self.at+1 and not self.protected and not self.race and self.nested is None and
                   self.load(DIRTY) and self.ring() == self.frozen and self.load(ROOT+40) == WIN and
-                  self.load(self.s["stop_pending"]) and not self.load(GUI+12) and
+                  self.load(self.s["stop_pending"]) and self.load(GUI+12) == remaining and
                   bool(self.fifo) == expected and not self.writes, "wrong termination state")
         if case == "cancel":
             v.require(not self.load(0x4908) and not self.load(0x4918), "cancel did not finish")
@@ -354,11 +357,11 @@ class Guard(Power):
         raise AssertionError("missing assertion task exit")
 
 
-def snapshot(r, pixels, dest, name):
+def snapshot(r, pixels, dest, name, tag="v14"):
     frame = bytes(r.cpu.mem_read(PIXELS, 4*W*H))
     v.require(frame == pixels, "changed CPU surface")
     dest.mkdir(parents=True, exist_ok=True)
-    path = dest / ("v14-" + name + ".png")
+    path = dest / (tag + "-" + name + ".png")
     preview(path, frame)
     print(path.name, "surface", sha256(frame).hexdigest(), "PNG", sha256(path.read_bytes()).hexdigest())
 

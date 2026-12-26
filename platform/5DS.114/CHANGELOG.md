@@ -423,3 +423,9 @@ Codex produced the V13 implementation, tests, captures and documentation with ow
 [V14](phase4/README.md#v14-shutdown-timing-and-transfer-readiness) rechecks a watched shutdown request after cancellation, defers to Canon's abort timer and checks transmission readiness before the idle GUI shortcut. Offline runs covered the timer, clock wrap, cancellation during lock acquisition and display recovery, stale semaphore state and interrupt timing. A permanently lost transfer interrupt still leads to the sender's termination request in the replay. Two builds matched across all eight files. The port includes both simulator captures. No SD or camera test.
 
 Codex produced the V14 changes, tests and documentation with owner direction.
+
+## 2026-12-26 • V15 shutdown scheduling and abort lifetime
+
+[V15](phase4/README.md#v15-shutdown-scheduling-and-abort-lifetime) defers task dispatch through the normal idle shutdown post and mutex release. It checks a watched queue's generation and scans from the oldest GUI slot even with a backlog above 64. A delayed V14 abort timer read retired state in replay. V15 leaves abort completion to Canon. The replay covers a pending file manager callback, a late timer, a waiting receiver and a buffered post. A missing transfer interrupt remains unresolved. Offline only.
+
+Codex produced the V15 changes, tests, captures and documentation with owner direction.

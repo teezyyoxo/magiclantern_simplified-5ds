@@ -1,12 +1,18 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * EOS 5DS 1.1.4 V14. Preserve Canon's timer and transport ownership.
- * This file only observes Canon data. Only the original GUI callback
- * can advance the sequence here.
+ * Only the original GUI callback can advance the sequence here.
+ * V15 also defers dispatch and reserves this path for normal shutdown.
  */
 enum { ABORT_GRACE_MS = 420, MAX_CHECKS = 16 };
 static struct {
     u32 record, kind, state, task, queue, start, checks;
 } watch;
+
+#ifdef PRISM_5DS_V15
+#include "deferred_post.h"
+#endif
+typedef u32 (*save_fn)(void);
+typedef void (*restore_fn)(u32);
 
 /* FE0F2B3A requests 400 ms. FE46D934 adds 10 ms, and FE46D9CA
  * runs expiries on the 10 ms clock. Give the timer one extra tick.
@@ -59,12 +65,21 @@ static int expired(void)
     u32 s = watch.state;
     if (WORD(aborting ? 0x4910 : 0x4908) != s ||
         (!aborting && (!WORD(0x4918) || WORD(0x4910) || WORD(0x490c)))) return 1;
+#ifdef PRISM_5DS_V15
+    /* FE0FCF20 deletes this queue before FE0FCF26 releases s.
+     * The global abort pointer alone can still name retired memory. */
+    if (!stage_queue()) return 1;
+#endif
     return WORD(s) != 0xfee9336c || WORD(s+8) != watch.task ||
         WORD(s+12) != watch.queue || WORD(s+16) != 1 ||
         WORD(s+28) != (u32)aborting || WORD(s+32) != 0x8000;
 }
 
+#ifdef PRISM_5DS_V15
+static int inspect_event(u32 address)
+#else
 static int defer_event(u32 address)
+#endif
 {
     struct gui_record hint = *(const volatile struct gui_record *)address;
     if (!shutdown_record(&hint)) return 0;
@@ -76,6 +91,9 @@ static int defer_event(u32 address)
         watch.state = s;
         watch.task = WORD(s+8);
         watch.queue = WORD(s+12);
+#ifdef PRISM_5DS_V15
+        if (!stage_queue()) return 0;
+#endif
         watch.kind = hint.param;
         watch.start = WORD(0x5c98);
         watch.checks = 0;
@@ -83,8 +101,32 @@ static int defer_event(u32 address)
     }
     if (expired() || !idle_candidate() || !gui_stage(&hint)) return 0;
     if (++watch.checks >= MAX_CHECKS) return 0;
+#ifndef PRISM_5DS_V15
     return wait_count < STALL_SLICES || waiting_for_timer() || !transfer_ready();
 }
+#else
+    return 1;
+}
+
+static int defer_event(u32 address)
+{
+    /* Serialize only the local observations. The sender and the
+     * real queue poll must run outside this section. */
+    if (!watch.record && !WORD(0x4908) && !WORD(0x4910)) return 0;
+    u32 saved = ((save_fn)0xfe3f4440)();
+    int live = inspect_event(address);
+    ((restore_fn)0xfe3f4448)(saved);
+    return live && (wait_count < STALL_SLICES || waiting_for_timer() || !transfer_ready());
+}
+
+static int checked_expiry(void)
+{
+    u32 saved = ((save_fn)0xfe3f4440)();
+    int done = expired();
+    ((restore_fn)0xfe3f4448)(saved);
+    return done;
+}
+#endif
 
 static int quiet_sequence_log(void)
 {
@@ -100,7 +142,11 @@ static int retired_event(u32 address, u32 kind)
 {
     if (watch.record != address || watch.kind != kind) return 0;
     watch.record = 0;
+#ifdef PRISM_5DS_V15
+    return checked_expiry();
+#else
     return expired();
+#endif
 }
 
 /* Canon's task and timer both reach FE0FCFF6. Without exclusion a
@@ -113,28 +159,50 @@ static int deliver_gui(const struct gui_record *e, u32 address)
     typedef int (*take_fn)(u32, u32);
     typedef int (*release_fn)(u32);
     typedef int (*notify_fn)(u32, u32, u32);
-    typedef u32 (*save_fn)(void);
-    typedef void (*restore_fn)(u32);
     if (watch.record != address || watch.kind != e->param) return 0;
     watch.record = 0;
+#ifdef PRISM_5DS_V15
+    if (checked_expiry()) return 1;
+    /* A delayed abort timer can outlive a direct GUI completion.
+     * Leave a live abort to Canon even after the grace interval. */
+    if (e->param != 0x15) return 0;
+#else
     if (expired()) return 1;
+#endif
     u32 lock = WORD(0xda6c);
     if (wait_count < STALL_SLICES || !idle_candidate() || waiting_for_timer() ||
         !lock || (lock & 1) || !transfer_ready()) return 0;
-    if (((take_fn)0xfe3f4328)(lock, 1)) return expired();
+    if (((take_fn)0xfe3f4328)(lock, 1)) {
+#ifdef PRISM_5DS_V15
+        return checked_expiry();
+#else
+        return expired();
+#endif
+    }
     int ready = transfer_ready();
     u32 saved = ((save_fn)0xfe3f4440)();
     u32 ctrl = WORD(0xda74), slot = 0;
     int handled = expired();
+#ifdef PRISM_5DS_V15
+    int held = 0;
+#endif
     if (!handled && !saved && ready && quiet_sequence_log() && WORD(0xda6c) == lock && idle_candidate() &&
         ctrl == WORD(0xda74) && WORD(ctrl) == 0xfe6dd797 && !WORD(ctrl+4) &&
         !WORD(ctrl+8) && shutdown_record(e) && gui_stage(e) &&
-        outstanding(&slot) == previous_message && slot == previous_slot) {
+        outstanding(&slot) == previous_message && slot == previous_slot
+#ifdef PRISM_5DS_V15
+        && (held = begin_post())
+#endif
+        ) {
         u32 cb = e->param == 0x15 ? 0xfe0f2b43 : 0xfe0f2a9d;
         ((notify_fn)cb)(0x8000, 0, WORD(0x4bac));
         handled = 1;
     }
     ((restore_fn)0xfe3f4448)(saved);
     ((release_fn)0xfe3f4330)(lock);
+#ifdef PRISM_5DS_V15
+    /* The awakened sequencer can run as soon as dispatch resumes. */
+    if (held) end_post();
+#endif
     return handled;
 }
