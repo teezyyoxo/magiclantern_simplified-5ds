@@ -63,6 +63,9 @@ static int idle_candidate(void)
         WORD(0xda74) == WORD(0xd2a0) && span(WORD(0xda74), 24);
 }
 
+#ifdef PRISM_5DS_V14
+#include "shutdown_guard.h"
+#else
 static int finish_idle_gui(const struct gui_record *e)
 {
     typedef int (*take_fn)(u32, u32);
@@ -87,3 +90,4 @@ static int finish_idle_gui(const struct gui_record *e)
     ((release_fn)0xfe3f4330)(lock);
     return ok;
 }
+#endif

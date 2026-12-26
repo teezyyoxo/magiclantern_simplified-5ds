@@ -2,6 +2,31 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V14 shutdown timing and transfer readiness
+
+**EOS 5DS 1.1.4 only. Offline experiment.** The complete local package is `build/prism-v14/5DS-114-v14-static-menu.BIN` (242,656 bytes, SHA-256 `2699eea945b62a4fb2375b8f6756f5efd45827fd8c6cf1a008c1c2d706942f86`). Keep the seven verification files alongside it. No SD or camera step.
+
+Use the 5DS platform directory with Arm GNU 13.3, Ghidra 12.2, the private ROM1 and Unicorn 2.1.4. Start with fresh build and capture directories.
+
+```sh
+make prism-v14 ROM="$ROM"
+make prism-v14-validate ROM="$ROM"
+make prism-v14-test ROM="$ROM"
+python3 -B phase4/test_v14.py build/prism-v14 "$ROM" "$CAPTURES"
+```
+
+The [V14 guard](shutdown_guard.h) tracks an eligible lifecycle event across timed display waits. It remembers the queue slot, sequencer, task and queue. It checks for cancellation, replacement or an already completed GUI stage before dispatch. On abort, Canon's 400 ms timer gains one tick when armed. V14 waits at least 420 ms on Canon's clock before considering its own shortcut. A real display response can still resume ordinary dispatch.
+
+A busy transfer gets up to 16 checks on existing GUI waits. The guard verifies the stock PIO sender, IRQ registration, semaphore handles, counts and ready bit. If still unavailable, V14 leaves handling to the normal controller. It rechecks after the 1 ms controller lock attempt. Local IRQ exclusion covers the final sequence checks and stock GUI callback, including the nonblocking post. The fast return in the sequence logger is required. This critical section still needs hardware review. These observations cannot reserve a future transfer.
+
+[The simulator](test_v14.py) runs the stock abort timer, cancellation handler, transfer sender and installed assertion path. It models the kernel, scheduling, registers, interrupt arrival, media and persistence. Early and delayed transfer interrupts each let the sequencer finish exactly once. A permanently missing interrupt after transmission still reaches Canon's 30 s timeout and request to terminate the sending task. The port never fabricates a completion, resends the command or forces power off. Physical shutdown and LCD presentation remain unverified.
+
+| Transmitter recovered during XIMR stall | Canon timer won during sync stall |
+| --- | --- |
+| ![V14 CPU frame before shutdown transfer](replay/v14-shoot.png) | ![V14 CPU frame after abort task exit](replay/v14-abort.png) |
+
+Both 960×540 images are independent CPU surface reads. The unchanged static Shoot window remains in the outstanding frame.
+
 ## V13 idle shutdown
 
 **EOS 5DS 1.1.4 only. Offline experiment.** The complete local package is `build/prism-v13/5DS-114-v13-static-menu.BIN` (241,504 bytes, SHA-256 `3343a9bf3dac4a756ffbf5b64c29b5126c4a31755fb533a8103a87f99c29c8d7`). Keep the seven companion files for verification. Neither LCD presentation nor physical power-off has been tested.

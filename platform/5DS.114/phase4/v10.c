@@ -184,6 +184,9 @@ void v10_event(int type, int param, handler stock, struct event *event)
 #endif
 {
     const int stopping = type == 3 && (param == 0x15 || param == 0x20);
+#ifdef PRISM_5DS_V14
+    if (stopping && retired_event((u32)event, param)) return;
+#endif
     if (stopping || (type == GUI_INIT && attempted)) {
         attempted = 1;
         retire(&panel, 1);

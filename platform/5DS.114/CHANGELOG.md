@@ -417,3 +417,9 @@ Codex produced the V12 implementation, tests, captures and documentation with ow
 [V13](phase4/README.md#v13-idle-shutdown) adds a guarded GUI completion path during a stalled stock refresh. The replay reached Canon's final transfer and sequencer exit for shutdown and abort with both display commands unanswered in separate runs. The simulator also reproduced the stock display-off waits, card dependency and independent transfer failure. Two fresh builds matched. Two CPU surface captures are included. Physical shutdown is unverified. No card or camera was used.
 
 Codex produced the V13 implementation, tests, captures and documentation with owner direction.
+
+## 2026-12-26 • V14 shutdown timing and transfer readiness
+
+[V14](phase4/README.md#v14-shutdown-timing-and-transfer-readiness) rechecks a watched shutdown request after cancellation, defers to Canon's abort timer and checks transmission readiness before the idle GUI shortcut. Offline runs covered the timer, clock wrap, cancellation during lock acquisition and display recovery, stale semaphore state and interrupt timing. A permanently lost transfer interrupt still leads to the sender's termination request in the replay. Two builds matched across all eight files. The port includes both simulator captures. No SD or camera test.
+
+Codex produced the V14 changes, tests and documentation with owner direction.

@@ -46,13 +46,26 @@ static void service_shutdown(void)
         WORD(0x4bb0) != queue_id || WORD(0xfe743814) != 0xfe12b89b) return;
     if (count > SAVED - used) count = SAVED - used;
     u32 scan = count;
+#ifdef PRISM_5DS_V14
+    /* Match the earliest visible lifecycle record, in dequeue order.
+     * A later abort must not obscure an older cancelled request. */
+    slot = (slot + SLOTS - count) % SLOTS;
+    while (scan) {
+        if (shutdown_record((const volatile struct gui_record *)RECORDS + slot)) break;
+        slot = slot + 1 == SLOTS ? 0 : slot + 1;
+        scan--;
+    }
+#else
     while (scan) {
         slot = slot ? slot - 1 : SLOTS - 1;
         if (shutdown_record((const volatile struct gui_record *)RECORDS + slot)) break;
         scan--;
     }
+#endif
     if (!scan) return;
-#ifdef PRISM_5DS_V13
+#ifdef PRISM_5DS_V14
+    if (defer_event(RECORDS + slot * sizeof(struct gui_record))) return;
+#elif defined(PRISM_5DS_V13)
     /* Leave the event in its real queue during a brief, recoverable wait. */
     if (wait_count && wait_count < STALL_SLICES && idle_candidate()) {
         struct gui_record hint = ((const volatile struct gui_record *)RECORDS)[slot];
@@ -71,7 +84,9 @@ static void service_shutdown(void)
         struct gui_record e = *p;
         if (shutdown_record(&e)) {
             stop_pending = 1;
-#ifdef PRISM_5DS_V13
+#ifdef PRISM_5DS_V14
+            if (deliver_gui(&e, (u32)p)) break;
+#elif defined(PRISM_5DS_V13)
             if (finish_idle_gui(&e)) break;
 #endif
             /* Only the stock type-3 dispatcher. Never unlink the active
@@ -144,6 +159,9 @@ static int enter_wait(void)
         return 0;
 #ifdef PRISM_5DS_V13
     wait_count = 0;
+#endif
+#ifdef PRISM_5DS_V14
+    watch.record = 0;
 #endif
     owner = task;
     queue_id = queue;
