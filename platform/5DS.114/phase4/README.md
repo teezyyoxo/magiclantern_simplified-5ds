@@ -14,6 +14,19 @@ The [owner replay](test_owner_reply.py) observes the state 2 request. Only a sep
 > [!WARNING]
 > **Blank display in both owner captures.** The [silent owner](replay/v21-owner-silent.png) and [execute reply](replay/v21-owner-execute.png) cases both keep the first frame pending. The simulator recorded zero transfers in the first and one in the second. Compare the [visible control](replay/v21-display-ready.png). A blank after display readiness fails the suite.
 
+## From a blank frame to Shoot in the same run
+
+> [!WARNING]
+> **The left frame is blank.** The GUI was paused at the first frame wait while the property manager processed registration. Only after the simulator supplied the missing reply did the same GUI draw Shoot. A blank frame after that reply would fail the pixel check.
+
+| First frame pending | Same GUI after the reply |
+| --- | --- |
+| ![Unpainted surface during registration](replay/v21-wake-held.png) | ![Shoot after resuming the same CPU and stack](replay/v21-wake-shoot.png) |
+
+The simulator restored the saved registers, stack and pending wait. All 12 runs reached Shoot across ARM and Thumb entry, three display waits and two allocation outcomes. Six also reached Shoot when token allocation failed. A visible menu alone cannot establish shutdown readiness. This test models the context switch and replies and gives no evidence of physical LCD scanout.
+
+See the [same-run replay](test_display_wake.py).
+
 ## Reading blank simulator screenshots
 
 > [!WARNING]
