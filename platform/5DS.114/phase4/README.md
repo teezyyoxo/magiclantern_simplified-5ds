@@ -97,6 +97,30 @@ Eight more runs retained the stock abort object and released the window once. Th
 > [!WARNING]
 > All 36 lost-interrupt cases reproduced the existing assertion after submission, including four abort cases. Never infer success from unchanged pixels or repeat an ambiguous command. Media completion, interrupts and execute timing are simulated. Physical shutdown remains unverified.
 
+### Returning to the original property dispatcher
+
+In 64 additional cases the test passed each serial receive and any cancellation acknowledgement through the original property state machine after the registration table had been restored. The original dispatcher consumed request, cancel and replacement in order. With acknowledgements enabled it also received the token and property between cancellation and replacement. Both entry modes, both allocation choices and all four delivery orders were included.
+
+| Registration completed | Original queued at GUI | Replacement callback first |
+| --- | --- | --- |
+| Before GUI startup | ![Registered before GUI](replay/v30-routed-before-queued.png) | ![Before GUI, new reply first](replay/v30-routed-before-reverse.png) |
+| During the first paint | ![Registered during paint](replay/v30-routed-during-queued.png) | ![During paint, new reply first](replay/v30-routed-during-reverse.png) |
+
+Every replacement waited for its own callback. The original table remained selected. The replay schedules manager consumption of the posted messages. That distinction matters when interpreting how soon the physical sender can issue the next request.
+
+### Reproducing the offline checks
+
+From `platform/5DS.114`, point `ROM` to the private 1.1.4 ROM1 file and `PRISM_TREE` to Prism. Use Arm GNU 13.3, Ghidra 12.2, Python and Unicorn. Keep the previous V14–V29 packages in `build` for the historical comparisons. Use fresh paths for the independent rebuild and captures.
+
+```sh
+make prism-v30 prism-v30-validate ROM="$ROM"
+make prism-v30-test ROM="$ROM"
+python3 -B phase4/build_v30.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v30_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD" --jobs 4
+```
+
+The combined runner checks the package and the earlier versions, then the V30 baseline and seven follow-up scripts. The registration-order control uses the V29 binary. Older fixtures omit the early manager or call individual handlers directly. Their expected pre-binding outcomes remain useful controls. Review the `LIMIT` lines, including the known lost-interrupt assertion.
+
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 
 ## V29 ownership of normal shutdown callbacks

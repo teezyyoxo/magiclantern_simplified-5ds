@@ -30,7 +30,7 @@ def followups(out, rom, dest):
         print("PASS: simulator PNG", path.name)
 
 
-def observations(root, paint_tags):
+def observations(root, paint_tags, extra_dark=None):
     rows = []
     images = sorted(root.rglob("*.png"))
     partial = set()
@@ -38,7 +38,10 @@ def observations(root, paint_tags):
     for path in images:
         tag, case = path.stem.split("-", 1)
         digest = sha256(path.read_bytes()).hexdigest()
-        if tag in paint_tags and case in expected:
+        if extra_dark and (tag, case) in extra_dark:
+            v.require(digest == EMPTY_FRAME, path.name + " expected a held display")
+            detail, name = extra_dark[tag, case]
+        elif tag in paint_tags and case in expected:
             v.require(digest == expected[case], path.name + " partial surface changed")
             partial.add((tag, case))
             detail = "Paused halfway through the first paint. Same run after return."
