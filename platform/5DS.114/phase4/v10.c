@@ -224,6 +224,9 @@ void v10_event(int type, int param, handler stock, struct event *event)
      * outside the sender and before its next receive. No recursion. */
     while (used) {
         struct gui_record e = backlog[first];
+#ifdef PRISM_5DS_V16
+        if (abort_record == (u32)&backlog[first]) abort_record = (u32)&e;
+#endif
         first = (first + 1) % SAVED;
         used--;
         if (e.type < 7) {

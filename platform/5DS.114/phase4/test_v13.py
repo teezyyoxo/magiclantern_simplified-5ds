@@ -342,7 +342,7 @@ class Power(Cooperative):
         prop = ABORT if self.abort else SHUTDOWN
         return (STAGE, (PM_TASK, PM, 5, TOKEN, prop), 0)
 
-    def finish(self, lost=False):
+    def finish(self, lost=False, *, window_open=True):
         if not self.abort:
             # Run every request stage. Only the external owner of the property can
             # subsequently supply SHUTDOWN_EXECUTE. No injected sequencer bits.
@@ -370,7 +370,8 @@ class Power(Cooperative):
             print("LIMIT: loss of the independent TX interrupt reaches Canon IPCCom assertion")
             return
         v.require(self.cpu.reg_read(UC_ARM_REG_PC) == STOP and not self.pending and not self.fifo
-                  and self.handoffs == [0x0100180f] and self.ring() == self.frozen and self.load(WIN),
+                  and self.handoffs == [0x0100180f] and self.ring() == self.frozen
+                  and bool(self.load(WIN)) == window_open,
                   "unfinished termination or premature display teardown")
 
 

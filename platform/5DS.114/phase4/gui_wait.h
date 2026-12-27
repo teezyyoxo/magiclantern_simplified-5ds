@@ -41,6 +41,11 @@ static int shutdown_record(const volatile struct gui_record *e)
  * dispatch. Do not consume routine input just because a refresh is slow. */
 static void service_shutdown(void)
 {
+#ifdef PRISM_5DS_V16
+    /* Preserve the first held abort across timeouts and earlier keys.
+     * No more polls until ordinary dispatch sees that exact record. */
+    if (abort_record) return;
+#endif
     u32 count = WORD(0x4b8c), slot = WORD(0x4ba8);
     if (!count || count >= SLOTS || slot >= SLOTS || used >= SAVED ||
         WORD(0x4bb0) != queue_id || WORD(0xfe743814) != 0xfe12b89b) return;
@@ -91,6 +96,18 @@ static void service_shutdown(void)
         if (offset >= SLOTS * sizeof(*p) || (offset & 15)) break;
         struct gui_record e = *p;
         if (shutdown_record(&e)) {
+#ifdef PRISM_5DS_V16
+            /* A hint can disagree with the actual poll. Preserve an
+             * unexpected abort for ordinary dispatch after recovery. */
+            if (e.param == 0x20) {
+                struct gui_record *copy = &backlog[(first + used) % SAVED];
+                *copy = e;
+                if (hold_abort((u32)copy)) {
+                    used++;
+                    break;
+                }
+            }
+#endif
             stop_pending = 1;
 #ifdef PRISM_5DS_V14
             if (deliver_gui(&e, (u32)p)) break;

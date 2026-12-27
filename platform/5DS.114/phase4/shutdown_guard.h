@@ -13,6 +13,9 @@ static struct {
 #endif
 typedef u32 (*save_fn)(void);
 typedef void (*restore_fn)(u32);
+#ifdef PRISM_5DS_V16
+#include "abort_wait.h"
+#endif
 
 /* FE0F2B3A requests 400 ms. FE46D934 adds 10 ms, and FE46D9CA
  * runs expiries on the 10 ms clock. Give the timer one extra tick.
@@ -110,6 +113,9 @@ static int defer_event(u32 address)
 
 static int defer_event(u32 address)
 {
+#ifdef PRISM_5DS_V16
+    if (hold_abort(address)) return 1;
+#endif
     /* Serialize only the local observations. The sender and the
      * real queue poll must run outside this section. */
     if (!watch.record && !WORD(0x4908) && !WORD(0x4910)) return 0;
@@ -140,6 +146,9 @@ static int quiet_sequence_log(void)
  * observation and the poll. Only the exact watched slot can be stale. */
 static int retired_event(u32 address, u32 kind)
 {
+#ifdef PRISM_5DS_V16
+    if (kind == 0x20 && abort_record == address) return retired_abort();
+#endif
     if (watch.record != address || watch.kind != kind) return 0;
     watch.record = 0;
 #ifdef PRISM_5DS_V15
