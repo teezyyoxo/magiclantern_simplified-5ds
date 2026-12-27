@@ -52,7 +52,7 @@ The tests require the replacement to remain at its GUI wait until its own contro
 
 Every run released the window once. These tests stop at stage zero. The task post is modeled at the service boundary in this matrix. A final power transfer would be premature here.
 
-Three builds matched across all eight files. The 247,072-byte `5DS-114-v29-static-menu.BIN` has SHA-256 `8056da6f4e795a9881925fd0552fb052814ef18e621a759ec620881629466b98`. The complete local package is in `build/prism-v29`.
+Four builds matched across all eight files, including a rebuild from the committed ML source at `2e2a393fa`. The 247,072-byte `5DS-114-v29-static-menu.BIN` has SHA-256 `8056da6f4e795a9881925fd0552fb052814ef18e621a759ec620881629466b98`. The complete local package is in `build/prism-v29`.
 
 ### From callback to task post
 
@@ -102,6 +102,27 @@ Eight more runs entered the GUI’s ordinary key dispatch after binding. The fix
 | ![Queued stop during a display timeout](replay/v29-wait-owner-queued.png) | ![Controller reply during a display timeout](replay/v29-wait-owner-controller.png) |
 
 Both orders left the replacement waiting for its own reply. Only that reply posted once. The display timeout, active window and queue bytes remained intact. These observations stop inside the wait. They leave display recovery, later retirement and physical shutdown unverified.
+
+### Offline checks and reproduction
+
+The V29 tests add 364 runs on the new build and 16 on the original V28 comparison. The 364 include 256 replacement orders, 64 post and transfer runs, 28 registration and capacity checks, eight abort controls and eight timeout cases. Some deliberately reproduce a stall or an assertion. A passing check means the recorded behavior matched its expectation.
+
+**The early registration gap is observable.** The inherited serial tests install the subscriber after the GUI’s quiet point. Under V29 the previous notification advanced the replacement in all 16 early and all 16 already-delivered cases. In another 16 cases the replacement still waited when the earlier notification had already been processed. Those registrations never entered the protected path before the request. All 256 replacements with tracking active waited for their own callback. Sender behavior on a physical 5DS remains unknown.
+
+| ARM startup | Thumb startup |
+| --- | --- |
+| ![V29 ARM startup](replay/v29-startup-arm.png) | ![V29 Thumb startup](replay/v29-startup-thumb.png) |
+
+From `platform/5DS.114`, set `ROM` to the local 1.1.4 ROM1 file and `PRISM_TREE` to the Prism checkout. Keep the V14–V28 packages in `build`. Use fresh directories for `REBUILD` and `CAPTURES`. Builds used Arm GNU 13.3 and Ghidra 12.2. Replays used Python and Unicorn.
+
+```sh
+make prism-v29 prism-v29-validate ROM="$ROM"
+make prism-v29-test ROM="$ROM"
+python3 -B phase4/build_v29.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v29_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD" --jobs 4
+```
+
+The last command includes the V28 comparison and runs the historical suite before V29. Use `--jobs 1` to reduce memory use in the historical group. This review ran those groups separately and verified the combined results. Each of the eight package files was changed individually in a temporary copy and the verifier rejected each change. The screenshot checks rejected all 152 incorrect image substitutions, one missing filename and one extra filename. Review the `LIMIT` lines for behavior still outside the tests.
 
 ## V28 shutdown timing on the peer link
 
