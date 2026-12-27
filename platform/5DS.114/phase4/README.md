@@ -11,6 +11,15 @@ The [cancellation replay](test_start_cancel.py) runs the registered power callba
 > [!WARNING]
 > **Blank V22 control during cancellation.** [The first image](replay/v22-cancel-held.png) shows an unpainted surface. Cancellation completed while the display was still waiting for its first reply. [The same run reached Shoot](replay/v22-cancel-shoot.png) after that reply. This is simulator evidence only.
 
+### First menu decision
+
+The V23 application reads the three shutdown sequence slots and the normal request flag on the GUI task. It never follows the sequence pointers. A normal request can defer the first attempt. With all four fields clear, a later type 0 input can trigger one attempt after Canon's handler returns. A dismissal key, execute or abort ends the opportunity. There is no timer, wait loop or new queue operation. A request observed after allocation or before the first paint abandons that attempt.
+
+The [ARM](replay/v23-startup-arm.png) and [Thumb](replay/v23-startup-thumb.png) controls both reached Shoot.
+
+> [!WARNING]
+> **Blank before display recovery.** [Cancellation completed](replay/v23-cancel-held.png) while the first display reply was still pending. The same V23 GUI [painted Shoot](replay/v23-cancel-shoot.png) when the reply arrived. The simulator observes CPU pixels and window ownership. LCD presentation remains unknown.
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]

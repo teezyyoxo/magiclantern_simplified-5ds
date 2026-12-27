@@ -95,6 +95,11 @@ static void paint(u32 *window, struct menu *m, u32 x, u32 y, u32 w, u32 h)
 #ifdef PRISM_5DS_V10
     if (!display_idle()) return;
 #endif
+#ifdef PRISM_5DS_V23
+    /* A request may arrive during allocation or insertion. A skipped
+     * first paint makes dispatch_one retire the node quietly. */
+    if (!m->paints && power_pending()) return;
+#endif
     /* Every row was validated before registration and is mapped read-only. */
     const struct image *im = m->image;
     for (u32 row = y; row < y + h; row++) {

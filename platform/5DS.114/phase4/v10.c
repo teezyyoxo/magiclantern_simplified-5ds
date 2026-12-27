@@ -7,6 +7,9 @@
 #error Wrong static menu profile
 #endif
 static int display_idle(void);
+#ifdef PRISM_5DS_V23
+static int power_pending(void);
+#endif
 #include "static_menu.c"
 #include "v10-shoot.inc"
 
@@ -23,6 +26,35 @@ typedef u32 *(*allocator)(u32);
 
 static struct menu panel;
 static u32 attempted;
+#ifdef PRISM_5DS_V23
+/* Observe only the slots read by the 1.1.4 shutdown handlers. Never
+ * dereference a sequence object, which may already have been released. */
+static u32 deferred;
+static int power_pending(void)
+{
+    return WORD(0x4908) || WORD(0x490c) || WORD(0x4910) || WORD(0x4918);
+}
+
+static int first_attempt(int type, int param)
+{
+    if (attempted || (type != GUI_INIT && !(deferred && type == 0))) return 0;
+    if (type == 0 && (param == 6 || param == 11 || param == 0x50)) {
+        deferred = 0;
+        attempted = 1;
+        return 0;
+    }
+    /* A request may be canceled. Recheck on a later ordinary input
+     * after Canon has handled it. Execute and abort are terminal here. */
+    if (power_pending()) {
+        deferred = WORD(0x4908) && WORD(0x4918) == 1 &&
+                   !WORD(0x490c) && !WORD(0x4910);
+        attempted = !deferred;
+        return 0;
+    }
+    deferred = 0;
+    return 1;
+}
+#endif
 
 /* A range check only. The caller must also establish ownership before use. */
 static int span(u32 addr, u32 bytes)
@@ -83,6 +115,9 @@ static u32 *create_window(u32 x, u32 y, u32 w, u32 h, draw_fn draw, struct menu 
     }
 #ifdef PRISM_5DS_PASSIVE
     if (!save_underlay(m) || !display_idle() || *m->ready != 1 || !surface(m) ||
+#ifdef PRISM_5DS_V23
+        power_pending() ||
+#endif
         m->manager[3] != (u32)m->root || m->manager[4] != (u32)m->root ||
         m->manager[6] != 7 || m->manager[7] != 1 || m->manager[8] ||
         m->manager[9] || m->manager[11] || m->screen[6] || m->root[10]) {
@@ -188,6 +223,9 @@ void v10_event(int type, int param, handler stock, struct event *event)
     if (stopping && retired_event((u32)event, param)) return;
 #endif
     if (stopping || (type == GUI_INIT && attempted)) {
+#ifdef PRISM_5DS_V23
+        deferred = 0;
+#endif
         attempted = 1;
         retire(&panel, 1);
     } else if (panel.phase == OPEN) {
@@ -205,7 +243,11 @@ void v10_event(int type, int param, handler stock, struct event *event)
 #ifdef PRISM_5DS_V12
     if (armed) leave_wait();
 #endif
+#ifdef PRISM_5DS_V23
+    if (!first_attempt(type, param)) return;
+#else
     if (type != GUI_INIT || attempted) return;
+#endif
     attempted = 1;
     if (bind_screen(&panel)) {
         static_menu(&panel, GUI_INIT);

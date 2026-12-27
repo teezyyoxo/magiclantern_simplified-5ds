@@ -310,6 +310,16 @@ prism-v22-validate:
 prism-v22-test:
 	python3 -B phase4/test_v22.py "$(PRISM_V22_OUT)" "$(ROM)"
 
+# V23 keeps the first menu guard out of ordinary application builds.
+PRISM_V23_OUT ?= $(CURDIR)/build/prism-v23
+.PHONY: prism-v23 prism-v23-validate prism-v23-test
+prism-v23:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v23.py "$(PRISM_V23_OUT)" "$(ROM)"
+prism-v23-validate:
+	python3 -B phase4/verify_v23.py "$(PRISM_V23_OUT)" "$(ROM)"
+prism-v23-test:
+	python3 -B phase4/test_v23.py "$(PRISM_V23_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test
