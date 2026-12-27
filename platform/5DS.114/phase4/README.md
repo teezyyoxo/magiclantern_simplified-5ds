@@ -16,7 +16,7 @@ The local [QEMU-EOS power-down handler](https://github.com/reticulatedpines/qemu
 
 Both captures preserve the same CPU pixels. The traces distinguish the order. Both use a final byte of zero, so they isolate timing from the effect of the property completion flag. Neither image establishes LCD scanout.
 
-The V28 application matches V27 apart from its version labels. Three offline builds matched across all eight files. The 245,600-byte `5DS-114-v28-static-menu.BIN` has SHA-256 `d719d4ec3a6d0fcc76c1692e1acbf63fc171eacca61b787525d5a5e2f089071c`. The complete package stays in the ignored `build/prism-v28` directory.
+The V28 application matches V27 apart from its version labels. Four offline builds matched across all eight files, including a rebuild of ML commit `e65d5e3ca`. The 245,600-byte `5DS-114-v28-static-menu.BIN` has SHA-256 `d719d4ec3a6d0fcc76c1692e1acbf63fc171eacca61b787525d5a5e2f089071c`. The complete package stays in the ignored `build/prism-v28` directory.
 
 ### Can the local link accept another request that soon?
 
@@ -98,6 +98,24 @@ python3 -B phase4/test_v28_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD
 ```
 
 The initial recursive run ran out of host memory. The V28 runner keeps the V14–V21 archive as one group and limits concurrent V22–V28 versions to four by default. Use `--jobs 1` to run those seven versions sequentially. Read the `LIMIT` lines even when the tests pass. The known missing-interrupt assertion is still an expected observation.
+
+### Blank and partial frames
+
+The 107 V28 baseline captures matched on a second run. The image checks rejected each of 123 wrong substitutions tested individually across the baseline and peer tests. Each complete or partial image was replaced in memory with the dark background, and each dark frame with a completed menu. The checks also rejected one missing and one extra filename.
+
+> [!WARNING]
+> **A dark frame always needs an explanation.** In this pair the menu was dismissed. The simulator restored the original dark test background and released the menu window. The left capture is the same surface before dismissal. A blank at a completed menu checkpoint fails the replay.
+
+| Before dismissal | Restored background after window release |
+| --- | --- |
+| ![Completed Shoot menu before dismissal](replay/v28-dismiss-start.png) | ![Dark test background after the window was dismissed](replay/v28-dismiss-restore-retired.png) |
+
+> [!WARNING]
+> **The first paint is incomplete on the left.** The simulator paused at the shutdown request after 240 menu rows. The unpainted lower half still shows the test background. The right image follows that draw through the callback return.
+
+| Shutdown during the draw | Same draw after return |
+| --- | --- |
+| ![Partially drawn Shoot](replay/v28-paint-normal-partial.png) | ![Completed menu at callback return](replay/v28-paint-normal-returned.png) |
 
 ## V27 sender state during normal shutdown
 
