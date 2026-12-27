@@ -2,7 +2,28 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## Reading blank simulator screenshots
+
+> [!WARNING]
+> **Blank frame · display anomaly under investigation.** These 960×540 images show the simulator's uniform dark gray background (`#121212`). The replay deliberately withholds the first frame reply. No Shoot pixels have appeared. Matching this background verifies the stop point only. A blank frame after display readiness, or on a camera, remains an unexplained failure.
+
+| First frame reply withheld | Separate run with all display replies |
+| --- | --- |
+| ![Blank frame before first paint](replay/v21-before-shoot.png) | ![Shoot after display readiness](replay/v21-display-ready.png) |
+
+The 21 dark captures in V18–V20 (3, 7 and 11 respectively) are byte-identical. The harness reads the emulated CPU surface before writing each PNG. These are separate runs. The visible control does not demonstrate recovery of the stalled case. Neither image establishes LCD output.
+
+| Dark capture names | Why the surface stayed blank |
+| --- | --- |
+| `before-shoot`, `pre-gui-normal`, `pre-gui-abort` from V18 | The GUI waited for the first frame. The two early shutdown runs kept it waiting through simulated task exit. |
+| `before-services`, `ordered-wait` from V19 | One run lacked shutdown service setup. The other had created the file object and was waiting for registration. Both stopped before drawing. |
+| `power-inline`, `power-worker` from V19 | The shutdown path ran while the GUI remained blocked, regardless of how the file service replied. |
+| `busy-inline`, `busy-worker`, `cached-current`, `cached-inactive` from V20 | File and subscription checks ran without releasing the display wait. Their traces distinguish these states. The images alone cannot. |
+
 ## V20 file callbacks and cached shutdown requests
+
+> [!WARNING]
+> **Blank captures.** V20 adds the file-busy and cached-request captures while the display wait is held. No menu is visible in these four images. [See the frame comparison](#reading-blank-simulator-screenshots).
 
 **EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v20/5DS-114-v20-static-menu.BIN` is 245,280 bytes, SHA-256 `3d4b226d4477e8f1d8bed758a75b8f2a40271f54ecd651c77ad620797d818e3d`. All eight files matched across four builds. The application differs from V19 only in its version labels. Keep the ROM and package local.
 
@@ -36,6 +57,9 @@ A missing startup response can still stall before GUI startup. A missing interru
 Codex assisted with the V20 replay, package, captures and documentation under owner direction.
 
 ## V19 startup service availability
+
+> [!WARNING]
+> **Blank captures.** The first display reply was held in the service and power tests. The dark frame provides no evidence of successful menu rendering. [See the frame comparison](#reading-blank-simulator-screenshots).
 
 **Offline only · EOS 5DS 1.1.4.** The complete local package at `build/prism-v19/5DS-114-v19-static-menu.BIN` is 245,280 bytes, SHA-256 `c67e743e7484d80d06a369429420fbbaf68382e1538be1c58d5fa4e40a335510`. The inner application differs from V18 by two version-label bytes. All eight files matched across four builds. Keep the private ROM and package local.
 
@@ -71,6 +95,9 @@ The [extended suite](test_v19_suite.py) runs the V19 replays and the V14–V18 c
 The replay stops short of complete Canon startup. Real queue timing, power events before subscription, busy flag lifetime, media persistence, transfer loss, cache visibility, LCD presentation and physical shutdown remain open. V8b remains the last camera evidence.
 
 ## V18 startup and shutdown before Shoot
+
+> [!WARNING]
+> **Blank captures.** The first display reply was held during the early normal and abort exits. Both retained the initial background. [See the frame comparison](#reading-blank-simulator-screenshots).
 
 **Offline only · EOS 5DS 1.1.4.** All eight files matched across five builds. The local package `build/prism-v18/5DS-114-v18-static-menu.BIN` is 245,280 bytes, SHA-256 `c18909b1c761129c1cc41347555ef44dc0114ccc636353055905ef0ac6554d77`. The V17 and V18 applications differ by two version-label bytes. Keep the ROM and all build outputs local.
 
