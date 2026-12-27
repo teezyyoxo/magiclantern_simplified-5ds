@@ -429,3 +429,9 @@ Codex produced the V14 changes, tests and documentation with owner direction.
 [V15](phase4/README.md#v15-shutdown-scheduling-and-abort-lifetime) defers task dispatch through the normal idle shutdown post and mutex release. It checks a watched queue's generation and scans from the oldest GUI slot even with a backlog above 64. A delayed V14 abort timer read retired state in replay. V15 leaves abort completion to Canon. The replay covers a pending file manager callback, a late timer, a waiting receiver and a buffered post. A missing transfer interrupt remains unresolved. Offline only.
 
 Codex produced the V15 changes, tests, captures and documentation with owner direction.
+
+## 2026-12-26 • V16 abort replies during a stalled display
+
+[V16](phase4/README.md#v16-abort-replies-during-a-stalled-display) keeps the published abort queued during a display stall. Two V15 replay controls reached released memory after a delayed callback. The V16 recovery path checks the receiver, queue, media and timer before forwarding. A delayed GUI timer completed one transfer. Missing replies and recovery during media activity can still leave shutdown pending. Four builds matched across all eight files. Offline only.
+
+Codex produced the V16 changes, tests, captures and documentation with owner direction.

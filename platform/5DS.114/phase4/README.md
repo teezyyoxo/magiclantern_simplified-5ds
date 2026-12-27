@@ -2,6 +2,33 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V16 abort replies during a stalled display
+
+**5DS.114 only, offline.** The 244,128-byte `build/prism-v16/5DS-114-v16-static-menu.BIN` has SHA-256 `b98f79beee66d87e30f7213d6acf009f2a8e3fa75ea48f60b5cfd064c7a4a561`. All eight files matched in four builds, including two from the pushed implementation. The LCD and physical shutdown remain unverified.
+
+In [two V15 controls](test_late_replies.py) a controller or file manager callback reached a released sequence. [V16](abort_wait.h) leaves a recognized abort with a published sequence in the GUI queue during a silent display wait. It never reads the published sequence on that path. The stock timer can still finish the GUI stage. If a poll unexpectedly returns an abort, the GUI saves a copy until display recovery. Normal idle shutdown retains the V15 dispatch hold.
+
+After display recovery, the GUI checks for one matching DryOS receiver and a consistent queue before reading the sequence. It rejects a busy file manager, a linked abort timer or an ambiguous lookup. The task scan is limited to 1,024 entries outside local interrupt exclusion. The timer walk is limited to 32 entries inside it. Neither limit measures real hardware latency. Absence from the list cannot exclude a timer already removed for delivery.
+
+**Shutdown can still stall.** A timer spent on the media stage cannot advance the GUI too. If the display recovers while media is still busy, this guard can suppress the only remaining GUI request. No retry or acknowledgement is manufactured. A missing transfer interrupt still reaches the stock assertion path.
+
+From the platform directory use the private ROM1, Arm GNU 13.3, Ghidra 12.2 and Unicorn 2.1.4. The first two commands use the saved V15 package. Use a fresh capture directory.
+
+```sh
+python3 -B phase4/test_late_replies.py build/prism-v15 "$ROM"
+python3 -B phase4/test_media_return.py build/prism-v15 "$ROM"
+make prism-v16 ROM="$ROM"
+make prism-v16-validate ROM="$ROM"
+make prism-v16-test ROM="$ROM"
+python3 -B phase4/test_v16.py build/prism-v16 "$ROM" "$CAPTURES"
+```
+
+| XIMR pending before normal transfer | Sync pending after the timer-driven abort exited |
+| --- | --- |
+| ![V16 emulated Shoot window before transfer](replay/v16-shoot.png) | ![V16 emulated Shoot window after abort](replay/v16-abort.png) |
+
+Both independent CPU surface captures show the same static frame. The [replay](test_v16.py) models service delivery, tasks, queue objects, media and hardware timing. No camera or card operation was performed.
+
 ## V15 shutdown scheduling and abort lifetime
 
 **EOS 5DS 1.1.4 only. Offline experiment.** The complete package stays in `build/prism-v15/5DS-114-v15-static-menu.BIN` with seven supporting files. The 243,104-byte package has SHA-256 `f34286a600b287d4aab0bbbced1332d3a776dd0410d6662599bfc50b265fcaa8`. No camera or SD step.
