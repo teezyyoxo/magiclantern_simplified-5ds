@@ -26,6 +26,18 @@ Once painting has begun, the GUI lets the callback finish. When control returns 
 | --- | --- |
 | ![Shoot after ARM startup](replay/v24-startup-arm.png) | ![Shoot after Thumb startup](replay/v24-startup-thumb.png) |
 
+### Event delivery during the first paint
+
+> [!WARNING]
+> **The first image in each row is incomplete.** The simulator paused halfway through the paint. After the callback the two routes have identical pixels but different ownership. The full menu persists on the CPU surface even after the window was released. These captures do not establish what reached the LCD.
+
+| Route with busy display | At the selected store | After the GUI callback | After event delivery and transfer |
+| --- | --- | --- | --- |
+| Normal | ![Half painted at request](replay/v24-paint-normal-partial.png) | ![Window still linked](replay/v24-paint-normal-returned.png) | ![Released on dispatch](replay/v24-paint-normal-retired.png) |
+| Abort | ![Half painted at abort](replay/v24-paint-abort-partial.png) | ![Window already released](replay/v24-paint-abort-returned.png) | ![No second release](replay/v24-paint-abort-retired.png) |
+
+The [active paint test](test_active_paint.py) pauses the GUI on eight selected stores and runs the shutdown producer on another stack. It restores the GUI context with the same memory and the new event pending. Both entry modes, two shutdown routes, idle and busy display rings and two transfer outcomes give 128 cases. All released once and submitted once. The 64 lost-interrupt cases still reached the assertion and sender termination request. Never repeat a transfer whose outcome is unknown.
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply
