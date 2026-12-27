@@ -11,7 +11,6 @@ from test_v17_suite import HERE, PNG, check_corruption, digests, v
 from test_v18_suite import EMPTY_FRAME
 import verify_v19 as profile
 
-FILES = {*profile.OUTPUTS.values(), "replay.json", "SHA256SUMS"}
 BLANK = {"before-services", "ordered-wait", "power-inline", "power-worker",
          "before-shoot", "pre-gui-normal", "pre-gui-abort"}
 SHOOT = {"gui-only", "ordered-shoot", "registered", "no-token", "display-ready",
@@ -26,57 +25,63 @@ def run(script, source, rom, dest=None):
     subprocess.run(cmd, check=True)
 
 
-def current(out, rom, dest):
-    run("test_v19.py", out, rom)
-    run("test_v19.py", out, rom, dest)
-    expected = {"v19-" + name + ".png": EMPTY_FRAME if name in BLANK else PNG
-                for name in BLANK | SHOOT}
-    v.require({p.name for p in dest.iterdir()} == set(expected), "V19 capture set")
+def current(out, rom, dest, tag, blank, shoot):
+    script = f"test_{tag}.py"
+    run(script, out, rom)
+    run(script, out, rom, dest)
+    v.require(blank.isdisjoint(shoot), "ambiguous capture name")
+    expected = {tag + "-" + name + ".png": EMPTY_FRAME if name in blank else PNG
+                for name in blank | shoot}
+    v.require({p.name for p in dest.iterdir()} == set(expected), tag + " capture set")
     for name, digest in sorted(expected.items()):
         v.require(sha256((dest / name).read_bytes()).hexdigest() == digest, name + " changed")
         print("PASS: simulator PNG", name)
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("build", type=Path, help="directory containing prism-v14 through prism-v19")
+def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT):
+    tag = profile.TAG
+    files = {*profile.OUTPUTS.values(), "replay.json", "SHA256SUMS"}
+    parser = argparse.ArgumentParser(description=f"Verify {tag} and earlier offline replays")
+    parser.add_argument("build", type=Path, help=f"directory containing prism-v14 through prism-{tag}")
     parser.add_argument("rom", type=Path)
     parser.add_argument("captures", type=Path, help="fresh output directory")
     parser.add_argument("--compare", type=Path, action="append", default=[])
     args = parser.parse_args()
     v.require(not args.captures.exists(), "choose a fresh capture directory")
-    out = args.build / "prism-v19"
-    before = digests(out, FILES)
+    out = args.build / f"prism-{tag}"
+    before = digests(out, files)
     compared = {out.resolve()}
     for other in args.compare:
-        v.require(other.resolve() not in compared and digests(other, FILES) == before,
+        v.require(other.resolve() not in compared and digests(other, files) == before,
                   "duplicate or mismatched comparison directory")
         compared.add(other.resolve())
         print("PASS: eight matching files in", other)
-    check_corruption(out, args.rom, profile, FILES)
+    check_corruption(out, args.rom, profile, files)
 
-    old = (args.build / "prism-v18" / "v18.bin").read_bytes()
-    labels = b"V18 static Shoot\0v18.5DS.114"
-    v.require(old.count(labels) == 1 and old.replace(labels, labels.replace(b"18", b"19"))
-              == (out / "v19.bin").read_bytes(), "unexpected application change")
-    print("PASS: V18 to V19 application changes limited to two label bytes")
+    def labels(version):
+        return f"{version.upper()} static Shoot\0{version}.5DS.114".encode("ascii")
+
+    old = (args.build / f"prism-{prior}" / f"{prior}.bin").read_bytes()
+    v.require(old.count(labels(prior)) == 1 and old.replace(labels(prior), labels(tag))
+              == (out / f"{tag}.bin").read_bytes(), "unexpected application change")
+    print("PASS:", prior, "to", tag, "application changes limited to version labels")
 
     # Separate processes isolate capture settings. Give the historical runs
     # a separate directory and print their log as a unit, even on failure.
     args.captures.mkdir(parents=True)
     with ThreadPoolExecutor(max_workers=1) as executor:
         history = executor.submit(subprocess.run,
-                                  [sys.executable, "-B", "-u", HERE / "test_v18_suite.py",
+                                  [sys.executable, "-B", "-u", HERE / f"test_{prior}_suite.py",
                                    args.build, args.rom, args.captures / "history"],
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         try:
-            current(out, args.rom, args.captures / "v19")
+            current(out, args.rom, args.captures / tag, tag, blank, shoot)
         finally:
             result = history.result()
             sys.stdout.buffer.write(result.stdout)
         result.check_returncode()
-    v.require(digests(out, FILES) == before, "input package modified")
-    print("PASS: V14-V19 offline suite. Review LIMIT lines before interpreting results.")
+    v.require(digests(out, files) == before, "input package modified")
+    print(f"PASS: V14-{tag.upper()} offline suite. Review LIMIT lines before interpreting results.")
 
 
 if __name__ == "__main__":

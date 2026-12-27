@@ -280,6 +280,16 @@ prism-v19-validate:
 prism-v19-test:
 	python3 -B phase4/test_v19.py "$(PRISM_V19_OUT)" "$(ROM)"
 
+# V20 keeps the file, registration and timer replay isolated from ordinary builds.
+PRISM_V20_OUT ?= $(CURDIR)/build/prism-v20
+.PHONY: prism-v20 prism-v20-validate prism-v20-test
+prism-v20:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v20.py "$(PRISM_V20_OUT)" "$(ROM)"
+prism-v20-validate:
+	python3 -B phase4/verify_v20.py "$(PRISM_V20_OUT)" "$(ROM)"
+prism-v20-test:
+	python3 -B phase4/test_v20.py "$(PRISM_V20_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test

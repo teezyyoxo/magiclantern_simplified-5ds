@@ -43,7 +43,7 @@ class Unavailable(Ordered):
         raise ValueError("unknown service case")
 
 
-def main(out, rom_path):
+def main(out, rom_path, *, profile=profile):
     data = bundle(out, rom_path, profile)
     packets = stock(data[0])
     cases = ("manager", "first-post", "file-allocation", "power-post")

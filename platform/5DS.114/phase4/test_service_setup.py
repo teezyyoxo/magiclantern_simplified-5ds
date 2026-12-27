@@ -23,7 +23,7 @@ def check_slots(r, injected=False):
               not r.load(GUI + 12), "GUI queue missing or unexpected key")
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom_path, profile)

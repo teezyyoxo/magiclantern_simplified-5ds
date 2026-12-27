@@ -14,17 +14,14 @@ import test_v18
 import verify_v19 as profile
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile):
     if not dest:
         # These cases stop before a GUI surface exists.
         print("RUN test_unavailable_services", flush=True)
-        test_unavailable_services.main(out, rom_path)
+        test_unavailable_services.main(out, rom_path, profile=profile)
     for test in (test_service_setup, test_startup_services, test_power_registration,
-                 test_registered_shutdown):
-        print("RUN", test.__name__, flush=True)
-        test.main(out, rom_path, dest)
-    for test in (test_first_display, test_early_shutdown, test_v18):
-        print("RUN", test.__name__, "on V19", flush=True)
+                 test_registered_shutdown, test_first_display, test_early_shutdown, test_v18):
+        print("RUN", test.__name__, "on", profile.TAG, flush=True)
         test.main(out, rom_path, dest, profile=profile)
 
 
