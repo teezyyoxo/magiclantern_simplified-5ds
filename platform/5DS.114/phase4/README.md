@@ -2,6 +2,13 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V21 power requests around registration
+
+The [empty list replay](test_power_inbox.py) starts with no property records. It runs the Canon property lookup, construction, update and subscriber paths with a synthetic four-byte owner declaration. It queues the declaration before subscription, after token delivery, on either side of the subscriber link, or after return. The harness schedules one manager operation at a time. A request that arrives during subscription waits for the operation to finish.
+
+> [!WARNING]
+> **Blank display in both inbox captures.** The [before registration](replay/v21-inbox-before.png) and [before linking](replay/v21-inbox-link.png) cases both withhold the first display frame. Neither shows menu output. Compare the [ready display](replay/v21-display-ready.png). The subscriber trace distinguishes the two paths.
+
 ## Reading blank simulator screenshots
 
 > [!WARNING]
