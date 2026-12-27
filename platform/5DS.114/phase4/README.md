@@ -2,6 +2,36 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V18 startup and shutdown before Shoot
+
+**Offline only · EOS 5DS 1.1.4.** All eight files matched across five builds. The local package `build/prism-v18/5DS-114-v18-static-menu.BIN` is 245,280 bytes, SHA-256 `c18909b1c761129c1cc41347555ef44dc0114ccc636353055905ef0ac6554d77`. The V17 and V18 applications differ by two version-label bytes. Keep the ROM and all build outputs local.
+
+[The loader test](test_startup_chain.py) runs the packaged copy into a sentinel-filled destination, checks its bounds and continues from that copy into the GUI fixture on the same emulated CPU. [V18](test_v18.py) compares six status streams with the stock sender, each from ARM and Thumb entry. All 12 reached Shoot and completed one simulated shutdown. At nine pauses through 65,536 reads the loader had made no submission. Read 65,537 supplied readiness. The brief pulse and all-ones cases each triggered a store. Neither demonstrates peer acceptance. No timeout or retry was added.
+
+| First frame still outstanding | Separate control with all three replies |
+| --- | --- |
+| ![Neutral CPU surface before first paint](replay/v18-before-shoot.png) | ![First Shoot paint](replay/v18-display-ready.png) |
+
+[The first display test](test_first_display.py) stops at ring initialization, synchronization or the first frame. In each case the GUI is unready, the ML window is absent and the original wait callback is installed. The [early shutdown test](test_early_shutdown.py) keeps the GUI stopped. With modeled services available, all 12 combinations of entry mode, wait and shutdown route reached one transfer and sequencer exit. In 12 matching cases without the transfer interrupt, Canon's timeout led to a sender termination request. Treat the transfer as unresolved. The [normal](replay/v18-pre-gui-normal.png) and [abort](replay/v18-pre-gui-abort.png) captures from successful early exits both preserve the blank background.
+
+| Replay | Captures |
+| --- | --- |
+| V17 startup controls | [ARM](replay/v17-startup-arm.png) · [Thumb](replay/v17-startup-thumb.png) |
+| V18 delayed startup | [ARM](replay/v18-startup-arm.png) · [Thumb](replay/v18-startup-thumb.png) |
+| After first paint | [Normal](replay/v18-shoot.png) · [Timer abort](replay/v18-abort.png) · [Early timer](replay/v18-early-timer.png) |
+| Media delay | [Waiting](replay/v18-waiting.png) · [Resumed](replay/v18-resumed.png) |
+
+From `platform/5DS.114`, set `ROM` to private ROM1 and `PRISM_TREE` to the local Prism checkout. Use Arm GNU 13.3, Ghidra 12.2 and Python with Unicorn 2.1.4. Choose fresh output directories. The [extended suite](test_v18_suite.py) needs the saved V14–V17 packages next to V18 under `build`. It runs full schedules separately from the shorter capture passes, rejects damaged copies and checks 21 PNGs. Repeat `--compare` for additional independent V18 builds or omit it when unavailable.
+
+```sh
+make prism-v18 prism-v18-validate ROM="$ROM"
+make prism-v18-test ROM="$ROM"
+python3 -B phase4/build_v18.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v18_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+Read the `LIMIT` lines even on a passing run. The simulator supplies task scheduling, power and media services, peer replies and interrupt timing. The screenshots are 960×540 CPU surfaces. Real service availability during startup, permanent peer loss, cache visibility, LCD presentation and physical shutdown remain open. V8b remains the last hardware observation.
+
 ## V17 shutdown after media returns
 
 **Offline, 5DS.114 only.** The complete `build/prism-v17/5DS-114-v17-static-menu.BIN` is 245,280 bytes. Its SHA-256 is `023cec0f1f68954ea8832503cb596e95af053c551d727a66d71d2f4f7a727809`. Keep all eight files local. Physical power removal and LCD scanout remain unverified.

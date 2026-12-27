@@ -441,3 +441,9 @@ Codex produced the V16 changes, tests, captures and documentation with owner dir
 [V17](phase4/README.md#v17-shutdown-after-media-returns) preserves one abort request across a recovered display while media work finishes. All 20 tested recovery schedules reached one transfer and task exit. The timer controls cover removal before and after the first observation. The extended offline suite includes V14–V17 packages, startup readiness, damaged copies and captured frames. Separate V16 and V17 checks preserve both pinned firmware hashes. Missing replies and physical shutdown remain unresolved.
 
 Codex produced the V17 changes, tests, captures and documentation with owner direction.
+
+## 2026-12-27 • V18 startup and shutdown before Shoot
+
+[V18](phase4/README.md#v18-startup-and-shutdown-before-shoot) carries the loader's copied application into the offline GUI replay. Six status schedules ran from both entry modes. Three display waits exposed a period before the menu where direct callbacks could still reach the simulated shutdown services. The 24 early shutdown cases distinguish task exit from a missing transfer interrupt. Five builds matched across all eight files. The extended V14–V18 suite checks 21 simulator captures. No new hardware test.
+
+Codex produced the V18 package, tests, captures and documentation with owner direction.
