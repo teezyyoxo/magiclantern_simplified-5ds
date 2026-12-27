@@ -3,6 +3,7 @@
 from pathlib import Path
 import sys
 
+import test_guard_wake
 import test_power_bridge
 import test_start_cancel
 import test_v21
@@ -10,7 +11,7 @@ import verify_v23
 
 
 def main(out, rom_path, dest=None):
-    for test in (test_start_cancel, test_power_bridge, test_v21):
+    for test in (test_guard_wake, test_start_cancel, test_power_bridge, test_v21):
         print("RUN", test.__name__, "on v23", flush=True)
         test.main(out, rom_path, dest, profile=verify_v23)
 

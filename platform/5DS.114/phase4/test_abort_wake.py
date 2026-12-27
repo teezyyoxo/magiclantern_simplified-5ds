@@ -40,8 +40,9 @@ class Abort(During):
             self.store(dst, self.event_ptr)
             return 0
 
+        release = [(FREE, (WIN,), 0)] if self.expect_window else []
         self.drive(None, RECV, self.allocator([(RECV, (QUEUE, None, 0), receive),
-                                               (FREE, (WIN,), 0), *self.ctrl_service()]))
+                                               *release, *self.ctrl_service()]))
         v.require(not self.load(GUI+12) and not self.load(WIN) and self.delivered and
                   not self.fifo and not self.writes and self.load(self.seq+32) == 0x8000,
                   "wrong abort consumption or premature transfer")

@@ -19,6 +19,8 @@ import verify_v22 as profile
 
 
 class During(Wake, Owner):
+    expect_window = True
+
     def during_wait(self):
         # Retain the GUI service boundaries while borrowing the CPU for
         # the property and file tasks. Their RAM and queues remain shared.
@@ -78,12 +80,12 @@ class During(Wake, Owner):
         self.end(pixels, self.point == "lost")
 
     def end(self, pixels, lost):
-        self.finish_transfer(lost, True)
+        self.finish_transfer(lost, self.expect_window)
         if not self.abort:
             self.check_ack(True)
         self.check_service()
         v.require(self.handoffs == [0x0100180f] and len(self.writes) == 2 and
-                  self.ring() == self.frozen and self.load(WIN) and
+                  self.ring() == self.frozen and bool(self.load(WIN)) == self.expect_window and
                   self.cpu.mem_read(PIXELS, 4*W*H) == pixels, "transfer or window changed")
         if self.capture:
             snapshot(self, pixels, self.capture, self.prefix+"-exit", profile.TAG)

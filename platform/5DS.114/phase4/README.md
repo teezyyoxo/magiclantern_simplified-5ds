@@ -20,6 +20,18 @@ The [ARM](replay/v23-startup-arm.png) and [Thumb](replay/v23-startup-thumb.png) 
 > [!WARNING]
 > **Blank before display recovery.** [Cancellation completed](replay/v23-cancel-held.png) while the first display reply was still pending. The same V23 GUI [painted Shoot](replay/v23-cancel-shoot.png) when the reply arrived. The simulator observes CPU pixels and window ownership. LCD presentation remains unknown.
 
+### Display recovery during active shutdown
+
+> [!WARNING]
+> **Seven blank captures after GUI readiness.** The simulator's background is dark. Here the first display reply arrived, but the power state blocked the first menu attempt. Each [guard replay](test_guard_wake.py) verifies the root window, allocation count, zero paints, unchanged pixels and return to the stock receive. A blank by itself cannot demonstrate correct behavior. Compare [startup without a shutdown request](replay/v23-display-ready.png).
+
+| Delivery | Normal request | Abort |
+| --- | --- | --- |
+| Modeled owner | [Waiting for owner](replay/v23-guard-linked-normal-owner.png) · [File worker](replay/v23-guard-linked-normal-worker.png) | [Direct](replay/v23-guard-linked-abort-direct.png) · [Queued](replay/v23-guard-linked-abort-worker.png) |
+| Registered owners | [File worker](replay/v23-guard-native-normal-worker.png) | [Direct](replay/v23-guard-native-abort-direct.png) · [Queued](replay/v23-guard-native-abort-worker.png) |
+
+The earlier [V22 comparison](#gui-wake-with-the-registered-owners) shows the late opening on the same schedules. All 282 V23 shutdown overlaps kept the menu closed. Missing replies and lost interrupts still count as unresolved outcomes.
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]
