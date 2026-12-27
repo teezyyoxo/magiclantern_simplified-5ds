@@ -435,3 +435,9 @@ Codex produced the V15 changes, tests, captures and documentation with owner dir
 [V16](phase4/README.md#v16-abort-replies-during-a-stalled-display) keeps the published abort queued during a display stall. Two V15 replay controls reached released memory after a delayed callback. The V16 recovery path checks the receiver, queue, media and timer before forwarding. A delayed GUI timer completed one transfer. Missing replies and recovery during media activity can still leave shutdown pending. Four builds matched across all eight files. Offline only.
 
 Codex produced the V16 changes, tests, captures and documentation with owner direction.
+
+## 2026-12-27 • V17 shutdown after media returns
+
+[V17](phase4/README.md#v17-shutdown-after-media-returns) preserves one abort request across a recovered display while media work finishes. All 20 tested recovery schedules reached one transfer and task exit. The timer controls cover removal before and after the first observation. The extended offline suite includes V14–V17 packages, startup readiness, damaged copies and captured frames. Separate V16 and V17 checks preserve both pinned firmware hashes. Missing replies and physical shutdown remain unresolved.
+
+Codex produced the V17 changes, tests, captures and documentation with owner direction.

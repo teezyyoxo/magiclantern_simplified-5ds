@@ -73,7 +73,11 @@ static int abort_timer_clear(void)
  * queue address. Require the exact waiting task on the ten-slot queue
  * before touching the sequence. A wake or an ambiguous identity vetoes
  * forwarding. No service call or dispatch while locally masked. */
+#ifdef PRISM_5DS_V17
 static int abort_waiting(u32 t, u32 s, const struct gui_record *event)
+#else
+static int abort_waiting(u32 t, u32 s)
+#endif
 {
     typedef u32 (*lookup_fn)(u32);
     u32 id = WORD(t+0x40);
@@ -86,17 +90,21 @@ static int abort_waiting(u32 t, u32 s, const struct gui_record *event)
     if (!pool || (pool & 3) || count > 65535 || pool >= 0x40000000u - count*44 ||
         q < pool || q - pool >= count*44 || (q - pool) % 44 ||
         WORD(q) != t || WORD(q+4) != t || WORD(q+12) != 1 || WORD(q+16) != 10) return 0;
-    /* FE31D76C clears the busy flag after returning from the media
-     * callback. Its absence alone is never authority to complete. */
+    /* FE31D76C clears busy after the callback. Preserve V16 read order. */
     u32 fm = WORD(0x50b0);
+#ifdef PRISM_5DS_V17
     if (!span(fm, 0x214) || !abort_timer_clear()) return 0;
-#ifndef PRISM_5DS_V17
-    if (WORD(fm+0x208)) return 0;
+#else
+    if (!span(fm, 0x214) || WORD(fm+0x208) || !abort_timer_clear()) return 0;
 #endif
     u32 queue = WORD(s+12);
     return WORD(s+8) == id*2 && queue && !(queue & 1) &&
         FN(lookup_fn, 0x800052d2)(queue >> 1) == q &&
+#ifdef PRISM_5DS_V17
         gui_stage(event);
+#else
+        gui_stage((const struct gui_record *)abort_record);
+#endif
 }
 
 #ifdef PRISM_5DS_V17
@@ -109,7 +117,7 @@ static int retired_abort(void)
     if (t) {
         u32 saved = ((save_fn)0xfe3f4440)();
         live = shutdown_record((const volatile struct gui_record *)abort_record) &&
-            abort_waiting(t, s, (const struct gui_record *)abort_record);
+            abort_waiting(t, s);
         ((restore_fn)0xfe3f4448)(saved);
     }
     abort_record = 0;

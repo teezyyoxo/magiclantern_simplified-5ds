@@ -2,6 +2,32 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V17 shutdown after media returns
+
+**Offline, 5DS.114 only.** The complete `build/prism-v17/5DS-114-v17-static-menu.BIN` is 245,280 bytes. Its SHA-256 is `023cec0f1f68954ea8832503cb596e95af053c551d727a66d71d2f4f7a727809`. Keep all eight files local. Physical power removal and LCD scanout remain unverified.
+
+The [V16 controls](test_abort_resume.py) reproduce a stranded GUI stage and a timer that was removed before its callback ran. The first V17 candidate missed removal before the first GUI observation. The revised [guard](media_hold.h) requires the same abort service to be seen busy and then idle. It can hold one GUI record during display recovery. A 50 ms receive lets real input through while waiting for media. Timeout 9 causes another check without decrementing the queue. The guard checks identity again after window destruction and clears the copy before dispatch.
+
+| Media busy after display recovery | After the file manager returned and shutdown exited |
+| --- | --- |
+| ![V17 waiting for media](replay/v17-waiting.png) | ![V17 after the controller reply](replay/v17-resumed.png) |
+| Before normal transfer | Timer-driven exit during a sync stall |
+| ![V17 normal shutdown](replay/v17-shoot.png) | ![V17 abort](replay/v17-abort.png) |
+
+The [early timer capture](replay/v17-early-timer.png) shows the same 960×540 CPU surface. Each frame came from a separate checkpoint. The replay models scheduling, service delivery, peripheral responses and media. The pictures cannot tell whether the task exited.
+
+From this platform directory, use the private ROM1, Arm GNU 13.3, Ghidra 12.2 and Python with Unicorn 2.1.4. Use a fresh capture destination. The last command runs the extended suite with saved V14 through V17 packages under `build` and a separately built V17 output directory. Omit the optional comparison argument if no second build is available.
+
+```sh
+make prism-v17 prism-v17-validate ROM="$ROM"
+make prism-v17-test ROM="$ROM"
+python3 -B phase4/test_v17_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+The [V17 replay](test_v17.py) exercises 20 timing combinations, 13 invalidations, both timer orderings, clock wrap, key delivery and missing replies. The [extended suite](test_v17_suite.py) checks damaged bundle copies, compares stock and packaged startup, runs historical replays and controls, and verifies eight PNGs. Expected limitations are printed explicitly.
+
+**Open issues.** A missing timer and no observed media transition can still strand shutdown. Unlink and callback execution can overlap other work. Absence of a peer can stall startup. Loss of the separate interrupt after transfer still reaches the sender assertion. No resend, inferred completion or hardware test.
+
 ## V16 abort replies during a stalled display
 
 **5DS.114 only, offline.** The 244,128-byte `build/prism-v16/5DS-114-v16-static-menu.BIN` has SHA-256 `b98f79beee66d87e30f7213d6acf009f2a8e3fa75ea48f60b5cfd064c7a4a561`. All eight files matched in four builds, including two from the pushed implementation. The LCD and physical shutdown remain unverified.
