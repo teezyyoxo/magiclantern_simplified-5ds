@@ -144,6 +144,31 @@ The first three registrations retained their own handlers, arguments, nodes and 
 
 The serial replacement checks then reused the original request storage. Both completion flags, both display states, ARM and Thumb entry and all four callback orders retained the correct owner.
 
+### Screenshot review
+
+[Display observations](replay/v30-display-observations.md) indexes all 185 V30 captures. Two `v30-original-*` images use the V29 comparison build. The other 183 use V30. The 35 new images accompany the eight follow-up scripts. The remaining 150 repeat earlier controls under the new application. Four builds matched and all 185 repeated captures matched byte for byte. The checks rejected individual wrong substitutions for all 185 files, one missing file and one extra file.
+
+> [!WARNING]
+> **Every blank frame is flagged for review.** In V30, 21 captures stopped before the first display reply. Eleven reached readiness with the menu blocked. One shows the restored dark background after dismissal. Five partial frames stopped during a draw or restoration. The 147 finished Shoot surfaces are CPU observations. A blank where the menu should have finished fails verification.
+
+| Display reply withheld | Same GUI after the reply |
+| --- | --- |
+| ![Canceled before the reply, dark frame](replay/v30-cancel-held.png) | ![Shoot after the late reply](replay/v30-cancel-shoot.png) |
+| **Halfway through the first draw** | **After the callback returned** |
+| ![The unfinished lower half is dark](replay/v30-paint-normal-partial.png) | ![Complete surface at return](replay/v30-paint-normal-returned.png) |
+
+### Camera test checklist
+
+**Hold camera testing.** V8b’s worker marker remains the last evidence from the body. No camera or SD operations were performed.
+
+- [x] Reach the static Shoot menu from ARM and Thumb startup in simulation. Repeat shutdown during painting and window retirement.
+- [x] Establish ownership before the first property link on the modeled startup path. Check first-value delivery, direct replies before GUI creation and the order of the five registrations.
+- [x] Keep the replacement waiting for its own callback in all 256 early replacement runs. Check the restored dispatcher, transfer, media and abort paths.
+- [x] Run 660 new V30 cases and 16 V29 comparisons. Verify the package, screens and documented exceptions.
+- [ ] **First priority** — confirm the real startup sequence uses this manager and that tracking starts before the first possible request. Check missing and reordered GUI records, task preemption and the 32-slot limit. A missing registration can still leave the original behavior in place.
+- [ ] Resolve ambiguous completion after submission, account for pending media writes and verify the sender’s execute timing. Never infer completion or retry an ambiguous transfer.
+- [ ] Review startup hangs, stack and timing margins, cache visibility and display lifetime. Define the scope, stop conditions and recovery steps for a limited trial. Physical LCD scanout and safe power-off still require direct evidence.
+
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 
 ## V29 ownership of normal shutdown callbacks

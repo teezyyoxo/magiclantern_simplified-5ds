@@ -517,3 +517,11 @@ Codex assisted with the V28 builds, tests, screenshots and documentation under o
 The [display index](phase4/replay/v29-display-observations.md) pairs each blank or partial frame with a rendered comparison. Four builds agreed across all eight package files. V29 remains offline. Transfer loss after submission, startup, preemption, media and physical display and power behavior remain open.
 
 Codex assisted with the V29 implementation, builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V30 ownership at registration
+
+[V30](phase4/README.md#v30-ownership-at-registration) follows the existing startup registration. When the stage, state machine and packet match, tracking begins in the token publisher before the first subscriber link. The code returns the original action table to the manager before the initial property callbacks. V29’s later GUI check remains available.
+
+All 256 early replacement schedules kept the replacement waiting for its own callback. The offline review covered 660 new V30 cases, 16 V29 comparisons and [185 V30 screenshots](phase4/replay/v30-display-observations.md). Unmatched startup state can still leave a request untracked. Queue delivery, physical scheduling, callback capacity, transfer loss, media activity, LCD presentation and power-off need more evidence. No camera or SD operations were performed.
+
+Codex assisted with the V30 implementation, builds, tests, screenshots and documentation under owner direction.
