@@ -2,6 +2,15 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V23 first menu attempt during shutdown
+
+### Cancellation before the first display reply
+
+The [cancellation replay](test_start_cancel.py) runs the registered power callbacks with a request, a state 2 message to the simulated peer, then a separate state 4 input. The normal request slot and flag remained set until the cancel callback ran. All 36 V22 controls reached Shoot once, with no shutdown transfer.
+
+> [!WARNING]
+> **Blank V22 control during cancellation.** [The first image](replay/v22-cancel-held.png) shows an unpainted surface. Cancellation completed while the display was still waiting for its first reply. [The same run reached Shoot](replay/v22-cancel-shoot.png) after that reply. This is simulator evidence only.
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]
