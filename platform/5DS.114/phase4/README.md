@@ -14,7 +14,7 @@ The [ordinary application](#application-compile-and-link-status) now links. Its 
 
 The earlier control queues neither message with the flag clear. It queues both if the test enables the sender again after the acknowledgement. The pictures are captures of emulated CPU memory after window release. The trace distinguishes the queues. Physical display output and camera shutdown remain unverified.
 
-Three local builds matched across all eight files. The 245,600-byte `5DS-114-v27-static-menu.BIN` has SHA-256 `f36e831ff241cd6fe781f26939f950ad608996ef3715391e8411ba4fcb111cfc`. The V27 core retains V26 behavior with updated labels. The binary stays in the ignored local build directory.
+Four local builds matched across all eight files, including a rebuild from ML commit `9676a50ee`. The 245,600-byte `5DS-114-v27-static-menu.BIN` has SHA-256 `f36e831ff241cd6fe781f26939f950ad608996ef3715391e8411ba4fcb111cfc`. The V27 core retains V26 behavior with updated labels. The binary stays in the ignored local build directory.
 
 ### First request using the stock initial value
 
@@ -74,6 +74,34 @@ V27 replayed 80 more schedules, starting with a normal request ending in zero. T
 | Execute with media busy [0](replay/v27-after-change-media-0.png) or [1](replay/v27-after-change-media-1.png) | 8 | No submission while the hold persisted |
 
 The 248 new runs establish that Canon’s local manager accepted overlapping requests in the tested early order. They do not establish whether the other processor can send cancellation and replacement that early on the camera. The preserved pixels are identical across these outcomes. Never retry an ambiguous transfer or treat a missing interrupt as success.
+
+### Camera test checklist
+
+- [x] Reach the static Shoot menu from both simulated entry modes. Exercise shutdown during painting and confirm the window is released once.
+- [x] Trace the initial send flag, replies and cancellation timing through Canon’s local queues. The 72 first requests, 96 early cancellations and 80 later inputs give 248 new schedules.
+- [x] Match all eight files across four builds. Reject copies with each of the eight files damaged in turn.
+- [ ] Establish the other processor’s completion flag and message order. If it can cancel and replace before the first reply, prevent an old GUI callback from advancing the replacement while preserving valid shutdown.
+- [ ] Resolve missing transfer completion after submission and account for unfinished media writes. A busy flag alone cannot establish that data reached storage.
+- [ ] Review early startup waits, scheduling and preemption during the queue post, and display memory ownership. Define a limited trial, stop conditions and recovery steps before camera use.
+
+| ARM startup | Thumb startup |
+| --- | --- |
+| ![Shoot after ARM entry](replay/v27-startup-arm.png) | ![Shoot after Thumb entry](replay/v27-startup-thumb.png) |
+
+**Camera testing remains on hold.** The V8b marker is the last camera evidence. The real switch, physical shutdown, cache visibility and LCD scanout remain unverified. No camera or SD card operations were performed.
+
+### Reproduction
+
+From `platform/5DS.114`, set `ROM` to the local 1.1.4 ROM1 file and `PRISM_TREE` to the Prism checkout. Retain the V14–V26 packages in `build`. Set `REBUILD` and `CAPTURES` to fresh output directories. The offline toolchain used Arm GNU 13.3, Ghidra 12.2, Python and Unicorn.
+
+```sh
+make prism-v27 prism-v27-validate ROM="$ROM"
+make prism-v27-test ROM="$ROM"
+python3 -B phase4/build_v27.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v27_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+Read the `LIMIT` lines. A successful regression includes the known assertion when a transfer interrupt is withheld.
 
 ## V26 shutdown delivery before manager dispatch
 
