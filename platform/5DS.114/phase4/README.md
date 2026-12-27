@@ -54,6 +54,19 @@ A separate test made the first property value itself a shutdown. It supplied a s
 | --- | --- | --- |
 | ![Dark before normal shutdown](replay/v30-publication-direct-normal.png) | ![Dark before abort](replay/v30-publication-direct-abort.png) | ![Shoot with registration during painting](replay/v30-publication-before.png) |
 
+### If the manager runs before the registration call returns
+
+The manager can be scheduled in the simulation as soon as startup has posted the packet. The test saves the startup stack and CPU state at either of two boundaries, runs the manager using separate task state, then resumes startup through its original wait. The startup success flag was still clear when the subscriber took ownership. It became set only after the original producer resumed.
+
+Across 20 normal request runs the active token was present before the GUI queue existed. Canon’s direct callback posted once. No GUI request number remained. Four quiet controls also consumed the registration before the producer returned. All four continued to Shoot, with no second registration.
+
+| Immediately after the post | Just before setting the success flag |
+| --- | --- |
+| ![Quiet startup after manager ran immediately](replay/v30-inline-post.png) | ![Quiet startup after manager ran near return](replay/v30-inline-return.png) |
+
+> [!NOTE]
+> These images are from the quiet controls. The 20 request runs stop at the next startup wait before any display surface is allocated. There is no screenshot from that interval. The schedule is supplied by the test and does not establish physical task priorities or media safety.
+
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 
 ## V29 ownership of normal shutdown callbacks

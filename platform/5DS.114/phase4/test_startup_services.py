@@ -124,6 +124,13 @@ class Ordered(Early):
         self.stage_context = cpu.context_save()
         self.stage_stack = bytes(cpu.mem_read(STACK-4096, 4096))
 
+    def check_subscription(self):
+        v.require(not self.load(0x4914), "unexpected inline subscriber")
+        cpu = self.cpu
+        v.require(cpu.mem_read(self.power_packet, 16) == words(0xfe0f2c7b, 0, 0xfe0f2a21, 6) and
+                  cpu.mem_read(self.power_packet+16, 24) == cpu.mem_read(0xfe742874, 24),
+                  "wrong shutdown subscriber")
+
     def startup_sequence(self, gui):
         cpu = self.cpu
         cpu.mem_map(CTRL, 0x5000, RW)
@@ -150,11 +157,8 @@ class Ordered(Early):
         self.advance(1, self.file_setup())
         v.require(self.load(SEQ+32) == 0x102080 and self.load(0x50b0) == FM and
                   self.load(FM+4) == FM_TASK and self.load(FM+60) == COMPLETE and
-                  self.load(FM+64) == 0x80 and self.load(0x4934) == 1 and
-                  not self.load(0x4914), "file service or registration")
-        v.require(cpu.mem_read(self.power_packet, 16) == words(0xfe0f2c7b, 0, 0xfe0f2a21, 6) and
-                  cpu.mem_read(self.power_packet+16, 24) == cpu.mem_read(0xfe742874, 24),
-                  "wrong shutdown subscriber")
+                  self.load(FM+64) == 0x80 and self.load(0x4934) == 1, "file service or registration")
+        self.check_subscription()
         for bit in self.order:
             if bit != self.missing:
                 self.signal(bit)
