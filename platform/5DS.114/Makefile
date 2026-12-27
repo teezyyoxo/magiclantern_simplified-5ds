@@ -575,3 +575,4 @@ prism-v30-validate:
 prism-v30-test:
 	python3 -B phase4/test_v30.py "$(PRISM_V30_OUT)" "$(ROM)"
 	python3 -B phase4/test_early_owner.py "$(PRISM_V30_OUT)" "$(ROM)"
+	python3 -B phase4/test_first_owner.py "$(PRISM_V30_OUT)" "$(ROM)"

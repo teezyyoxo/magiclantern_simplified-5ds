@@ -33,6 +33,27 @@ The new replay retains the initialized startup table through ML pre-init and use
 
 Both orders kept the replacement at its own wait in the capture runs. A visible CPU frame cannot distinguish the two outcomes. The tests check the queue and the active request number directly.
 
+### Replacement and first-value results
+
+**All 256 replacements in the modeled registration path waited for their own callback.** Each of the four delivery orders ran 64 times. The tests varied ARM or Thumb startup, idle or busy display, reuse of the old allocation, and the three completion flags independently. Each run checked one window release and one post from the replacement.
+
+| Both callbacks pending | Same storage | Separate storage |
+| --- | --- | --- |
+| Old callback first | ![Old first, reused](replay/v30-early-owner-both-reuse.png) | ![Old first, separate](replay/v30-early-owner-both-fresh.png) |
+| Replacement callback first | ![New first, reused](replay/v30-early-owner-reverse-reuse.png) | ![New first, separate](replay/v30-early-owner-reverse-fresh.png) |
+
+A separate test made the first property value itself a shutdown. It supplied a synthetic four-byte zero value instead of the two ordinary owner defaults. A request present [before registration](replay/v30-publication-before.png) ran from the registration handler. Arrivals at [token publication](replay/v30-publication-token.png), [before linking](replay/v30-publication-link.png), [after linking](replay/v30-publication-linked.png) or [after registration](replay/v30-publication-after.png) were consumed in order by the single simulated manager.
+
+- In 20 first-paint runs, the first request received number one, released the window once and posted once.
+- In 60 earlier runs, normal and abort shutdown used Canon’s direct path at each of three display waits. The wrapper was present, but there was no queued GUI callback to own. No stray number remained for a future GUI request. These tests model media completion and a separate execute input.
+
+> [!WARNING]
+> **Two dark frames are flagged here.** Both runs held the first display reply and shut down before Shoot could paint. The rendered comparison is a separate first-paint run. A dark surface at a completed paint would fail verification.
+
+| Normal before display | Abort before display | First-paint control |
+| --- | --- | --- |
+| ![Dark before normal shutdown](replay/v30-publication-direct-normal.png) | ![Dark before abort](replay/v30-publication-direct-abort.png) | ![Shoot with registration during painting](replay/v30-publication-before.png) |
+
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 
 ## V29 ownership of normal shutdown callbacks
