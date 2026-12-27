@@ -121,6 +121,17 @@ python3 -B phase4/test_v30_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD
 
 The combined runner checks the package and the earlier versions, then the V30 baseline and seven follow-up scripts. The registration-order control uses the V29 binary. Older fixtures omit the early manager or call individual handlers directly. Their expected pre-binding outcomes remain useful controls. Review the `LIMIT` lines, including the known lost-interrupt assertion.
 
+### Package and startup controls
+
+The complete eight-file package in `platform/5DS.114/build/prism-v30/` matched across four builds. One build used the ML source archived from `67e99c005`. The 248,224-byte `5DS-114-v30-static-menu.BIN` has SHA-256 `a30fd238544decac75d95ba693ab642cdd2e1df3fdba9e4d05be38cfa2be844d`. The verifier rejected an individual change to each package file in a disposable copy.
+
+| ARM startup | Thumb startup |
+| --- | --- |
+| ![ARM entry to Shoot](replay/v30-startup-arm.png) | ![Thumb entry to Shoot](replay/v30-startup-thumb.png) |
+
+> [!WARNING]
+> **A boot to Shoot does not prove ownership was installed.** In the inherited serial controls the startup manager is omitted and a handler is called directly. The earlier notification still advanced the replacement in 32 of those schedules. The other 16 waited when the first reply was already processed. These distinguish a missing registration path from the V30 runs that actually use the manager. Whether the physical camera meets the same startup conditions remains open.
+
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 
 ## V29 ownership of normal shutdown callbacks
