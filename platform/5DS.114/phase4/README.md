@@ -76,6 +76,22 @@ The replay schedules cancellation either during the paint or after the callback 
 
 All 48 [redraw cases](test_active_redraw.py) finished the requested area before release. The replay exercised full and clipped draws with a stop at the first, middle or last pixel. With both routes and both ring states, the existing window stayed linked until the pending event was dispatched. The test invokes the draw dispatcher directly and models scheduling.
 
+### Reviewing simulator screenshots
+
+> [!WARNING]
+> **120 blank and five partial frames across 253 captures.** The [display observations](replay/v24-display-observations.md) explain every incomplete frame and link to a rendered comparison. The suite checks each filename against the expected surface. The dark background after retirement is a separate result from the dark frames before display readiness. Unexplained blanks fail the run.
+
+| V24 stop | Captures |
+| --- | --- |
+| First display reply withheld | [Before services](replay/v24-before-services.png) · [Ordered wait](replay/v24-ordered-wait.png) · [Before paint](replay/v24-before-shoot.png) · [Ready control](replay/v24-display-ready.png) |
+| First reply pending during shutdown | [Normal](replay/v24-pre-gui-normal.png) · [Abort](replay/v24-pre-gui-abort.png) · [Inline](replay/v24-power-inline.png) · [Worker](replay/v24-power-worker.png) |
+| First reply pending during file and property checks | [Busy](replay/v24-busy-inline.png) · [Worker](replay/v24-busy-worker.png) · [Current](replay/v24-cached-current.png) · [Inactive](replay/v24-cached-inactive.png) |
+| Registration before first display | [Before registration](replay/v24-inbox-before.png) · [Before linking](replay/v24-inbox-link.png) |
+| Owner response before first display | [Silent](replay/v24-owner-silent.png) · [Execute](replay/v24-owner-execute.png) · [Echo](replay/v24-bridge-echo.png) · [Registered execute](replay/v24-bridge-execute.png) |
+| Same GUI recovering | [First reply withheld](replay/v24-wake-held.png) · [Shoot after reply](replay/v24-wake-shoot.png) |
+| Ready GUI during normal shutdown | [Owner pending](replay/v24-guard-linked-normal-owner.png) · [Worker](replay/v24-guard-linked-normal-worker.png) · [Registered worker](replay/v24-guard-native-normal-worker.png) |
+| Ready GUI during abort | [Direct](replay/v24-guard-linked-abort-direct.png) · [Worker](replay/v24-guard-linked-abort-worker.png) · [Registered direct](replay/v24-guard-native-abort-direct.png) · [Registered worker](replay/v24-guard-native-abort-worker.png) |
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply

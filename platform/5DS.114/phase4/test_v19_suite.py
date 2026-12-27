@@ -25,13 +25,17 @@ def run(script, source, rom, dest=None):
     subprocess.run(cmd, check=True)
 
 
-def current(out, rom, dest, tag, blank, shoot):
+def current(out, rom, dest, tag, blank, shoot, samples=None):
     script = f"test_{tag}.py"
     run(script, out, rom)
     run(script, out, rom, dest)
     v.require(blank.isdisjoint(shoot), "ambiguous capture name")
     expected = {tag + "-" + name + ".png": EMPTY_FRAME if name in blank else PNG
                 for name in blank | shoot}
+    for case, digest in (samples or {}).items():
+        name = f"{tag}-{case}.png"
+        v.require(name not in expected and digest not in (EMPTY_FRAME, PNG), "ambiguous sample")
+        expected[name] = digest
     v.require({p.name for p in dest.iterdir()} == set(expected), tag + " capture set")
     for name, digest in sorted(expected.items()):
         actual = sha256((dest / name).read_bytes()).hexdigest()
@@ -40,7 +44,8 @@ def current(out, rom, dest, tag, blank, shoot):
         print("PASS: simulator PNG", name)
 
 
-def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT, prior_core=None):
+def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT, prior_core=None, samples=None,
+         followups=None):
     tag = profile.TAG
     files = {*profile.OUTPUTS.values(), "replay.json", "SHA256SUMS"}
     parser = argparse.ArgumentParser(description=f"Verify {tag} and earlier offline replays")
@@ -85,7 +90,9 @@ def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT, prior_core=N
                                    args.build, args.rom, args.captures / "history"],
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         try:
-            current(out, args.rom, args.captures / tag, tag, blank, shoot)
+            current(out, args.rom, args.captures / tag, tag, blank, shoot, samples)
+            if followups:
+                followups(out, args.rom, args.captures / tag)
         finally:
             result = history.result()
             sys.stdout.buffer.write(result.stdout)
