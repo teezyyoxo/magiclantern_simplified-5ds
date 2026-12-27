@@ -109,7 +109,7 @@ class Startup(Samples, Chain):
         self.exchange(self.cpu, entry, CORE)
 
 
-def startup(out, rom_path, dest=None):
+def startup(out, rom_path, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom_path, profile)
@@ -138,8 +138,8 @@ def startup(out, rom_path, dest=None):
     print("LIMIT: no startup timeout observed through 65536 reads. Peer acceptance and LCD unknown.")
 
 
-def main(out, rom_path, dest=None):
-    startup(out, rom_path, dest)
+def main(out, rom_path, dest=None, *, profile=profile):
+    startup(out, rom_path, dest, profile=profile)
     test_v17.main(out, rom_path, dest, profile=profile)
 
 

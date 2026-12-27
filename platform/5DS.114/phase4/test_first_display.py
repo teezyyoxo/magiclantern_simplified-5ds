@@ -67,7 +67,7 @@ class FirstDisplay(Startup):
         return (0x1ba8, (EVENT >> 1, 1, 0, None, 0), observe)
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom_path, profile)

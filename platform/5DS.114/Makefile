@@ -270,6 +270,16 @@ prism-v18-test:
 	python3 -B phase4/test_first_display.py "$(PRISM_V18_OUT)" "$(ROM)"
 	python3 -B phase4/test_early_shutdown.py "$(PRISM_V18_OUT)" "$(ROM)"
 
+# V19 keeps the packaged startup service replay isolated from ordinary builds.
+PRISM_V19_OUT ?= $(CURDIR)/build/prism-v19
+.PHONY: prism-v19 prism-v19-validate prism-v19-test
+prism-v19:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v19.py "$(PRISM_V19_OUT)" "$(ROM)"
+prism-v19-validate:
+	python3 -B phase4/verify_v19.py "$(PRISM_V19_OUT)" "$(ROM)"
+prism-v19-test:
+	python3 -B phase4/test_v19.py "$(PRISM_V19_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test
