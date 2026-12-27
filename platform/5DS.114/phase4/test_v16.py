@@ -19,6 +19,7 @@ from test_v15 import base
 
 class Held(MediaReplies):
     case = None
+    forward_without_timer = True
 
     def create(self, seq):
         calls = super().create(seq)
@@ -142,7 +143,7 @@ class Held(MediaReplies):
             return 0
 
         steps = [(RECV, (QUEUE, None, 0), receive)]
-        live = case in ("returned", "no-timer")
+        live = case == "returned" or (case == "no-timer" and self.forward_without_timer)
         if live:
             steps = self.allocator([*steps, (FREE, (WIN,), 0), *self.ctrl_service()])
         writes = list(self.writes)

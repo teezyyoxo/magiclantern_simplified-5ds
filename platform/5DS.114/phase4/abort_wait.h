@@ -6,7 +6,7 @@
 static u32 abort_record, abort_state;
 #ifdef PRISM_5DS_V17
 static int abort_timer_clear(void);
-static int timer_owns_abort;
+static u32 observed_fm, observed_service;
 #endif
 
 static int hold_abort(u32 address)
@@ -18,10 +18,17 @@ static int hold_abort(u32 address)
     abort_record = address;
     abort_state = s;
 #ifdef PRISM_5DS_V17
-    /* FE46DA1A unlinks before FE46DA28 invokes. Once observed,
-     * disappearance alone cannot hand ownership to CtrlSrv. */
+    /* FE46DA1A unlinks before FE46DA28 invokes. Even the first empty
+     * list could have a callback in flight. Restrict recovery to an
+     * observed busy-to-idle transition on the same abort service. */
     u32 saved = ((save_fn)0xfe3f4440)();
-    timer_owns_abort = !abort_timer_clear();
+    u32 fm = WORD(0x50b0);
+    observed_fm = 0;
+    if (WORD(0x4910) == s && span(fm, 0x214) && WORD(fm+0x208) == 1 &&
+        WORD(fm+0x210) == 1 && WORD(fm+4) && abort_timer_clear()) {
+        observed_fm = fm;
+        observed_service = WORD(fm+4);
+    }
     ((restore_fn)0xfe3f4448)(saved);
 #endif
     return 1;

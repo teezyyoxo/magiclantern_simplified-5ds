@@ -20,6 +20,15 @@ from test_v15 import base
 
 
 class Deferred(Recovery):
+    forward_without_timer = False
+    during_free = False
+
+    def step(self, cpu, pc, size, data):
+        if self.during_free and pc == 0xfe3f4290:
+            self.during_free = False
+            self.store(self.stage_object+36, 0x20000)
+        super().step(cpu, pc, size, data)
+
     def begin(self):
         super().begin()
         # The generic fixture starts with IRQs masked. Resume ordinary
@@ -45,6 +54,8 @@ class Deferred(Recovery):
             following = [*LOCK, *calls, *LOCK]
         if dispatch:
             following.extend(self.allocator([(FREE, (WIN,), 0), *self.ctrl_service()]))
+        elif self.during_free:
+            following.extend(self.allocator([(FREE, (WIN,), 0)]))
 
         def kernel(q, dst, flags, timeout):
             v.require(self.cpu.mem_read(timeout, 8) == words(0, 50000000),
@@ -81,15 +92,57 @@ class Deferred(Recovery):
         self.finish(lost=lost, window_open=False)
         v.require(len(self.writes) == 2 and self.handoffs == [0x0100180f], "wrong TX count")
 
-    def removed_timer(self, pixels):
+    def removed_timer(self, pixels, early):
+        if early:
+            self.case = "removed"
+            self.store(CLOCK, self.load(CLOCK)+400)
+            self.remove_timer()
         self.display_back(pixels, "removed")
-        self.remove_timer()
+        if not early:
+            self.remove_timer()
         self.receive_abort(False)
         self.check_wait(False)
         self.resume_timer(*self.notify(1), (0xfe3f3e0c, (0x8c, 22), 0),
                           LOCK[0], (0xfe3f3daa, (0x99,), 0))
         self.finish()
-        print("PASS: observed timer removed before callback, no CtrlSrv post, one timer exit")
+        print("PASS: timer removed", "before" if early else "after",
+              "first observation, no CtrlSrv post, one timer exit")
+
+    def invalidate(self, pixels, case):
+        self.start_hold(pixels, 9)
+        self.cycle()
+        faults = {
+            "task": (WAITER+0x40, 0x20009),
+            "queue": (self.stage_object+36, 0x20000),
+            "woken": (WAITER+72, 0),
+            "file manager": (0x50b0, 0),
+            "service": (FM+4, 0x218),
+            "flag": (FM+0x208, 2),
+            "callback": (0x20800, 0),
+            "mode": (0x20808, self.load(0x20808) ^ 1),
+            "other sequence": (0x4910, 0),
+            "blocked sender": (self.stage_object+12, 0x10001),
+            "timer list": (TIMERS+4, 1),
+        }
+        if case == "during free":
+            media_return(self)
+            self.during_free = True
+        elif case == "timer":
+            self.store(TIMERS, NODE)
+            self.store(TIMERS+4, NODE)
+            self.store(NODE, TIMERS)
+            self.store(NODE+4, TIMERS)
+            self.store(NODE+24, 0xfe0f2a81)
+        else:
+            address, value = faults[case]
+            v.require(self.load(address) != value, "no-op fault " + case)
+            self.store(*faults[case])
+        if case in ("task", "queue", "woken", "other sequence"):
+            self.cpu.mem_protect(self.seq, 4096, UC_PROT_NONE)
+        self.cycle(cancel=True)
+        v.require(not self.during_free and bool(self.load(WIN)) == (case != "during free"),
+                  "wrong window disposition")
+        print("PASS: pending abort invalidated by", case)
 
 
 def matrix(out, rom_path, dest=None):
@@ -106,7 +159,11 @@ def matrix(out, rom_path, dest=None):
         r.begin()
         return r
 
-    new(False).removed_timer(pixels)
+    for early in (False, True):
+        r = new(False)
+        r.removed_timer(pixels, early)
+        if dest and early:
+            snapshot(r, pixels, dest, "early-timer", profile.TAG)
     for waits in ((20,) if dest else (2, 9, 20, 33)):
         for delay in ((3,) if dest else (0, 1, 3, 24, 65)):
             r = new()
@@ -123,6 +180,11 @@ def matrix(out, rom_path, dest=None):
             print("PASS: display wait", waits, "media delay", delay, "one transfer and exit")
     if dest:
         return
+    print("LIMIT: without a timer or observed busy-to-idle media transition, no handoff")
+
+    for case in ("task", "queue", "woken", "file manager", "service", "flag", "callback",
+                 "mode", "other sequence", "blocked sender", "timer list", "timer", "during free"):
+        new().invalidate(pixels, case)
 
     r = new()
     r.start_hold(pixels, 20)

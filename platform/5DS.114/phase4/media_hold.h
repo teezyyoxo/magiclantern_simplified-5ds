@@ -38,15 +38,17 @@ static int retired_abort(void)
     u32 s = abort_state;
     const struct gui_record *e = (const struct gui_record *)abort_record;
     abort_record = 0;
-    if (timer_owns_abort) return 1;
+    if (!observed_fm) return 1;
     u32 t = abort_receiver(s);
     if (!t) return 1;
     u32 saved = ((save_fn)0xfe3f4440)();
-    int live = shutdown_record(e) && abort_waiting(t, s, e);
+    int live = !saved && shutdown_record(e) && WORD(0x50b0) == observed_fm &&
+        WORD(observed_fm+4) == observed_service && WORD(observed_fm+0x210) == 1 &&
+        WORD(0x4bb0) == queue_id && WORD(0xfe743814) == 0xfe12b89b &&
+        abort_waiting(t, s, e);
     if (live) {
         u32 fm = WORD(0x50b0), busy = WORD(fm+0x208);
-        if (busy == 1 && WORD(fm+0x210) == 1 && WORD(fm+4) &&
-            WORD(0x4bb0) == queue_id && WORD(0xfe743814) == 0xfe12b89b) {
+        if (busy == 1) {
             media_hold.task = t;
             media_hold.task_id = WORD(t+0x40);
             media_hold.stage_id = WORD(s+12);
