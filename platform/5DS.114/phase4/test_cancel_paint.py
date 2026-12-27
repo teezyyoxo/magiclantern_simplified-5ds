@@ -12,14 +12,14 @@ from test_v13 import BEGIN, INFO, LOG
 
 
 class CancelPaint(Active):
-    def cancel_request(self):
+    def cancel_request(self, queued=1):
         v.require(power_state(self) == REQUESTED and not self.load(self.s["watch"]),
                   "expected a queued request outside the display wait")
         # Use the same normal cancellation handler as the late-reply controls.
         self.call(0xfe0f2b4d, (4,), None, BEGIN, INFO, (0xfe52a552, (0x8c,), 0),
                   (LOG, (0, 5), 0), (0xfe3f3f5a, (self.q, 0), 0), (0xfe5eccce, (), 0),
                   (0xfe5dfbc0, (0, 0), 0), INFO)
-        v.require(power_state(self) == IDLE and self.load(GUI+12) == 1 and
+        v.require(power_state(self) == IDLE and self.load(GUI+12) == queued and
                   self.cpu.mem_read(self.event_ptr, 16) == self.event_bytes and
                   not self.fifo and not self.writes, "unexpected cancel or event state")
 

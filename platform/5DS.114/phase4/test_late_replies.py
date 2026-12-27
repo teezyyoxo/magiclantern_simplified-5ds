@@ -27,6 +27,9 @@ class Replies(Scheduled):
         return [(LOG, (0x84, 1), 0), (0xfe513238, (0x1000014f, 0, 0x20800, 3), enqueue)]
 
     def controller(self):
+        self.route_controller(self.notify(1))
+
+    def route_controller(self, steps):
         # Route the captured notification through CtrlSrv and the idle
         # handler. Model only the services including display-off returning.
         self.code += [(0xfe61b1a2, 0xfe61b1d8), (0xfe61b2bc, 0xfe61b306),
@@ -39,7 +42,7 @@ class Replies(Scheduled):
         self.call(0xfe61b1a3, self.delivered, 0, (0x1b48, (MUTEX >> 1, 0), 0),
                   (0xfe48688c, (self.delivered[0],), 0), (LOG, (0x83, 3), 0),
                   (0xfe462600, (), 0), (0xfe6dd45c, (), 0),
-                  *self.notify(1), (0x1b40, (MUTEX >> 1,), 0))
+                  *steps, (0x1b40, (MUTEX >> 1,), 0))
 
     def late_read(self, participant):
         v.require(self.load(0x4910) == self.seq and len(self.writes) == 2,

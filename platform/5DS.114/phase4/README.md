@@ -17,6 +17,28 @@ A stop arrives while Shoot is being painted. The simulated power manager cancels
 
 The V25 application differs from V24 only in its version labels. Three local builds matched across all eight files. The 245,600-byte package has SHA-256 `5ea35309f921415c2a68d3633d402554be7c23b1b235cfde181b028588340804`. Keep it offline.
 
+### Can the earlier notification advance a second request?
+
+> [!CAUTION]
+> These simulations invoke the cancellation handler directly. They deliberately allow a second request to overlap the first. The exercise tests how the controller responds **if** this happens. It cannot establish whether the registered power manager permits that order.
+
+The replay stops when the first callback finds no active request, or just after it posts the first stage. In 72 replacement runs the first notification advanced the newer request while the newer GUI event was still queued. Both records occupied different queue slots with identical contents. Reusing the same simulated allocation or giving the newer request separate storage made no difference.
+
+| Order of events | Cases | Result at first completion |
+| --- | ---: | --- |
+| [Live request](replay/v25-controller-live.png) | 12 | One stage posted to the original request |
+| [Cancel during paint](replay/v25-controller-canceled.png) | 12 | No owner at callback entry |
+| [Cancel after GUI delivery](replay/v25-controller-in-flight.png) | 12 | No owner at callback entry |
+| [Cancel and replace before GUI dispatch](replay/v25-controller-before-gui.png) | 24 | One stage posted to the replacement |
+| [Cancel during paint, replace after GUI delivery](replay/v25-controller-before-controller.png) | 24 | Same result |
+| [Cancel and replace after GUI delivery](replay/v25-controller-after-gui.png) | 24 | Same result |
+
+| Live control | Replacement before GUI dispatch |
+| --- | --- |
+| ![Original request at its first stage](replay/v25-controller-live.png) | ![New request advanced by the old notification](replay/v25-controller-before-gui.png) |
+
+The six captures look alike because the CPU frame survived window release. Queue depth, the callback owner, the pending mask and the stage post distinguish them. All 108 cases ran across ARM and Thumb entry, busy and idle display fixtures and the first, middle and last paint stores. No power command was submitted. We never synthesize a reply or send another command to resolve ambiguous completion.
+
 ## V24 shutdown during painting and window retirement
 
 ### Pausing the first paint
