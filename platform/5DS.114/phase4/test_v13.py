@@ -348,6 +348,9 @@ class Power(Cooperative):
         prop = ABORT if self.abort else SHUTDOWN
         return (STAGE, (PM_TASK, PM, 5, TOKEN, prop), 0)
 
+    def property_steps(self):
+        return [self.property_done()]
+
     def peripherals(self):
         steps = [INFO]
         for group in (0x5000000, 0x2000000, 0x10000000):
@@ -361,7 +364,7 @@ class Power(Cooperative):
             self.call(0xfe0fce89, (REQUEST,), None,
                       *self.stage(0), ADAPTER, *self.notify(1),
                       *self.stage(1), (LOG, (0x25, 5), 0), *self.notify(2),
-                      *self.stage(2), self.property_done(), (0xfe465ce2, (SHUTDOWN, None, 4), 0),
+                      *self.stage(2), *self.property_steps(), (0xfe465ce2, (SHUTDOWN, None, 4), 0),
                       *self.destroy())
             v.require(not self.handoffs and not self.fifo, "request triggered poweroff")
             self.call(0xfe0f2b4d, (3,), 1, BEGIN, INFO, *self.create(EXECUTE), *self.notify(0))
@@ -373,7 +376,7 @@ class Power(Cooperative):
         # registers, stack and heap, including changes by the independent task.
         steps = [*self.stage(1 if self.abort else 2), (0xfe465ce2, (0x80020001, None, 4), 0)]
         self.transmit([*steps, *self.peripherals(), (0xfe465788, (), 0), INFO,
-                       self.property_done(), (0x8000702c, (0x40, 1), 0),
+                       *self.property_steps(), (0x8000702c, (0x40, 1), 0),
                        (0x8000702c, (0x3f, 1), 0)], lost)
         if lost:
             print("LIMIT: loss of the independent TX interrupt reaches Canon IPCCom assertion")

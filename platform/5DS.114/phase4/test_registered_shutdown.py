@@ -17,8 +17,10 @@ class NoMediaReply(Exception):
 
 
 class PowerEvent(Registered):
+    token_at_setup = TOKEN
+
     def setup_power(self, rom, abort):
-        v.require(self.load(0x4914) == TOKEN and self.load(0x50b0) == FM and
+        v.require(self.load(0x4914) == self.token_at_setup and self.load(0x50b0) == FM and
                   self.load(FM+4) == FM_TASK and self.load(0x511c) == PM and
                   self.load(PM+4) == PM_TASK and not self.load(0xd2a0) and
                   not any(self.load(addr) for addr in (0x4924, 0x4928, FM+0xcc,
