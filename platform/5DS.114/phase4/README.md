@@ -2,6 +2,20 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V27 sender state during normal shutdown
+
+### Startup data and the V26 controls
+
+**The stock initialized data sets the send flag to one.** V26 compared explicit send states in a zero-filled fixture. Its closed control represents a disabled sender. The normal startup value comes from the same initialized data range used for the shutdown tables. How long that value survives during startup is a separate question.
+
+| V27 replay of the disabled control | V27 replay with both sends enabled |
+| --- | --- |
+| ![Preserved CPU frame with an empty output queue](replay/v27-reply-closed.png) | ![Same pixels with two messages queued](replay/v27-reply-both.png) |
+
+The earlier control queues neither message with the flag clear. It queues both if the test enables the sender again after the acknowledgement. The pictures are captures of emulated CPU memory after window release. The trace distinguishes the queues. Physical display output and camera shutdown remain unverified.
+
+Three local builds matched across all eight files. The 245,600-byte `5DS-114-v27-static-menu.BIN` has SHA-256 `f36e831ff241cd6fe781f26939f950ad608996ef3715391e8411ba4fcb111cfc`. The V27 core retains V26 behavior with updated labels. The binary stays in the ignored local build directory.
+
 ## V26 shutdown delivery before manager dispatch
 
 ### Baseline

@@ -11,10 +11,10 @@ import test_v24
 import verify_v26
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v26):
     for test in (test_cancel_controller, test_manager_order, test_cancel_paint, test_active_redraw, test_v24):
-        print("RUN", test.__name__, "on v26", flush=True)
-        test.main(out, rom, dest, profile=verify_v26)
+        print("RUN", test.__name__, "on", profile.TAG, flush=True)
+        test.main(out, rom, dest, profile=profile)
 
 
 if __name__ == "__main__":
