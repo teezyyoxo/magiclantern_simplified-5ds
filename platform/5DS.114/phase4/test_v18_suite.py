@@ -17,7 +17,8 @@ def check_captures(folder, tag, names):
     expected = {tag + "-" + name + ".png" for name in names}
     v.require({p.name for p in folder.iterdir()} == expected, "capture set " + tag)
     for name in sorted(expected):
-        digest = EMPTY_FRAME if name == "v18-before-shoot.png" else PNG
+        blank = name == "v18-before-shoot.png" or name.startswith("v18-pre-gui-")
+        digest = EMPTY_FRAME if blank else PNG
         v.require(sha256((folder / name).read_bytes()).hexdigest() == digest, name + " changed")
         print("PASS: simulator PNG", name)
 
@@ -58,15 +59,17 @@ def main():
     # Run full replays in fresh processes before collecting any screenshots.
     run("test_v18", out)
     run("test_first_display", out)
+    run("test_early_shutdown", out)
     baseline = args.captures / "baseline"
     current = args.captures / "v18"
     run("test_startup_chain", prior, baseline)
     run("test_v18", out, current)
     run("test_first_display", out, current)
+    run("test_early_shutdown", out, current)
     check_captures(baseline, "v17", ("startup-arm", "startup-thumb"))
     check_captures(current, "v18", ("startup-arm", "startup-thumb", "before-shoot",
                                    "display-ready", "shoot", "abort", "waiting", "resumed",
-                                   "early-timer"))
+                                   "early-timer", "pre-gui-normal", "pre-gui-abort"))
     run("test_v17_suite", args.build, args.captures / "history")
     v.require(digests(out, FILES) == before, "input package modified")
     print("PASS: V14-V18 offline suite. Review LIMIT lines before interpreting results.")

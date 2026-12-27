@@ -59,6 +59,9 @@ class Power(Cooperative):
         self.keys = ()
         self.param = 0x20 if abort else 0x15
         self.observed = self.planned = 0
+        self.prepare_refresh()
+
+    def prepare_refresh(self):
         receive, canon = self.event(0, 8)
         self.trigger = receive, canon[0]
         self.slot = self.load(GUI + 0x28)
