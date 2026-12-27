@@ -74,6 +74,36 @@ The earlier bridge test supplies incoming messages and waits for the manager to 
 | Waiting for the display reply | ![Blank before the first reply](replay/v25-cancel-held.png) | ![Shoot after the reply](replay/v25-cancel-shoot.png) |
 | Waiting for cancellation and input | ![Blank while shutdown is pending](replay/v25-cancel-pending.png) | ![Shoot after later input](replay/v25-cancel-resumed.png) |
 
+### Camera test checklist
+
+- [x] Reproduce the static Shoot frame, shutdown during paint and a single window release in the simulator.
+- [x] Compare the controller with the registered property manager. Preserve the overlap and the ordered control as regression tests.
+- [x] Rebuild the eight-file package from committed source and compare all four builds.
+- [ ] Establish whether the real sender waits for acknowledgement. If overlapping deliveries remain possible, protect the new request from the old completion without losing a legitimate stop.
+- [ ] Review the missing transfer interrupt and shutdown during actual media activity. A timeout after submission leaves the result unknown. Never retry an ambiguous command.
+- [ ] Review early startup stalls, preemption and display memory ownership. Agree on a limited owner test with stop conditions and recovery steps.
+
+The last camera evidence is the V8b boot marker. Visible Shoot on the LCD, cache visibility, physical switch timing and power-off still require hardware evidence. No camera or SD card operations were performed.
+
+| V25 startup from ARM | V25 startup from Thumb |
+| --- | --- |
+| ![Menu after ARM entry](replay/v25-startup-arm.png) | ![Menu after Thumb entry](replay/v25-startup-thumb.png) |
+
+Both runs produced the same CPU surface. Matching images cannot establish whether the LCD scanned out that surface.
+
+### Reproduce the tests
+
+From `platform/5DS.114`, set `PRISM_TREE` to the local Prism checkout and `ROM` to the private stock 1.1.4 ROM1 file. Retain the older offline packages in `build`. Choose fresh output directories for `REBUILD` and `CAPTURES`. The local builds used Arm GNU 13.3 and Ghidra 12.2. The replay uses Python with Unicorn.
+
+```sh
+make prism-v25 prism-v25-validate ROM="$ROM"
+make prism-v25-test ROM="$ROM"
+python3 -B phase4/build_v25.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v25_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+The 204 new schedules comprise 108 controller cases and 96 registered manager cases. The suite checks observations including known failure paths. Read the `LIMIT` lines and the capture directory’s `README.md`. The build from ML commit `3b1a50075` matched all eight saved files. The validator rejected eight damaged copies, each with a different file changed.
+
 ## V24 shutdown during painting and window retirement
 
 ### Pausing the first paint
