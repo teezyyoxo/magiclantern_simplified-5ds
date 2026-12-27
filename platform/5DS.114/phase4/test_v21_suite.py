@@ -11,6 +11,10 @@ VISIBLE = SHOOT | {"timer-held", "timer-released", "wake-shoot"}
 
 
 def reason(case):
+    if case == "media-held":
+        return "First frame withheld while the file worker owed a normal shutdown reply."
+    if case == "abort-wake-held":
+        return "First frame withheld during abort. Closing the window left Shoot pixels behind."
     if case == "wake-held":
         return "The same GUI resumed after the missing frame reply was supplied."
     if case in {"before-services", "ordered-wait", "before-shoot"}:
@@ -24,26 +28,26 @@ def reason(case):
     raise AssertionError("unexplained blank frame " + case)
 
 
-def report(root):
+def report(root, *, held=HELD, total=96, dark=37):
     rows = []
     images = sorted(root.rglob("*.png"))
     for path in images:
         tag, case = path.stem.split("-", 1)
         digest = sha256(path.read_bytes()).hexdigest()
         if digest == PNG:
-            v.require(case not in HELD, path.name + " unexpected first paint")
+            v.require(case not in held, path.name + " unexpected first paint")
             continue
-        v.require(digest == EMPTY_FRAME and case in HELD, path.name + " unexplained surface")
-        name = "wake-shoot" if case == "wake-held" else "display-ready"
+        v.require(digest == EMPTY_FRAME and case in held, path.name + " unexplained surface")
+        name = case.removesuffix("-held")+"-shoot" if case.endswith("-held") else "display-ready"
         control = path.with_name(f"{tag}-{name}.png")
         v.require(sha256(control.read_bytes()).hexdigest() == PNG, "missing rendered control")
         link = path.relative_to(root).as_posix()
         ref = control.relative_to(root).as_posix()
         rows.append(f"| [{path.name}]({link}) | {reason(case)} | [Shoot]({ref}) |")
-    v.require(len(images) == 96 and len(rows) == 37, "unexpected replay totals")
+    v.require(len(images) == total and len(rows) == dark, "unexpected replay totals")
     lines = ["# Display observations", "", "> [!WARNING]",
              f"> **{len(rows)} blank frames out of {len(images)} captures.** "
-             "These runs withheld the first frame reply. Only the wake-held pair shows the same run resuming.",
+             "The first frame was withheld. Only -held blanks link to the same run resuming.",
              "> A blank after display readiness fails verification. LCD scanout remains unknown.",
              "", "| Blank frame | Reason for the stop | Ready control |", "| --- | --- | --- |"]
     (root / "README.md").write_text("\n".join(lines + rows) + "\n", encoding="utf-8")

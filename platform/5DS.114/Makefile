@@ -300,6 +300,16 @@ prism-v21-validate:
 prism-v21-test:
 	python3 -B phase4/test_v21.py "$(PRISM_V21_OUT)" "$(ROM)"
 
+# V22 keeps the shutdown and display replay isolated from ordinary builds.
+PRISM_V22_OUT ?= $(CURDIR)/build/prism-v22
+.PHONY: prism-v22 prism-v22-validate prism-v22-test
+prism-v22:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v22.py "$(PRISM_V22_OUT)" "$(ROM)"
+prism-v22-validate:
+	python3 -B phase4/verify_v22.py "$(PRISM_V22_OUT)" "$(ROM)"
+prism-v22-test:
+	python3 -B phase4/test_v22.py "$(PRISM_V22_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test

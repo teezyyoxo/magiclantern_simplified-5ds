@@ -143,7 +143,7 @@ def parked(data, packets, pixels, thumb, hold, abort, slots, when, cls=Inbox):
     return r
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom_path, profile)
