@@ -580,3 +580,4 @@ prism-v30-test:
 	python3 -B phase4/test_publication_limits.py "$(PRISM_V30_OUT)" "$(ROM)"
 	python3 -B phase4/test_first_transfer.py "$(PRISM_V30_OUT)" "$(ROM)"
 	python3 -B phase4/test_restored_dispatch.py "$(PRISM_V30_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_stream.py "$(PRISM_V30_OUT)" "$(ROM)"

@@ -119,7 +119,7 @@ python3 -B phase4/build_v30.py "$REBUILD" "$ROM"
 python3 -B phase4/test_v30_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD" --jobs 4
 ```
 
-The combined runner checks the package and the earlier versions, then the V30 baseline and seven follow-up scripts. The registration-order control uses the V29 binary. Older fixtures omit the early manager or call individual handlers directly. Their expected pre-binding outcomes remain useful controls. Review the `LIMIT` lines, including the known lost-interrupt assertion.
+The combined runner checks the package and the earlier versions, then the V30 baseline and eight follow-up scripts. The registration-order control uses the V29 binary. Older fixtures omit the early manager or call individual handlers directly. Their expected pre-binding outcomes remain useful controls. Review the `LIMIT` lines, including the known lost-interrupt assertion.
 
 ### Package and startup controls
 
@@ -131,6 +131,18 @@ The complete eight-file package in `platform/5DS.114/build/prism-v30/` matched a
 
 > [!WARNING]
 > **A boot to Shoot does not prove ownership was installed.** In the inherited serial controls the startup manager is omitted and a handler is called directly. The earlier notification still advanced the replacement in 32 of those schedules. The other 16 waited when the first reply was already processed. These distinguish a missing registration path from the V30 runs that actually use the manager. Whether the physical camera meets the same startup conditions remains open.
+
+### Adjacent registrations
+
+The startup producer queued five registration packets with 11, 37, 4, 6 and 1 keys respectively. The six-key power registration was fourth. In 64 more runs the same state machine processed the packets in that order, either before GUI startup or during the first paint.
+
+The first three registrations retained their own handlers, arguments, nodes and tokens. The fourth selected the tracked power subscriber and restored the original table. The fifth passed through that original table. The test checks both directions of the circular lists, including shared non-power keys. It uses modeled lookups, values and callback returns for those unrelated clients. Their wider behavior remains untested.
+
+| Five packets before GUI startup | Five packets during first paint |
+| --- | --- |
+| ![Complete stream before startup](replay/v30-stream-before.png) | ![Complete stream during paint](replay/v30-stream-during.png) |
+
+The serial replacement checks then reused the original request storage. Both completion flags, both display states, ARM and Thumb entry and all four callback orders retained the correct owner.
 
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 

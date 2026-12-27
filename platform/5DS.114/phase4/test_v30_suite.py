@@ -21,6 +21,7 @@ HELD = {
 }
 BASE = v29.COMPLETE - v29.OWNED[v29.CONTROL]
 EXTRA = {
+    "test_startup_stream.py": {"stream-before", "stream-during"},
     CONTROL: {"original-gui", "original-controller"},
     "test_early_owner.py": {"early-"+key for key in v29.OWNED["test_ownership.py"]},
     "test_first_owner.py": {"publication-"+point for point in
@@ -39,7 +40,7 @@ COMPLETE = BASE.union(*EXTRA.values()) - DARK
 
 def check_frames(dest):
     expected = {**dict.fromkeys(COMPLETE, PNG), **dict.fromkeys(DARK, EMPTY_FRAME), **v27.SAMPLES}
-    v.require(len(expected) == 183 and {p.name for p in dest.iterdir()} ==
+    v.require(len(expected) == 185 and {p.name for p in dest.iterdir()} ==
               {f"v30-{case}.png" for case in expected}, "V30 capture set")
     for case, digest in sorted(expected.items()):
         path = dest / f"v30-{case}.png"
@@ -52,16 +53,16 @@ def followups(out, rom, dest):
         run(script, package, rom)
         run(script, package, rom, dest)
     check_frames(dest)
-    print("PASS: 33 new registration and comparison screenshots verified")
+    print("PASS: 35 new registration and comparison screenshots verified")
 
 
 def reports(root):
     v29.reports(root / "history")
     check_frames(root / "v30")
     images, rows = v24.observations(root, {f"v{n}" for n in range(24, 31)}, HELD)
-    v.require(len(images) == 984 and len(rows) == 343, "V14–V30 observations")
+    v.require(len(images) == 986 and len(rows) == 343, "V14–V30 observations")
     lines = ["# Display observations", "", "> [!WARNING]",
-             "> **308 blank and 35 partial frames among 984 captures.**",
+             "> **308 blank and 35 partial frames among 986 captures.**",
              "> 213 stopped before the first display reply. 88 reached readiness with the menu blocked.",
              "> Seven show the restored dark background. Thirty-five show work in progress.",
              "> Each blank or partial capture has a rendered comparison below.",
