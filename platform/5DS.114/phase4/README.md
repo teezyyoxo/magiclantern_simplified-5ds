@@ -16,6 +16,27 @@ These are captures of emulated CPU memory. Both retained the last completed fram
 
 The V26 core differs from V25 only in its labels. Three local builds matched across all eight files. The 245,600-byte `5DS-114-v26-static-menu.BIN` has SHA-256 `c86daf16095b0b7f2b3bfb49b96049e629654d67532d1f93c79dfee9844cc79a`. The binary stays in the ignored local build directory. Camera testing remains on hold.
 
+### Does the local receiver wait for the previous property?
+
+**The tested receive path posted the next message while the first property was active.** The simulator supplied complete inputs in two-byte units. Canon’s 1.1.4 code assembled the input, called the registered listener, populated the manager record and posted it to the modeled task queue. The test checked the input and descriptor bytes and verified that no partial message was posted.
+
+The receive buffer and property records use separate 80-slot rings. The six captures below start near the end of both rings. The manager begins in slot 78 and the incoming data in slot 79. The two indices wrap on different messages. The simulator provides memory, the initial indices, the arrival order and successful task posts.
+
+| Input schedule | Queue posts | Observation |
+| --- | ---: | --- |
+| [First controller reply withheld](replay/v26-receiver-pending.png) | 1 | No power command |
+| [Cancellation during an active request](replay/v26-receiver-cancel.png) | 2 | Cancellation reached the subscriber. The test stopped at a callback with no owner. |
+| [Replacement before GUI dispatch](replay/v26-receiver-replace.png) | 3 | The earlier callback advanced the replacement while its own GUI event was still queued. |
+| [Replacement after GUI delivery](replay/v26-receiver-in-flight.png) | 3 | The same outcome with the notification already at the controller |
+| [Wait for completion between messages](replay/v26-receiver-serial.png) | 4 | A separate execute input produced one power command. |
+| [Same order, transfer interrupt absent](replay/v26-receiver-lost.png) | 4 | One command reached the timeout assertion. No retry. |
+
+| Cancellation delivered | Ordered control |
+| --- | --- |
+| ![Preserved Shoot pixels at an ownerless callback](replay/v26-receiver-cancel.png) | ![Preserved Shoot pixels after ordered completion](replay/v26-receiver-serial.png) |
+
+The CPU images look alike because releasing the window leaves the last paint in memory. The queue counts and command trace distinguish the outcomes. The physical sender may withhold a second input. These tests cannot establish when the sender actually transmits.
+
 ## V25 shutdown after cancellation
 
 ### What the GUI delivers

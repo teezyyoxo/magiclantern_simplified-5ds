@@ -353,6 +353,7 @@ prism-v26-validate:
 	python3 -B phase4/verify_v26.py "$(PRISM_V26_OUT)" "$(ROM)"
 prism-v26-test:
 	python3 -B phase4/test_v26.py "$(PRISM_V26_OUT)" "$(ROM)"
+	python3 -B phase4/test_receiver.py "$(PRISM_V26_OUT)" "$(ROM)"
 
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
