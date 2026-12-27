@@ -122,7 +122,7 @@ class Active(PaintPause):
             snapshot(self, pixels, self.capture, self.name+"-retired", self.tag)
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom_path, profile)

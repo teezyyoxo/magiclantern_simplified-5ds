@@ -46,10 +46,10 @@ class CancelPaint(Active):
                   self.ring() == self.frozen and self.cpu.mem_read(PIXELS, 4*W*H) == pixels,
                   "unexpected window, transfer or delivery after cancellation")
         if self.capture:
-            snapshot(self, pixels, self.capture, "cancel-paint-delivered", profile.TAG)
+            snapshot(self, pixels, self.capture, "cancel-paint-delivered", self.tag)
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom, profile)

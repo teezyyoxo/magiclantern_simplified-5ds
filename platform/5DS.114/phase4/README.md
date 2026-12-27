@@ -2,6 +2,21 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V25 shutdown after cancellation
+
+### What the GUI delivers
+
+A stop arrives while Shoot is being painted. The simulated power manager cancels it before GUI dispatch. In all 64 schedules the GUI still delivered the stop and released the menu window once. The normal request slot was empty. This is the point at which V24 stopped observing the event.
+
+> [!WARNING]
+> **Partial frame at left.** The simulator paused before row 241 of the menu. The dark lower half is the test background. The next two captures show the completed CPU surface. Releasing the window leaves the same pixels behind. These screenshots say nothing about physical LCD output or whether it is safe to power off.
+
+| During the first draw | After return | After GUI delivery |
+| --- | --- | --- |
+| ![Half-painted Shoot](replay/v25-cancel-paint-partial.png) | ![Completed Shoot](replay/v25-cancel-paint-returned.png) | ![Preserved surface after release](replay/v25-cancel-paint-delivered.png) |
+
+The V25 application differs from V24 only in its version labels. Three local builds matched across all eight files. The 245,600-byte package has SHA-256 `5ea35309f921415c2a68d3633d402554be7c23b1b235cfde181b028588340804`. Keep it offline.
+
 ## V24 shutdown during painting and window retirement
 
 ### Pausing the first paint

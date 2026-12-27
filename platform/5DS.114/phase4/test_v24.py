@@ -14,16 +14,16 @@ import test_v21
 import verify_v24
 
 
-def main(out, rom_path, dest=None):
-    print("RUN test_active_paint on v24", flush=True)
-    test_active_paint.main(out, rom_path, dest)
-    print("RUN test_retirement on v24", flush=True)
-    test_retirement.main(out, rom_path, dest)
-    print("RUN test_guard_arrival on v24", flush=True)
-    test_guard_arrival.main(out, rom_path, dest, profile=verify_v24, retire_terminal=True)
+def main(out, rom_path, dest=None, *, profile=verify_v24):
+    print("RUN test_active_paint on", profile.TAG, flush=True)
+    test_active_paint.main(out, rom_path, dest, profile=profile)
+    print("RUN test_retirement on", profile.TAG, flush=True)
+    test_retirement.main(out, rom_path, dest, profile=profile)
+    print("RUN test_guard_arrival on", profile.TAG, flush=True)
+    test_guard_arrival.main(out, rom_path, dest, profile=profile, retire_terminal=True)
     for test in (test_guard_wake, test_start_cancel, test_late_cancel, test_power_bridge, test_v21):
-        print("RUN", test.__name__, "on v24", flush=True)
-        test.main(out, rom_path, dest, profile=verify_v24)
+        print("RUN", test.__name__, "on", profile.TAG, flush=True)
+        test.main(out, rom_path, dest, profile=profile)
 
 
 if __name__ == "__main__":

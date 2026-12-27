@@ -332,6 +332,16 @@ prism-v24-test:
 	python3 -B phase4/test_cancel_paint.py "$(PRISM_V24_OUT)" "$(ROM)"
 	python3 -B phase4/test_active_redraw.py "$(PRISM_V24_OUT)" "$(ROM)"
 
+# V25 checks canceled requests and controller delivery.
+PRISM_V25_OUT ?= $(CURDIR)/build/prism-v25
+.PHONY: prism-v25 prism-v25-validate prism-v25-test
+prism-v25:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v25.py "$(PRISM_V25_OUT)" "$(ROM)"
+prism-v25-validate:
+	python3 -B phase4/verify_v25.py "$(PRISM_V25_OUT)" "$(ROM)"
+prism-v25-test:
+	python3 -B phase4/test_v25.py "$(PRISM_V25_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test

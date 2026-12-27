@@ -59,10 +59,10 @@ class Redraw(Active):
                   self.load(ROOT+40) == WIN and not self.releases and
                   m.mem_read(PIXELS, 4*W*H) == pixels, "repaint failed to return to the owner")
         if self.capture:
-            snapshot(self, pixels, self.capture, "redraw-returned", profile.TAG)
+            snapshot(self, pixels, self.capture, "redraw-returned", self.tag)
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom, profile)
