@@ -90,18 +90,20 @@ class Receiver(Manager):
         prefix = [(LOG, (0, 6, None, 0x97c), 0), (LOG, (0, 22, None, SHUTDOWN), 0)] if busy else [
             (0xfe52a4cc, (1,), 0)]
         if not self.trailer:
-            v.require(not busy, "untracked control requires an idle manager")
             prefix = []
+        # The manager can already be tracking the same property when a
+        # subsequent input arrives without requesting its own completion.
+        tracked = busy or bool(self.trailer)
         self.handler = 10
         count = len(self.routes)
         outstanding = self.load(self.record+12)
         v.require(bool(outstanding) == busy, "unexpected subscriber count before receive")
-        counted = [(LOG, (0, 3, None, SHUTDOWN), 0)] if self.trailer else []
+        counted = [(LOG, (0, 3, None, SHUTDOWN), 0)] if tracked else []
         self.call(self.load(HANDLERS+80), (PM, addr), self.load(0xa2c8), *prefix, *steps,
                   *counted, *LOCK, limit=5000)
         v.require(self.routes[count:] == [(10, SHUTDOWN, value)] and
-                  self.load(PM+24) == len(self.queued) and self.load(PM+28) == (SHUTDOWN if self.trailer else 0xffffffff) and
-                  self.load(self.record+12) == outstanding+int(bool(self.trailer)), "wrong delivery")
+                  self.load(PM+24) == len(self.queued) and self.load(PM+28) == (SHUTDOWN if tracked else 0xffffffff) and
+                  self.load(self.record+12) == outstanding+int(tracked), "wrong delivery")
 
     def incoming(self, value, steps):
         v.require(self.load(PM+28) == 0xffffffff and not self.acks, "expected idle manager")

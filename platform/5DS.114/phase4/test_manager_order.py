@@ -50,10 +50,13 @@ class Manager(Controller, Bridge):
         self.outstanding(2)
         v.require(self.routes[before:] == [(10, SHUTDOWN, value)], "subscriber missed update")
 
+    def cancel_steps(self):
+        return [BEGIN, INFO, (0xfe52a552, (0x8c,), 0), (LOG, (0, 5), 0),
+                (0xfe3f3f5a, (self.q, 0), 0), (0xfe5eccce, (), 0),
+                (0xfe5dfbc0, (0, 0), 0), INFO]
+
     def cancel_input(self):
-        self.overlap(4, [BEGIN, INFO, (0xfe52a552, (0x8c,), 0), (LOG, (0, 5), 0),
-                         (0xfe3f3f5a, (self.q, 0), 0), (0xfe5eccce, (), 0),
-                         (0xfe5dfbc0, (0, 0), 0), INFO, self.property_done()])
+        self.overlap(4, [*self.cancel_steps(), self.property_done()])
         v.require(self.acks == [(TOKEN, SHUTDOWN)] and power_state(self) == IDLE and
                   not self.fifo and not self.sent, "unexpected cancellation")
 

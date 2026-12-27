@@ -35,6 +35,25 @@ Both captures show the same CPU surface. The test checks each message in the loc
 
 The explicit re-enable comparison from V26 remains useful as a control. The direct enable calls identified in the offline review belong to a separate accessory service. Its input numbered 3 does not establish a link to the power manager’s execute value 3. No accessory service or hardware operation was run.
 
+### Cancellation before the first reply
+
+The initial reply comparison covered 72 schedules. Each input ending produced the corresponding single local message in 36 runs. V27 then varied that byte independently on the original request, cancellation and optional replacement. The simulator supplied cancellation either before GUI dispatch or after GUI delivery but before the controller replied.
+
+**All 64 replacement cases advanced the newer request while its own GUI event was still queued.** This included cases with zero property completions outstanding. In the 32 cancellation-only controls, the earlier notification reached the callback with no current request. The replay stopped there. No final power command was sent in these 96 runs.
+
+| Final bytes in input order | Completions outstanding | GUI events remaining | Sender |
+| --- | ---: | ---: | --- |
+| [0, 0 without a replacement](replay/v27-sender-cancel-00.png) | 0 | 0 | On |
+| [0, 0, 0](replay/v27-sender-cancel-000.png) | 0 | 1 | On |
+| [0, 1, 0](replay/v27-sender-cancel-010.png) | 0 | 1 | Off |
+| [1, 1, 1](replay/v27-sender-cancel-111.png) | 2 | 1 | On |
+
+| No property completion outstanding | Two property completions outstanding |
+| --- | --- |
+| ![Preserved frame after the 0, 0, 0 sequence](replay/v27-sender-cancel-000.png) | ![Preserved frame after the 1, 1, 1 sequence](replay/v27-sender-cancel-111.png) |
+
+The pixels match because the menu window was released without repainting. The new request occupies separate memory, so the replay can distinguish the two owners. Neither a clear completion count nor a visible menu tells us that all earlier GUI work is finished.
+
 ## V26 shutdown delivery before manager dispatch
 
 ### Baseline
