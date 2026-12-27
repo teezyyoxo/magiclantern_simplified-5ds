@@ -477,3 +477,9 @@ Codex assisted with the V22 implementation, offline tests, captures and document
 [V23](phase4/README.md#v23-first-menu-attempt-during-shutdown) defers the first menu attempt during a normal shutdown request and suppresses it during execute or abort. All 282 shutdown overlaps kept the menu closed. In the [timing cases](phase4/README.md#power-changes-during-window-creation) a power change at the first pixel store still allowed the paint to finish. The [annotated index](phase4/replay/v23-blank-frames.md) explains 89 blanks among 189 captures.
 
 Codex assisted with the V23 implementation, tests, captures and documentation under owner direction.
+
+## 2026-12-27 • V24 shutdown during painting and window retirement
+
+[V24](phase4/README.md#v24-shutdown-during-painting-and-window-retirement) lets the first paint return before releasing a linked window on execute or abort. Dismissal skips restoration when shutdown is already visible. The 432 additional schedules include [64 cancellations](phase4/README.md#cancellation-with-a-queued-stop) where a previously queued stop still reached the controller notification. The [display index](phase4/replay/v24-display-observations.md) explains 120 blank and five partial frames among 253 captures.
+
+Codex assisted with the V24 implementation, tests, screenshots and documentation under owner direction.

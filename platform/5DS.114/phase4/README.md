@@ -92,6 +92,32 @@ All 48 [redraw cases](test_active_redraw.py) finished the requested area before 
 | Ready GUI during normal shutdown | [Owner pending](replay/v24-guard-linked-normal-owner.png) · [Worker](replay/v24-guard-linked-normal-worker.png) · [Registered worker](replay/v24-guard-native-normal-worker.png) |
 | Ready GUI during abort | [Direct](replay/v24-guard-linked-abort-direct.png) · [Worker](replay/v24-guard-linked-abort-worker.png) · [Registered direct](replay/v24-guard-native-abort-direct.png) · [Registered worker](replay/v24-guard-native-abort-worker.png) |
 
+### Running V24
+
+The [extended suite](test_v24_suite.py) uses the ignored local package `build/prism-v24/5DS-114-v24-static-menu.BIN`. It is 245,600 bytes with SHA-256 `adf3b349751fb95a5d7ecbfe0614ada6e4b812bbec1acf6bf30d6b927cb47e17`. All eight files matched across four builds. The linker still reports read/write/execute segments. Keep the private ROM and package local.
+
+From `platform/5DS.114`, set `ROM` to the private stock 1.1.4 ROM1 path and `PRISM_TREE` to the local Prism checkout. Keep the saved V14–V23 packages under `build`. Choose fresh directories for `REBUILD` and `CAPTURES`. The builds used Arm GNU 13.3 and Ghidra 12.2. Host tests used Python 3.13.4 with Unicorn 2.1.4.
+
+```sh
+make prism-v24 prism-v24-validate ROM="$ROM"
+make prism-v24-test ROM="$ROM"
+python3 -B phase4/build_v24.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v24_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+The main regression and two follow-ups ran in stages during development. The suite includes all three. The 432 added schedules comprise 128 first paints, 192 dismissals, 64 cancellations with a queued event and 48 later redraws. The checks compare the observed behavior to the expected result, including known limitations. Read the `LIMIT` lines and `$CAPTURES/README.md`.
+
+All 253 images matched an independent run. V24 contributed 64 images, including 31 dark and five partial captures. The remaining 28 show the complete Shoot surface. The two V23 halfway-paint controls at the top of this page are separate from the suite.
+
+| Other rendered V24 controls | Screenshots |
+| --- | --- |
+| Startup | [GUI only](replay/v24-gui-only.png) · [Ordered](replay/v24-ordered-shoot.png) · [Registered](replay/v24-registered.png) · [No token](replay/v24-no-token.png) |
+| Menu and abort | [Shoot](replay/v24-shoot.png) · [Abort](replay/v24-abort.png) |
+| File callback | [Waiting](replay/v24-waiting.png) · [Resumed](replay/v24-resumed.png) |
+| Timer | [Early removal](replay/v24-early-timer.png) · [Held](replay/v24-timer-held.png) · [Released](replay/v24-timer-released.png) |
+
+Keep testing offline. The next question is how the controller handles a queued stop after the request has cleared, including a second request arriving before dispatch. Preserve Canon's queue order. The missing transfer interrupt still causes an assertion and a sender termination request. Never infer success or repeat an ambiguous command. Startup stalls, preemption, media persistence, cache visibility, LCD scanout and physical shutdown remain unverified.
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply
