@@ -39,6 +39,9 @@ class Chain(Deferred):
         self.sync.append(len(self.writes))
         cpu.reg_write(UC_ARM_REG_PC, cpu.reg_read(UC_ARM_REG_LR))
 
+    def drive_loader(self, entry):
+        self.cpu.emu_start(entry, CORE, count=3000000)
+
     def start_core(self, s):
         m = self.cpu
         entry, sync = self.loader["_start"], self.loader["sync_caches"]
@@ -54,7 +57,7 @@ class Chain(Deferred):
         hooks = [m.hook_add(UC_HOOK_MEM_READ, self.status, begin=0xc0000000, end=0xfdffffff),
                  m.hook_add(UC_HOOK_MEM_WRITE, self.write, begin=0xc0000000, end=0xfdffffff),
                  m.hook_add(UC_HOOK_CODE, self.flush, begin=sync, end=sync)]
-        m.emu_start(entry | int(self.thumb), CORE, count=3000000)
+        self.drive_loader(entry | int(self.thumb))
         v.require(m.reg_read(UC_ARM_REG_PC) == CORE and self.polls == self.ready and
                   self.writes == [(LED, 0xd0002, 0), (TX, 0x20040, self.ready), (NEXT, 0, self.ready)] and
                   self.sync == [1, 3], "loader sequence")

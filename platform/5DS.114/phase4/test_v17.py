@@ -145,7 +145,7 @@ class Deferred(Recovery):
         print("PASS: pending abort invalidated by", case)
 
 
-def matrix(out, rom_path, dest=None):
+def matrix(out, rom_path, dest=None, *, profile=profile):
     rom, core, symbols, _, _ = base.bundle(out, rom_path, profile)
     packets = stock(rom)
     pixels = expected_pixels(core, symbols)
@@ -200,9 +200,9 @@ def matrix(out, rom_path, dest=None):
     print("LIMIT: lost TX interrupt after recovery, sender termination requested once")
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile):
     test_v16.main(out, rom_path, dest, profile=profile, replay=Deferred, recovery_pending=False)
-    matrix(out, rom_path, dest)
+    matrix(out, rom_path, dest, profile=profile)
 
 
 if __name__ == "__main__":
