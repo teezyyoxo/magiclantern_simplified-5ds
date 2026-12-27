@@ -2,6 +2,22 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V28 shutdown timing on the peer link
+
+### What the available evidence shows
+
+**There is no observed 5DS 1.1.4 shutdown exchange in the local camera captures or logs.** The owner’s ROM1 gives us the receiving code used by the simulator. The available rescue log and camera configuration files do not give us the other processor’s decision or its timeline. A property value accepted by the receiver cannot establish when the sender will issue it.
+
+The local [QEMU-EOS power-down handler](https://github.com/reticulatedpines/qemu-eos/blob/4b667a1d3c08ab7a55835d15ddbd884fa754946d/hw/eos/mpu.c#L1016-L1031) supplies a normal request ending in zero. Its [shutdown rule](https://github.com/reticulatedpines/qemu-eos/blob/4b667a1d3c08ab7a55835d15ddbd884fa754946d/hw/eos/mpu_spells/Shutdown.h) comes from the 5D3. It treats the state 2 reply as emulator shutdown. That rule supplies no early cancel and replacement, and cannot establish a 5DS interlock. The separate abort input uses a different property.
+
+| Early replacement supplied by the test | Replacement supplied after state 2 was queued |
+| --- | --- |
+| ![Shoot after the preceding GUI event advanced the replacement](replay/v28-sender-cancel-000.png) | ![Shoot after the replacement waited for its own event](replay/v28-after-change-cancel-0.png) |
+
+Both captures preserve the same CPU pixels. The traces distinguish the order. Both use a final byte of zero, so they isolate timing from the effect of the property completion flag. Neither image establishes LCD scanout.
+
+The V28 application matches V27 apart from its version labels. Three offline builds matched across all eight files. The 245,600-byte `5DS-114-v28-static-menu.BIN` has SHA-256 `d719d4ec3a6d0fcc76c1692e1acbf63fc171eacca61b787525d5a5e2f089071c`. The complete package stays in the ignored `build/prism-v28` directory.
+
 ## V27 sender state during normal shutdown
 
 ### Startup data and the V26 controls
