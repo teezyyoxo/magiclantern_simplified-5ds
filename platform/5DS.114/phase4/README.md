@@ -2,6 +2,20 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V29 ownership of normal shutdown callbacks
+
+### V28 comparison before the change
+
+**The original GUI event and the replacement can contain the same four words.** The normal notification also carries a shared callback object. A delayed callback consults the current request when it runs. It can therefore clear the replacement’s wait even if that replacement still has its own GUI event queued.
+
+The V29 comparison registers the real 1.1.4 subscriber before the GUI processes its initialization event. It runs the V28 package with a request, cancellation and replacement through the serial handlers. In all 16 schedules, the older notification advanced the replacement. The replacement’s GUI event was still queued. The tests varied ARM and Thumb entry, display state, completion flag and which side of GUI delivery received the cancellation.
+
+| Cancellation before GUI delivery | Cancellation after delivery, before callback |
+| --- | --- |
+| ![V28 control with the original GUI event queued](replay/v29-control-gui.png) | ![V28 control with the original callback pending](replay/v29-control-controller.png) |
+
+These two V29 control captures come from the **V28 binary**. They show preserved CPU pixels. The sequence and queue checks establish callback ownership. Neither screenshot demonstrates physical shutdown or LCD output.
+
 ## V28 shutdown timing on the peer link
 
 ### What the available evidence shows
