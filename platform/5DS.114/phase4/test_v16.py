@@ -18,6 +18,8 @@ from test_v15 import base
 
 
 class Held(MediaReplies):
+    case = None
+
     def create(self, seq):
         calls = super().create(seq)
         if self.abort:
@@ -72,20 +74,60 @@ class Held(MediaReplies):
             v.require(self.load(TIMERS+4) == TIMERS, "timer still linked")
         print("PASS:", case, mode, self.at, "completed waits, queued abort, no CtrlSrv handoff")
 
+    def change(self):
+        super().change()
+        if self.case == "different-poll":
+            if self.observed == 1:
+                # The abort pointer is not visible at hint time. Publish
+                # it at the actual dequeue instead.
+                self.store(0x4910, 0)
+            else:
+                v.require(self.load(self.s["used"]) == 1 and not self.load(GUI+12),
+                          "unexpected poll was lost or processed before recovery")
+
+    def add_wait(self, steps, original):
+        start = len(steps)
+        super().add_wait(steps, original)
+        if self.case == "different-poll" and self.planned == 1:
+            def poll(q, dst, flags, timeout):
+                v.require(self.observed == 1, "wrong poll")
+                self.store(0x4910, self.seq)
+                self.store(dst, self.event_ptr)
+                return 0
+
+            steps.insert(start+1, (0x1b68, (QUEUE >> 1, None, 0, 0x8000cb1c), poll))
+
     def recovery(self, pixels, case):
         # Let the real display sender observe consumer progress, restore
         # its original wait callback and then resume the actual GUI loop.
         self.case = case
         self.at = 20
+        if case == "coincident":
+            self.tick()
+            self.race = (0x1ba8, self.at-1, *self.race[2:])
         if case == "freed":
             self.store(WAITER+72, 0xff00)
             self.cpu.mem_protect(self.seq, 4096, UC_PROT_NONE)
         self.scenario = "timeout"
         self.stock_refresh(pixels)
         self.scenario = False
-        v.require(self.observed == self.at and self.load(GUI+12) == 1 and self.load(WIN) and
-                  not self.delivered and not self.writes and self.load(DISPLAY+36) == base.ORIGINAL,
+        queued = case != "different-poll"
+        v.require(self.observed == self.at and self.load(GUI+12) == int(queued) and self.load(WIN)
+                  and not self.delivered and not self.writes and not self.load(self.s["used"])
+                  and self.load(DISPLAY+36) == base.ORIGINAL,
                   "lost abort or early dispatch")
+        if not queued:
+            v.require(not self.fifo and self.load(self.seq+32) == 0x8000, "unexpected completion")
+            print("PASS: late publication at dequeue, copy held until recovery, linked timer veto")
+            return
+        if case == "coincident":
+            # The timer posted in the final display wait. Let the actual
+            # sequencer exit before the GUI sees its next queued record.
+            v.require(not self.race and list(self.fifo) == [1], "missing expiry")
+            self.frozen = self.ring()
+            self.finish()
+            self.store(WAITER+72, 0xff00)
+            self.cpu.mem_protect(self.seq, 4096, UC_PROT_NONE)
         if case == "returned":
             media_return(self)
         if case == "replaced":
@@ -103,9 +145,10 @@ class Held(MediaReplies):
         live = case in ("returned", "no-timer")
         if live:
             steps = self.allocator([*steps, (FREE, (WIN,), 0), *self.ctrl_service()])
+        writes = list(self.writes)
         self.drive(None, RECV, steps)
         v.require(not self.load(GUI+12) and bool(self.delivered) == live and
-                  bool(self.load(WIN)) != live and not self.writes and not self.fifo,
+                  bool(self.load(WIN)) != live and self.writes == writes and not self.fifo,
                   "wrong controller disposition")
         if live:
             self.frozen = self.ring()
@@ -148,7 +191,8 @@ def main(out, rom_path, dest=None):
             if case == "wrap":
                 v.require(r.load(CLOCK) < 2000, "clock did not wrap")
             print("LIMIT:", case, "GUI stage remains pending without display or GUI timer")
-    for case in ("freed", "replaced", "duplicate", "broken-list", "armed", "pending",
+    for case in ("different-poll", "coincident", "freed", "replaced", "duplicate",
+                 "broken-list", "armed", "pending",
                  "returned", "no-timer"):
         new(case).recovery(pixels, case)
 
