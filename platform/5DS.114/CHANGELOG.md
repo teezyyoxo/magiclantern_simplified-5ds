@@ -447,3 +447,9 @@ Codex produced the V17 changes, tests, captures and documentation with owner dir
 [V18](phase4/README.md#v18-startup-and-shutdown-before-shoot) carries the loader's copied application into the offline GUI replay. Six status schedules ran from both entry modes. Three display waits exposed a period before the menu where direct callbacks could still reach the simulated shutdown services. The 24 early shutdown cases distinguish task exit from a missing transfer interrupt. Five builds matched across all eight files. The extended V14–V18 suite checks 21 simulator captures. No new hardware test.
 
 Codex produced the V18 package, tests, captures and documentation with owner direction.
+
+## 2026-12-27 • V19 startup service availability
+
+[V19](phase4/README.md#v19-startup-service-availability) follows the Canon startup sequencer through file service creation, shutdown registration and GUI startup. The tests distinguish a queued registration from a delivered token and exercise 72 early power events. The immediate file callback left the busy flag set in replay. The V14–V19 suite verifies 40 simulator screenshots. The camera-side behavior remains unchanged from V18.
+
+Codex produced the V19 package, tests, captures and documentation under owner direction.

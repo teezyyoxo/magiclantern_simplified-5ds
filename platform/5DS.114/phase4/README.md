@@ -2,6 +2,41 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V19 startup service availability
+
+**Offline only · EOS 5DS 1.1.4.** The complete local package at `build/prism-v19/5DS-114-v19-static-menu.BIN` is 245,280 bytes, SHA-256 `c67e743e7484d80d06a369429420fbbaf68382e1538be1c58d5fa4e40a335510`. The inner application differs from V18 by two version-label bytes. All eight files matched across four builds. Keep the private ROM and package local.
+
+[The original GUI fixture](test_service_setup.py) can reach Shoot before supplying the shutdown services. The [startup replay](test_startup_services.py) now runs the original sequencer with its six-row table through the GUI producer. It executes the file constructor and queues the shutdown subscription while modeling unrelated stages, allocation, the property manager, task scheduling and client completions. All six orders of three replies reached Shoot in each entry mode. Withholding any one of them left the GUI queue uncreated.
+
+| File service created, first frame pending | First paint after display replies |
+| --- | --- |
+| ![Waiting for the first frame](replay/v19-ordered-wait.png) | ![Shoot in the ordered startup replay](replay/v19-ordered-shoot.png) |
+
+The [property replay](test_power_registration.py) consumes the six-property registration packet and verifies the token and subscriber links. Both [successful registration](replay/v19-registered.png) and [token allocation failure](replay/v19-no-token.png) produced identical Shoot pixels in separate runs. Eight [unavailable service cases](test_unavailable_services.py) stopped earlier, at six assertion boundaries and two allocation error logs. No GUI existed at these stops.
+
+| Shutdown with a registered subscriber | Observed before any simulated timer expiry |
+| --- | --- |
+| [Inline file callback](replay/v19-power-inline.png) | 24 exits with one transfer each. File busy flag still set. |
+| [Worker reply](replay/v19-power-worker.png) | 24 exits with one transfer each. Worker cleared the flag. |
+| Reply withheld | 24 pending at the observation point. No transfer observed. |
+
+The [shutdown replay](test_registered_shutdown.py) retains the file object, initial flags and token from the startup replay. Power requests enter via the registered subscriber. The fixture supplies the normal execute event, worker state and transfer interrupt. The older post-paint controls also cover [waiting for media](replay/v19-waiting.png), [resumption](replay/v19-resumed.png) and [early timer removal](replay/v19-early-timer.png).
+
+### Running V19
+
+From `platform/5DS.114`, point `ROM` at private ROM1 and `PRISM_TREE` at the local Prism checkout. The build used Arm GNU 13.3 and Ghidra 12.2. Replays used Python 3.13.4 with Unicorn 2.1.4. Keep V14 through V19 packages under `build`. Choose fresh output paths.
+
+```sh
+make prism-v19 prism-v19-validate ROM="$ROM"
+make prism-v19-test ROM="$ROM"
+python3 -B phase4/build_v19.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v19_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+The [extended suite](test_v19_suite.py) runs the V19 replays and the V14–V18 controls in separate processes. It checks 19 current and 21 historical screenshots, rejects damaged package copies and verifies input hashes. Repeat `--compare` for more independent V19 builds. Read the `LIMIT` lines on every run.
+
+The replay stops short of complete Canon startup. Real queue timing, power events before subscription, busy flag lifetime, media persistence, transfer loss, cache visibility, LCD presentation and physical shutdown remain open. V8b remains the last camera evidence.
+
 ## V18 startup and shutdown before Shoot
 
 **Offline only · EOS 5DS 1.1.4.** All eight files matched across five builds. The local package `build/prism-v18/5DS-114-v18-static-menu.BIN` is 245,280 bytes, SHA-256 `c18909b1c761129c1cc41347555ef44dc0114ccc636353055905ef0ac6554d77`. The V17 and V18 applications differ by two version-label bytes. Keep the ROM and all build outputs local.
