@@ -117,6 +117,19 @@ The 107 V28 baseline captures matched on a second run. The image checks rejected
 | --- | --- |
 | ![Partially drawn Shoot](replay/v28-paint-normal-partial.png) | ![Completed menu at callback return](replay/v28-paint-normal-returned.png) |
 
+### Combined regression
+
+The V14–V28 regression completed in groups after the initial memory failure. The archive produced 526 images. V28 added 107 baseline and 16 peer captures. All **649 screenshots** matched the separate comparison set byte for byte. The committed V28 peer tests repeated all 160 schedules. The package checks, grouped replays and image reports ran in stages during development.
+
+> [!WARNING]
+> **244 blank frames and 25 partial frames require review.** Of the blank frames, 173 precede the initial reply, 66 show a ready GUI with Shoot blocked, and five show the restored dark background. The [display index](replay/v28-display-observations.md) explains every blank or partial capture and links each to a rendered comparison. V28 accounts for 31 blank, five partial and 87 complete menu frames.
+
+| Before the withheld display reply | Same GUI after the reply |
+| --- | --- |
+| ![Dark test background while waiting](replay/v28-cancel-held.png) | ![Shoot after the delayed reply](replay/v28-cancel-shoot.png) |
+
+The next offline priority is to keep a replacement waiting for its own GUI notification even when the prior callback is delayed. That would let us test both possible sender schedules without assuming that the camera enforces one of them.
+
 ## V27 sender state during normal shutdown
 
 ### Startup data and the V26 controls

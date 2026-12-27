@@ -503,3 +503,9 @@ Codex assisted with the V26 builds, tests, screenshots and documentation under o
 [V27](phase4/README.md#v27-sender-state-during-normal-shutdown) retains V26 application behavior. In 248 new offline schedules the initial sender value allowed a local reply. An old GUI notification advanced 64 early replacements. All 16 late replacements waited for their own event. The physical peer’s ordering remains unknown. Four builds matched and the [display index](phase4/replay/v27-display-observations.md) explains 213 blank and 20 partial captures among 526 images.
 
 Codex assisted with the V27 builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V28 shutdown timing on the peer link
+
+[V28](phase4/README.md#v28-shutdown-timing-on-the-peer-link) preserves the V27 application with updated version labels. The local serial interrupt handlers accepted the modeled early sequence. Waiting for cancellation acknowledgement alone still allowed an old GUI notification to advance the replacement. The actual 5DS peer timing is unknown. The 160 new runs include three GUI schedules with identical serial data words. The [display index](phase4/replay/v28-display-observations.md) explains 244 blank and 25 partial frames across 649 captures.
+
+Codex assisted with the V28 builds, tests, screenshots and documentation under owner direction.
