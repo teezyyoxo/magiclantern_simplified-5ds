@@ -14,6 +14,24 @@ The [owner replay](test_owner_reply.py) observes the state 2 request. Only a sep
 > [!WARNING]
 > **Blank display in both owner captures.** The [silent owner](replay/v21-owner-silent.png) and [execute reply](replay/v21-owner-execute.png) cases both keep the first frame pending. The simulator recorded zero transfers in the first and one in the second. Compare the [visible control](replay/v21-display-ready.png). A blank after display readiness fails the suite.
 
+### Running V21
+
+From `platform/5DS.114`, set `ROM` to the private 1.1.4 ROM1 path and `PRISM_TREE` to the Prism checkout. Use Arm GNU 13.3 and Ghidra 12.2 for the build. The tests here used Python 3.13.4 with Unicorn 2.1.4. Keep the saved V14–V20 packages under `build`. Set `REBUILD` and `CAPTURES` to fresh directories.
+
+```sh
+make prism-v21 prism-v21-validate ROM="$ROM"
+make prism-v21-test ROM="$ROM"
+python3 -B phase4/build_v21.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v21_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+The [combined suite](test_v21_suite.py) replays the V21 package, including the new [display wake](test_display_wake.py), then verifies the archived V14–V20 suites. The new schedules comprise 120 registration cases, 180 owner cases and 12 GUI resumes. Reference captures include [Shoot](replay/v21-shoot.png), [abort](replay/v21-abort.png), [media waiting](replay/v21-waiting.png) and [resumed](replay/v21-resumed.png).
+
+> [!WARNING]
+> **Review every blank capture.** Open `$CAPTURES/README.md` after each successful suite run. The report lists each dark surface, its reason and a rendered control. Of 31 V21 images, 16 show a pending frame, including the [same-run pause](replay/v21-wake-held.png). The other 15 must show Shoot. The suite also checks 65 historical images, 21 of them blank. These counts cover CPU surfaces only.
+
+Repeat `--compare` for more builds. Review all `LIMIT` lines. Never retry a transfer whose completion is unknown.
+
 ## From a blank frame to Shoot in the same run
 
 > [!WARNING]

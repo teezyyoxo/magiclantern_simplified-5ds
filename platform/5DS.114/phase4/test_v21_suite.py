@@ -6,11 +6,13 @@ from test_v19_suite import BLANK, EMPTY_FRAME, PNG, SHOOT, main, v
 import verify_v21
 
 HELD = BLANK | {"busy-worker", "busy-inline", "cached-current", "cached-inactive",
-                "inbox-before", "inbox-link", "owner-silent", "owner-execute"}
-VISIBLE = SHOOT | {"timer-held", "timer-released"}
+                "inbox-before", "inbox-link", "owner-silent", "owner-execute", "wake-held"}
+VISIBLE = SHOOT | {"timer-held", "timer-released", "wake-shoot"}
 
 
 def reason(case):
+    if case == "wake-held":
+        return "The same GUI resumed after the missing frame reply was supplied."
     if case in {"before-services", "ordered-wait", "before-shoot"}:
         return "The first frame reply was withheld before Shoot could open."
     if case.startswith(("pre-gui-", "power-", "busy-")):
@@ -32,15 +34,16 @@ def report(root):
             v.require(case not in HELD, path.name + " unexpected first paint")
             continue
         v.require(digest == EMPTY_FRAME and case in HELD, path.name + " unexplained surface")
-        control = path.with_name(tag + "-display-ready.png")
+        name = "wake-shoot" if case == "wake-held" else "display-ready"
+        control = path.with_name(f"{tag}-{name}.png")
         v.require(sha256(control.read_bytes()).hexdigest() == PNG, "missing rendered control")
         link = path.relative_to(root).as_posix()
         ref = control.relative_to(root).as_posix()
         rows.append(f"| [{path.name}]({link}) | {reason(case)} | [Shoot]({ref}) |")
-    v.require(len(images) == 94 and len(rows) == 36, "unexpected replay totals")
+    v.require(len(images) == 96 and len(rows) == 37, "unexpected replay totals")
     lines = ["# Display observations", "", "> [!WARNING]",
              f"> **{len(rows)} blank frames out of {len(images)} captures.** "
-             "These runs withheld the first frame reply. Each control is a separate run.",
+             "These runs withheld the first frame reply. Only the wake-held pair shows the same run resuming.",
              "> A blank after display readiness fails verification. LCD scanout remains unknown.",
              "", "| Blank frame | Reason for the stop | Ready control |", "| --- | --- | --- |"]
     (root / "README.md").write_text("\n".join(lines + rows) + "\n", encoding="utf-8")
