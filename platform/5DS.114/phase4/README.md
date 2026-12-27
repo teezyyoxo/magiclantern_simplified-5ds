@@ -34,6 +34,26 @@ The tests require the replacement to remain at its GUI wait until its own contro
 
 **Deployment limit.** This is experimental offline integration. The subscription must be valid before the first managed request. A missing or late registration can leave the original path in place. The V28 controls intentionally exercise that path as well. No camera or SD operations were performed.
 
+### Replacement matrix
+
+**All 256 managed replacements remained blocked until their own controller callback.** The first and replacement flags and the cancellation flag varied independently. Each order covered both entry modes and both display states. Half the runs reused the original request allocation, task ID and queue handle. A queued controller record retained its own number while the new record waited.
+
+| Order tested | Runs | Observed effect |
+| --- | ---: | --- |
+| Old event still in GUI queue | 64 | Old event retired without a controller completion |
+| Old callback before the next GUI event | 64 | No stage was posted for the old callback |
+| Both delivered, old callback first | 64 | Only the replacement callback posted stage zero |
+| Both delivered, new callback first | 64 | The delayed old callback left that single post intact |
+
+| Controller completion order | Reused allocation | Different allocation |
+| --- | --- | --- |
+| Original first | ![Old callback runs first after reuse](replay/v29-owner-both-reuse.png) | ![Old callback runs first with separate allocations](replay/v29-owner-both-fresh.png) |
+| Replacement first | ![Old callback arrives last after reuse](replay/v29-owner-reverse-reuse.png) | ![Old callback arrives last with separate allocations](replay/v29-owner-reverse-fresh.png) |
+
+Every run released the window once. These tests stop at stage zero. The task post is modeled at the service boundary in this matrix. A final power transfer would be premature here.
+
+Three builds matched across all eight files. The 247,072-byte `5DS-114-v29-static-menu.BIN` has SHA-256 `8056da6f4e795a9881925fd0552fb052814ef18e621a759ec620881629466b98`. The complete local package is in `build/prism-v29`.
+
 ## V28 shutdown timing on the peer link
 
 ### What the available evidence shows
