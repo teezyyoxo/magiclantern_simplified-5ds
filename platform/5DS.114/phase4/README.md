@@ -51,6 +51,20 @@ When the request was visible **before** dismissal, the GUI skipped restoration. 
 
 The [retirement replay](test_retirement.py) schedules shutdown before dismissal, halfway through restoration, at unlink and at allocator release. It covers three dismissal keys, ARM and Thumb entry, normal and abort, two ring states and a newer stock pixel in half the runs. All 192 cases released the node once, preserved the expected background or menu and delivered one notification. The changed pixel survived in all 96 applicable cases.
 
+### Cancellation with a queued stop
+
+> [!WARNING]
+> **The cancellation did not remove the pending GUI event.** All 64 [follow-up cases](test_cancel_paint.py) reached a controller notification after the normal request had cleared. The window was released once and the CPU pixels stayed visible. The test stops at the notification with zero transfer submissions. The controller's next action is unknown.
+
+| At the pause, halfway painted | Canceled, window still linked | After the queued notification |
+| --- | --- | --- |
+| ![Partial menu at the request](replay/v24-cancel-paint-partial.png) | ![Shoot before the queued event](replay/v24-cancel-paint-returned.png) | ![Same pixels after release](replay/v24-cancel-paint-delivered.png) |
+
+The replay schedules cancellation either during the paint or after the callback but before event delivery. No reply is invented for the canceled request. The amount of time available for cancellation on a real camera remains unknown.
+
+> [!WARNING]
+> **Two dark startup comparisons.** The [early wait](replay/v24-cancel-held.png) still needed the first display reply before [Shoot opened](replay/v24-cancel-shoot.png). The [ready GUI](replay/v24-cancel-pending.png) had deferred its first attempt until cancellation and [ordinary input](replay/v24-cancel-resumed.png). In these two comparisons cancellation happened before the menu opened.
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply

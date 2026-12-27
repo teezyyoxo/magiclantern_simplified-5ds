@@ -38,7 +38,7 @@ class Late(Guard, Cancel):
             v.require(power_state(self) == REQUESTED and self.load(self.s["deferred"]) == 1,
                       "lost the pending request")
         if dest:
-            snapshot(self, test_v10.BACKGROUND, dest, "cancel-pending", profile.TAG)
+            snapshot(self, test_v10.BACKGROUND, dest, "cancel-pending", self.profile.TAG)
         self.cancel()
         self.check_absent()
         v.require(self.load(self.s["deferred"]) == 1, "opened without GUI input")
@@ -54,7 +54,7 @@ class Late(Guard, Cancel):
                       self.load(WIN) and self.cpu.mem_read(PIXELS, 4*W*H) == pixels,
                       "wrong deferred menu or paint count")
             if dest:
-                snapshot(self, pixels, dest, "cancel-resumed", profile.TAG)
+                snapshot(self, pixels, dest, "cancel-resumed", self.profile.TAG)
             receive, canon = self.event(0, 6)
             self.drive(None, STOP_EVENT, self.allocator(
                 [receive, (FREE, (WIN,), 0), *LOCK, *canon, *LOCK]))
@@ -75,6 +75,7 @@ def main(out, rom_path, dest=None, *, profile=profile):
         if dest and (thumb or wait != "frame" or count != 4 or key != 8):
             continue
         r = Late(data, packets, thumb, *SCHEDULES[0])
+        r.profile = profile
         r.source, r.pause_at, r.capture = data[0], wait, None
         r.slots, r.skip, r.when, r.point = 2, False, "native", "owner"
         r.start(pixels)
