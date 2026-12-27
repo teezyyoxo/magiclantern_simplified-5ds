@@ -12,7 +12,7 @@ from test_services import STACK, STOP
 from test_v10 import DISPLAY, FREE, GUI, WIN
 from test_v12 import LOCK
 from test_v13 import RECV
-from test_v14 import TIMERS, snapshot
+from test_v14 import CLOCK, TIMERS, snapshot
 from test_v16 import Held, base, expected_pixels, profile, stock, v
 
 
@@ -99,7 +99,7 @@ def run(out, rom_path, dest=None):
     rom, core, symbols, _, _ = base.bundle(out, rom_path, profile)
     pixels = expected_pixels(core, symbols)
     packets = stock(rom)
-    for case in ("pending", "removed"):
+    for case in ("pending", "removed", "before"):
         r = Recovery(rom, core, symbols, packets)
         r.start(pixels)
         r.prepare(rom, True)
@@ -116,10 +116,17 @@ def run(out, rom_path, dest=None):
                 snapshot(r, pixels, dest, "media-control", "v16")
             print("LIMIT: V16 request consumed, media returned, GUI stage pending")
         else:
-            r.display_back(pixels, case)
-            r.remove_timer()
+            if case == "before":
+                r.case = "removed"
+                r.store(CLOCK, r.load(CLOCK)+400)
+                r.remove_timer()
+                r.display_back(pixels, "removed")
+            else:
+                r.display_back(pixels, case)
+                r.remove_timer()
             if dest:
-                snapshot(r, pixels, dest, "timer-control", "v16")
+                name = "early-control" if case == "before" else "timer-control"
+                snapshot(r, pixels, dest, name, "v16")
             r.receive_abort(True)
             r.controller()
             r.finish(window_open=False)
