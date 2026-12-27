@@ -66,6 +66,29 @@ The [GUI-only](replay/v23-gui-only.png), [ordered startup](replay/v23-ordered-sh
 
 The deferred wait check compiles only in V23. A V22 rebuild from this tree reproduced the pinned V22 application, package and replay record. Debug information in the ELF and map changes with the source layout. Use the original version's commit to reproduce its complete historical manifest.
 
+### Running V23
+
+The local `build/prism-v23/5DS-114-v23-static-menu.BIN` is 245,536 bytes with SHA-256 `a7a2ba2a0e1fcc807a7dac474e06fb13ec51b87761a62bcbd8df85f9409bc414`. The complete eight-file package matched across four builds. The linker still reports read/write/execute segments. Keep the package and ROM local.
+
+From `platform/5DS.114`, set `ROM` to the private 1.1.4 ROM1 path and `PRISM_TREE` to the Prism checkout. Keep the saved V14–V22 packages in `build`. Choose fresh directories for `REBUILD` and `CAPTURES`. The build used Arm GNU 13.3 and Ghidra 12.2. The host replays used Python 3.13.4 and Unicorn 2.1.4.
+
+```sh
+make prism-v23 prism-v23-validate ROM="$ROM"
+make prism-v23-test ROM="$ROM"
+python3 -B phase4/build_v23.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v23_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+The V14–V23 run checked 189 PNGs. V23 contributed 48, including 18 rendered controls and 30 blank surfaces. Review `$CAPTURES/README.md` and the `LIMIT` lines. The 282 shutdown overlaps repeat the V22 schedules. The 140 additional cases cover 36 cancellations before GUI wake, 72 after wake and 32 changes during creation. Passing includes reproducing the first-store timing limit and the missing transfer interrupt assertion.
+
+| Rendered controls | Captures |
+| --- | --- |
+| Menu and abort | [Shoot](replay/v23-shoot.png) · [Abort](replay/v23-abort.png) |
+| File callback | [Waiting](replay/v23-waiting.png) · [Resumed](replay/v23-resumed.png) |
+| Timer | [Early removal](replay/v23-early-timer.png) · [Held](replay/v23-timer-held.png) · [Released](replay/v23-timer-released.png) |
+
+Keep testing offline. The next test should follow shutdown through a paint that has already started. Check window retirement, event delivery and the underlying surface when the display is busy. Real preemption, media persistence, the external peer's decision, cache visibility, LCD scanout and physical power-off remain unverified. The early wait through 65,536 reads and the assertion after a lost transfer interrupt remain open. Never infer success or repeat an ambiguous command.
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]

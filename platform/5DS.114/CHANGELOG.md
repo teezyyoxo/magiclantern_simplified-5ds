@@ -471,3 +471,9 @@ Codex assisted with the V21 package, tests, screenshots and documentation under 
 [V22](phase4/README.md#v22-display-recovery-during-shutdown) adds 354 offline cases and 45 simulator captures. Shoot could open after the shutdown handler had answered the GUI stage. A later queued abort released the window while the Shoot pixels remained on the CPU surface. The [V14–V22 suite](phase4/README.md#running-v22) flags 59 blank frames among 141 captures. The camera application retains V21 behavior.
 
 Codex assisted with the V22 implementation, offline tests, captures and documentation under owner direction.
+
+## 2026-12-27 • V23 first menu attempt during shutdown
+
+[V23](phase4/README.md#v23-first-menu-attempt-during-shutdown) defers the first menu attempt during a normal shutdown request and suppresses it during execute or abort. All 282 shutdown overlaps kept the menu closed. In the [timing cases](phase4/README.md#power-changes-during-window-creation) a power change at the first pixel store still allowed the paint to finish. The [annotated index](phase4/replay/v23-blank-frames.md) explains 89 blanks among 189 captures.
+
+Codex assisted with the V23 implementation, tests, captures and documentation under owner direction.
