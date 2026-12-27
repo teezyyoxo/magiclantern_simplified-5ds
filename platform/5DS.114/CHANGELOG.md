@@ -497,3 +497,9 @@ Codex assisted with the V25 tests, builds, screenshots and documentation under o
 [V26](phase4/README.md#v26-shutdown-delivery-before-manager-dispatch) retains V25 application behavior. The local receiver accepted a new input with the first request active. The 320 additional schedules distinguish pending receives, subscriber completions and actual local transmit entries. The physical peer remains outside the replay. The [display index](phase4/replay/v26-display-observations.md) explains 182 blank and 15 partial images among 419 captures.
 
 Codex assisted with the V26 builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V27 shutdown timing and sender defaults
+
+[V27](phase4/README.md#v27-sender-state-during-normal-shutdown) retains V26 application behavior. In 248 new offline schedules the initial sender value allowed a local reply. An old GUI notification advanced 64 early replacements. All 16 late replacements waited for their own event. The physical peer’s ordering remains unknown. Four builds matched and the [display index](phase4/replay/v27-display-observations.md) explains 213 blank and 20 partial captures among 526 images.
+
+Codex assisted with the V27 builds, tests, screenshots and documentation under owner direction.

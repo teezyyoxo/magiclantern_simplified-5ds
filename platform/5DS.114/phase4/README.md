@@ -103,6 +103,24 @@ python3 -B phase4/test_v27_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD
 
 Read the `LIMIT` lines. A successful regression includes the known assertion when a transfer interrupt is withheld.
 
+### Screenshot review
+
+The regression ran in stages. The V14–V26 replay produced 419 images. The V27 baseline added 90, and the new sender tests added 17. All **526 simulator captures** matched the comparison set byte for byte. V27 contributed 71 complete Shoot frames, 31 blank frames and five partial frames. The verifier rejected eight substitutions among these images.
+
+> [!WARNING]
+> **213 blank frames need an explanation.** Across the full replay, 154 stopped before the initial reply, 55 reached a ready GUI with the menu blocked and four showed the restored dark background. The [display index](replay/v27-display-observations.md) pairs each observation with a rendered comparison. A blank capture at a completed menu checkpoint fails verification. These are CPU memory captures. They cannot confirm what the physical LCD shows.
+
+| Before the withheld display reply | Same GUI after the reply |
+| --- | --- |
+| ![Blank background at the pending reply](replay/v27-cancel-held.png) | ![Shoot after the GUI resumes](replay/v27-cancel-shoot.png) |
+
+> [!WARNING]
+> **20 more captures show a partial draw or restoration.** In the left image the first paint paused after 240 menu rows. The lower portion still shows the dark test background. The right image follows the same callback to completion.
+
+| Shutdown requested during the draw | After the draw returned |
+| --- | --- |
+| ![Top half of Shoot during the first paint](replay/v27-paint-normal-partial.png) | ![Completed Shoot menu after the paint callback](replay/v27-paint-normal-returned.png) |
+
 ## V26 shutdown delivery before manager dispatch
 
 ### Baseline
