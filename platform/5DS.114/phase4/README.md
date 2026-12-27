@@ -2,6 +2,39 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V20 file callbacks and cached shutdown requests
+
+**EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v20/5DS-114-v20-static-menu.BIN` is 245,280 bytes, SHA-256 `3d4b226d4477e8f1d8bed758a75b8f2a40271f54ecd651c77ad620797d818e3d`. All eight files matched across four builds. The application differs from V19 only in its version labels. Keep the ROM and package local.
+
+| New replay | Observation |
+| --- | --- |
+| [64 busy traces](test_file_busy.py) | The [file worker](replay/v20-busy-worker.png) cleared busy after the callback in 28 runs. It remained set through exit in 36 [inline runs](replay/v20-busy-inline.png). The flag alone cannot establish storage activity. |
+| [48 requests cached before subscription](test_cached_power.py) | The subscriber ran during registration in all 48. Only the [current property](replay/v20-cached-current.png) generated a completion post for the cached request. The [inactive property](replay/v20-cached-inactive.png) had the same pixels. The harness supplied the cache and the normal execute event. |
+| [36 abort timer schedules](test_inline_timer.py) | Four controls had no GUI hold. In 32 cases the GUI dropped its hold on the first wake after the timer reply. Half of those wakes ran with the retired object inaccessible. One transfer per case and no duplicate controller dispatch. |
+
+| Waiting for the timer callback | GUI woke after modeled task retirement |
+| --- | --- |
+| ![Held request](replay/v20-timer-held.png) | ![Released request](replay/v20-timer-released.png) |
+
+These are identical 960×540 CPU surfaces. The timer cases use the post-paint power fixture. The checks observe the GUI receive timeout and pending state independently of the pixels. Separate controls cover [early removal](replay/v20-early-timer.png), [delayed media](replay/v20-waiting.png) and [resumption](replay/v20-resumed.png).
+
+### Running V20
+
+From `platform/5DS.114`, set `ROM` to the private 1.1.4 ROM1 path and `PRISM_TREE` to the Prism checkout. Use Arm GNU 13.3 and Ghidra 12.2 for the build. The tests here used Python 3.13.4 with Unicorn 2.1.4. Keep the saved V14–V19 packages under `build`. Set `REBUILD` and `CAPTURES` to fresh directories.
+
+```sh
+make prism-v20 prism-v20-validate ROM="$ROM"
+make prism-v20-test ROM="$ROM"
+python3 -B phase4/build_v20.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v20_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+The [extended suite](test_v20_suite.py) runs the new cases and prior replay schedules on V20, then checks the archived V14–V19 packages in separate processes. It checks 25 current and 40 historical PNGs, rejects damaged copies of the eight current files and compares the application with V19. Repeat `--compare` for additional builds. Read all `LIMIT` lines.
+
+A missing startup response can still stall before GUI startup. A missing interrupt after submission still leads to the Canon timeout and a termination request. Never retry an ambiguous transfer. The model cannot confirm physical switch delivery, persistence, cache visibility, LCD scanout or safe power-off. Keep testing offline.
+
+Codex assisted with the V20 replay, package, captures and documentation under owner direction.
+
 ## V19 startup service availability
 
 **Offline only · EOS 5DS 1.1.4.** The complete local package at `build/prism-v19/5DS-114-v19-static-menu.BIN` is 245,280 bytes, SHA-256 `c67e743e7484d80d06a369429420fbbaf68382e1538be1c58d5fa4e40a335510`. The inner application differs from V18 by two version-label bytes. All eight files matched across four builds. Keep the private ROM and package local.

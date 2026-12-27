@@ -453,3 +453,9 @@ Codex produced the V18 package, tests, captures and documentation with owner dir
 [V19](phase4/README.md#v19-startup-service-availability) follows the Canon startup sequencer through file service creation, shutdown registration and GUI startup. The tests distinguish a queued registration from a delivered token and exercise 72 early power events. The immediate file callback left the busy flag set in replay. The V14–V19 suite verifies 40 simulator screenshots. The camera-side behavior remains unchanged from V18.
 
 Codex produced the V19 package, tests, captures and documentation under owner direction.
+
+## 2026-12-27 • V20 file callbacks and cached shutdown requests
+
+[V20](phase4/README.md#v20-file-callbacks-and-cached-shutdown-requests) adds 148 offline cases and 25 simulator captures. The file worker cleared busy after its callback. An inline reply left it set through exit. Registration delivered an already cached request. The GUI released a deferred abort on its next wake after the timer reply. The application retains V19 behavior.
+
+Codex assisted with the V20 package, tests, captures and documentation under owner direction.
