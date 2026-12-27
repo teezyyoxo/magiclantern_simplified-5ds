@@ -32,6 +32,13 @@ The [ARM](replay/v23-startup-arm.png) and [Thumb](replay/v23-startup-thumb.png) 
 
 The earlier [V22 comparison](#gui-wake-with-the-registered-owners) shows the late opening on the same schedules. All 282 V23 shutdown overlaps kept the menu closed. Missing replies and lost interrupts still count as unresolved outcomes.
 
+### Cancellation after the GUI is ready
+
+> [!WARNING]
+> **Blank while waiting for cancellation.** [After four ordinary inputs](replay/v23-cancel-pending.png) the GUI was ready but the normal request was still active. The simulator's neutral surface remained untouched. [The same GUI opened Shoot](replay/v23-cancel-resumed.png) once after the peer canceled and Canon handled the next input. A canceled request alone does not wake the GUI.
+
+The [late cancellation test](test_late_cancel.py) covers 72 schedules. All 18 ordinary input cases opened once and dismissed cleanly. In 54 cases a dismissal key consumed the opportunity and the next ordinary input did not reopen it. Each input passed through the stock handler. The deferred path retains the cooperative wait callback for the duration of that handler. A stop consumed inside the wait also retires the deferred attempt.
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]

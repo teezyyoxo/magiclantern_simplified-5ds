@@ -10,10 +10,10 @@ OUTPUTS = {src: name.replace("v10", TAG) for src, name in shared.OUTPUTS.items()
 EXTRA = shared.EXTRA + ("underlay", "stage_window", "gui_wait", "owner", "backlog", "used", "stop_pending",
                         "wait_count", "previous_message", "watch", "media_hold", "v17_gui_timeout", "deferred")
 PINS = {
-    "v23.bin": "2c92641f3f962d757a6d73b5c782f97fa731d3646b61a1ec0ac66f2fc2c95331",
-    PACKAGE: "fe9a6d5effb3fbdcd5688df89431dfcfb953c4ae7b5b90b953b87da6211180c5",
+    "v23.bin": "6b65841e0bc537e0d9d44b93758b10f937664adbf26322f375828ac53709e4f1",
+    PACKAGE: "a7a2ba2a0e1fcc807a7dac474e06fb13ec51b87761a62bcbd8df85f9409bc414",
 }
-RECORD_HASH = "a439b918d3d0ab6be8816d8a1683f8b3ce676fca8bf9b9d5bda3927be8f8c754"
+RECORD_HASH = "bf44fde845353b772428565d1478c6509f9df8f62279380f7909aec587e994d9"
 
 if __name__ == "__main__":
     shared.verify(Path(sys.argv[1]), Path(sys.argv[2]), profile=sys.modules[__name__])

@@ -237,7 +237,13 @@ void v10_event(int type, int param, handler stock, struct event *event)
 
     /* The handler may consume its payload. Only the saved type survives. */
 #ifdef PRISM_5DS_V12
-    int armed = attempted && !stopping && type != GUI_INIT && enter_wait();
+    int initialized = attempted;
+#ifdef PRISM_5DS_V23
+    /* GUI startup has returned even if the menu is still waiting for
+     * cancellation. Preserve ordinary cooperative display waits. */
+    initialized |= deferred;
+#endif
+    int armed = initialized && !stopping && type != GUI_INIT && enter_wait();
 #endif
     stock(event);
 #ifdef PRISM_5DS_V12

@@ -205,6 +205,10 @@ static void leave_wait(void)
     owner = 0;
     if (stop_pending) {
         stop_pending = 0;
+#ifdef PRISM_5DS_V23
+        deferred = 0;
+        attempted = 1;
+#endif
         retire(&panel, 1);
     }
 }
