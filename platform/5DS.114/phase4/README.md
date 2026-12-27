@@ -55,6 +55,22 @@ V28 ran 80 more schedules with a simulated sender that waits for a complete outg
 
 The two acknowledgements have the same contents in these runs. The sender would need the surrounding sequence to distinguish them. A silent result covers only the observation interval. None of the 80 schedules submitted a final power command. The simulator cannot tell us which waiting rule or completion flags the real sender uses.
 
+### What a recording would have to distinguish
+
+The first nine serial word pairs were identical under three different GUI schedules in each of 16 comparisons. The test checked both reads of every input word and each outgoing data register write. It supplied a normal request, a cancellation ending in 0 and a replacement. The local output data words were all zero over that interval. Timing and separate signal lines were outside this comparison.
+
+| Original request when cancellation begins | Runs | Result |
+| --- | ---: | --- |
+| [GUI event still queued](replay/v28-words-early-0.png) or [queued with completion requested](replay/v28-words-early-1.png) | 16 | The old event advanced the replacement. |
+| [GUI event delivered](replay/v28-words-delivered-0.png) or [delivered with completion requested](replay/v28-words-delivered-1.png), callback still due | 16 | The old event advanced the replacement. |
+| [State 2 queued](replay/v28-words-queued-0.png) or [acknowledgement queued](replay/v28-words-queued-1.png), awaiting output clocks | 16 | The replacement waited for its own event. |
+
+| Original GUI event pending | Original state change queued locally |
+| --- | --- |
+| ![Old event advances replacement](replay/v28-words-early-0.png) | ![Replacement waits with the same words on the serial link](replay/v28-words-queued-0.png) |
+
+A recording of those three incoming messages before the first outgoing reply would establish that the peer sent them without waiting for that reply. **The message order alone would not establish which request the GUI callback advanced.** That requires a time correlation with the controller callback or equivalent evidence of the local request state. These 48 runs test the distinction without assuming the peer’s policy.
+
 ## V27 sender state during normal shutdown
 
 ### Startup data and the V26 controls
