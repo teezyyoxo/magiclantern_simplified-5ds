@@ -65,6 +65,17 @@ The replay schedules cancellation either during the paint or after the callback 
 > [!WARNING]
 > **Two dark startup comparisons.** The [early wait](replay/v24-cancel-held.png) still needed the first display reply before [Shoot opened](replay/v24-cancel-shoot.png). The [ready GUI](replay/v24-cancel-pending.png) had deferred its first attempt until cancellation and [ordinary input](replay/v24-cancel-resumed.png). In these two comparisons cancellation happened before the menu opened.
 
+### Shutdown during a later redraw
+
+> [!WARNING]
+> **The horizontal gap in the first image is a partial redraw.** The simulator cleared 96 rows as a stand-in for a stock background fill. The stop arrived after 48 of them had been painted again. The next image is the same CPU surface when the callback returned.
+
+| Midway through a clipped redraw | Redraw returned, still linked | Stock event handled, released |
+| --- | --- | --- |
+| ![Half the cleared rows restored](replay/v24-redraw-partial.png) | ![Complete Shoot after the redraw](replay/v24-redraw-returned.png) | ![Complete pixels after window retirement](replay/v24-redraw-retired.png) |
+
+All 48 [redraw cases](test_active_redraw.py) finished the requested area before release. The replay exercised full and clipped draws with a stop at the first, middle or last pixel. With both routes and both ring states, the existing window stayed linked until the pending event was dispatched. The test invokes the draw dispatcher directly and models scheduling.
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply
