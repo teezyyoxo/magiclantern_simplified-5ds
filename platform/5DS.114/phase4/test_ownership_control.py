@@ -13,6 +13,7 @@ from test_v13 import EXECUTE, REQUEST
 class RegisteredLink(Serial):
     defer_edge = False
     prepared = False
+    register_early = True
     registered = False
 
     def __init__(self, data, packets, thumb, flag, busy):
@@ -20,6 +21,9 @@ class RegisteredLink(Serial):
         self.source, self.count, self.slots, self.busy, self.is_abort = data[0], HALF, 2, busy, False
         super().__init__(data, packets, thumb, *SCHEDULES[0])
         self.prepare(self.source, False)
+        if not self.register_early:
+            v.require(not self.load(0x4914), "unexpected subscriber")
+            return
         self.install()
         v.require(self.load(0x4914) == TOKEN and self.load(TOKEN+4) == 0xfe0f2c7b,
                   "missing original power registration")

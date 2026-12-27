@@ -394,6 +394,8 @@ prism-v29-test:
 	python3 -B phase4/test_v29.py "$(PRISM_V29_OUT)" "$(ROM)"
 	python3 -B phase4/test_ownership.py "$(PRISM_V29_OUT)" "$(ROM)"
 	python3 -B phase4/test_owned_post.py "$(PRISM_V29_OUT)" "$(ROM)"
+	python3 -B phase4/test_owner_limits.py "$(PRISM_V29_OUT)" "$(ROM)"
+	python3 -B phase4/test_bound_abort.py "$(PRISM_V29_OUT)" "$(ROM)"
 
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9

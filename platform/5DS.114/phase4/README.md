@@ -74,6 +74,25 @@ Each row covers 16 runs across ordinary shutdown, three replacement schedules, b
 > [!WARNING]
 > A lost interrupt after submission still reaches Canon’s assertion. The CPU surface can look identical in the successful and failed replays. Neither outcome verifies physical power-off.
 
+### Registration, cancellation and capacity
+
+In 28 boundary runs, the tests delayed registration, withheld the last subscriber list link, canceled without replacing, repeated a callback number, kept multiple controller records pending, filled all 32 slots and forced the request counter to its maximum. The active subscriber remained untouched when its list was incomplete. In both late-registration cases, a later ordinary event gave the GUI a quiet point to bind before the first request. The replacement then passed the reverse callback test.
+
+| Late registration followed by a quiet event | Incomplete list, completed before the next event |
+| --- | --- |
+| ![Late registration before the first managed request](replay/v29-limit-late.png) | ![Incomplete subscriber left alone until the next dispatch](replay/v29-limit-incomplete.png) |
+
+The [canceled callback](replay/v29-limit-cancel.png) and [repeated number](replay/v29-limit-duplicate.png) made no additional posts. With [31 earlier replies outstanding](replay/v29-limit-missing.png), the 32nd callback advanced its own request. Releasing all earlier replies afterward left the result unchanged.
+
+> [!WARNING]
+> **Two tests deliberately stall.** The [33rd simultaneous reply](replay/v29-limit-full.png) could not acquire a controller slot. At [counter exhaustion](replay/v29-limit-overflow.png) the next stop received no number. Both retained the wait and made no post. These limits protect identity but do not guarantee progress. A request before binding still lacks a tracked identity.
+
+Eight additional abort replays ran with the V29 wrapper active. They retained the original abort object, created no normal stop number and released the window once. Each submitted one command. Four completed with a transfer interrupt and four reproduced the existing assertion without it.
+
+| Abort with completion | Abort with lost interrupt |
+| --- | --- |
+| ![Abort retained its own controller record](replay/v29-bound-abort-done.png) | ![Same pixels at the missing-interrupt assertion](replay/v29-bound-abort-lost.png) |
+
 ## V28 shutdown timing on the peer link
 
 ### What the available evidence shows
