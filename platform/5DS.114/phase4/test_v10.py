@@ -67,6 +67,9 @@ class Boot(Window):
                           (0xfe12b89a, 0xfe12b8ec), (0xfe2fe6da, 0xfe2fe860),
                           (0xfe12b53a, 0xfe12b580), (0xfe12b7e8, 0xfe12b800)])
 
+    def start_core(self, s):
+        self.cpu.emu_start(CORE, s["sync_caches"], count=100000)
+
     def boot(self, rom, s):
         m = self.cpu
         m.mem_map(0, 0x4000, RX)
@@ -87,7 +90,7 @@ class Boot(Window):
             m.hook_add(UC_HOOK_CODE, self.visit, name, begin=s[name], end=s[name])
         m.reg_write(UC_ARM_REG_SP, STACK)
         m.mem_write(s["_bss_start"], b"\xa5" * (s["_bss_end"] - s["_bss_start"]))
-        m.emu_start(CORE, s["sync_caches"], count=100000)
+        self.start_core(s)
         v.require(m.reg_read(UC_ARM_REG_PC) == s["sync_caches"], "core startup")
         reloc, end = s["_reloc"], s["_bss_end"]
         v.check_relocated(rom[0xa0000:0xa0140] + rom[0xee2fc:0xee39c],
