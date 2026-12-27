@@ -205,7 +205,7 @@ class Cooperative(Passive):
                       "callback touched display state")
 
 
-def before_ready(r):
+def before_ready(r, *, queued=1):
     # Both original producers use their direct callback path if GUI
     # initialization has not set the ready bit yet.
     v.require(not r.load(READY), "expected pre-init state")
@@ -220,7 +220,7 @@ def before_ready(r):
         r.cpu.mem_write(state, words(r.load(0xfe744388), 1, 0, queue, 0, 0, 3, 1, 0x8000))
         r.call(entry, (callback, 0x8000, 0), 0, (LOG, (0x85, 3), 0),
                (LOG, (0, 2), 0), (LOG, (0, 3), 0), *LOCK, (0xfe3f4490, (queue, 1), 0))
-        v.require(not r.load(state + 32) and r.load(GUI + 12) == 1, "early completion")
+        v.require(not r.load(state + 32) and r.load(GUI + 12) == queued, "early completion")
     print("PASS: stock direct suspend and abort callbacks before GUI readiness")
 
 
