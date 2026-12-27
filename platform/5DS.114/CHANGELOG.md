@@ -483,3 +483,11 @@ Codex assisted with the V23 implementation, tests, captures and documentation un
 [V24](phase4/README.md#v24-shutdown-during-painting-and-window-retirement) lets the first paint return before releasing a linked window on execute or abort. Dismissal skips restoration when shutdown is already visible. The 432 additional schedules include [64 cancellations](phase4/README.md#cancellation-with-a-queued-stop) where a previously queued stop still reached the controller notification. The [display index](phase4/replay/v24-display-observations.md) explains 120 blank and five partial frames among 253 captures.
 
 Codex assisted with the V24 implementation, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V25 registered shutdown ordering
+
+[V25](phase4/README.md#v25-shutdown-after-cancellation) retains V24 behavior with new version labels. The 204 additional cases cover the idle controller and registered property manager. The receive handler logged a diagnostic and forwarded a cancellation while the earlier property was active. In 24 registered replacement cases the old notification advanced the newer request. The simulated peer supplied those messages. Physical timing remains unknown.
+
+The [display index](phase4/replay/v25-display-observations.md) explains 151 blank and 10 partial observations in the 329-image regression. See the [camera test checklist](phase4/README.md#camera-test-checklist) before considering hardware work.
+
+Codex assisted with the V25 tests, builds, screenshots and documentation under owner direction.

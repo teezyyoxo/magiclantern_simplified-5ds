@@ -6,7 +6,7 @@ The [ordinary application](#application-compile-and-link-status) now links. Its 
 
 ### What the GUI delivers
 
-A stop arrives while Shoot is being painted. The simulated power manager cancels it before GUI dispatch. In all 64 schedules the GUI still delivered the stop and released the menu window once. The normal request slot was empty. This is the point at which V24 stopped observing the event.
+A stop arrives while Shoot is being painted. The replay calls the cancellation handler before GUI dispatch. In all 64 schedules the GUI still delivered the stop and released the menu window once. The normal request slot was empty. This is the point at which V24 stopped observing the event.
 
 > [!WARNING]
 > **Partial frame at left.** The simulator paused before row 241 of the menu. The dark lower half is the test background. The next two captures show the completed CPU surface. Releasing the window leaves the same pixels behind. These screenshots say nothing about physical LCD output or whether it is safe to power off.
@@ -15,7 +15,7 @@ A stop arrives while Shoot is being painted. The simulated power manager cancels
 | --- | --- | --- |
 | ![Half-painted Shoot](replay/v25-cancel-paint-partial.png) | ![Completed Shoot](replay/v25-cancel-paint-returned.png) | ![Preserved surface after release](replay/v25-cancel-paint-delivered.png) |
 
-The V25 application differs from V24 only in its version labels. Three local builds matched across all eight files. The 245,600-byte package has SHA-256 `5ea35309f921415c2a68d3633d402554be7c23b1b235cfde181b028588340804`. Keep it offline.
+The V25 application differs from V24 only in its version labels. Four local builds matched across all eight files. The 245,600-byte package has SHA-256 `5ea35309f921415c2a68d3633d402554be7c23b1b235cfde181b028588340804`. Keep it offline.
 
 ### Can the earlier notification advance a second request?
 
@@ -103,6 +103,17 @@ python3 -B phase4/test_v25_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD
 ```
 
 The 204 new schedules comprise 108 controller cases and 96 registered manager cases. The suite checks observations including known failure paths. Read the `LIMIT` lines and the capture directory’s `README.md`. The build from ML commit `3b1a50075` matched all eight saved files. The validator rejected eight damaged copies, each with a different file changed.
+
+### Screenshot review
+
+The V14–V25 regression and both new ordering tests ran in separate stages. All **329 captures matched** the independent comparison set. V25 contributed 76 images, including 40 complete Shoot surfaces. Eight additional checks substituted incorrect screenshots in memory. The verifier rejected all eight.
+
+> [!WARNING]
+> **151 blank and 10 partial frames need context.** The [display index](replay/v25-display-observations.md) explains each stop and links a completed comparison. V25 accounts for 31 blank and five partial frames. Below, a dismissal is interrupted halfway through restoring the original dark background. The last image is blank because restoration finished. The test separately checks that the window was released once.
+
+| Before dismissal | Halfway through restoring the background | After restoration |
+| --- | --- | --- |
+| ![Shoot before dismissal](replay/v25-dismiss-start.png) | ![Partially restored background](replay/v25-dismiss-restore-partial.png) | ![Blank restored test background](replay/v25-dismiss-restore-retired.png) |
 
 ## V24 shutdown during painting and window retirement
 
