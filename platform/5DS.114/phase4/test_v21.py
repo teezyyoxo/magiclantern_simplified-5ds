@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""EOS 5DS 1.1.4. Empty property lists, owner replies and prior controls on V21."""
+from pathlib import Path
+import sys
+
+import test_owner_reply
+import test_power_inbox
+import test_v20
+import verify_v21
+
+
+def main(out, rom_path, dest=None):
+    for test in (test_power_inbox, test_owner_reply):
+        print("RUN", test.__name__, flush=True)
+        test.main(out, rom_path, dest)
+    test_v20.main(out, rom_path, dest, profile=verify_v21)
+
+
+if __name__ == "__main__":
+    main(*(Path(arg) for arg in sys.argv[1:]))

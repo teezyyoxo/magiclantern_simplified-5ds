@@ -62,7 +62,7 @@ class Inline(Deferred):
                   "unexpected display, controller or file activity")
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile):
     if dest:
         neutral()
     rom, core, symbols, _, _ = bundle(out, rom_path, profile)

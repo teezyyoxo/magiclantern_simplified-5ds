@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+"""Verify V21 and the V14–V20 controls, with a blank-frame report."""
+from hashlib import sha256
+
+from test_v19_suite import BLANK, EMPTY_FRAME, PNG, SHOOT, main, v
+import verify_v21
+
+HELD = BLANK | {"busy-worker", "busy-inline", "cached-current", "cached-inactive",
+                "inbox-before", "inbox-link", "owner-silent", "owner-execute"}
+VISIBLE = SHOOT | {"timer-held", "timer-released"}
+
+
+def reason(case):
+    if case in {"before-services", "ordered-wait", "before-shoot"}:
+        return "The first frame reply was withheld before Shoot could open."
+    if case.startswith(("pre-gui-", "power-", "busy-")):
+        return "Shutdown ran while the first display frame remained pending."
+    if case.startswith(("cached-", "inbox-")):
+        return "Registration was traced while the GUI awaited its first frame."
+    if case.startswith("owner-"):
+        return "Owner response traced before first paint. See the log for transfer status."
+    raise AssertionError("unexplained blank frame " + case)
+
+
+def report(root):
+    rows = []
+    images = sorted(root.rglob("*.png"))
+    for path in images:
+        tag, case = path.stem.split("-", 1)
+        digest = sha256(path.read_bytes()).hexdigest()
+        if digest == PNG:
+            v.require(case not in HELD, path.name + " unexpected first paint")
+            continue
+        v.require(digest == EMPTY_FRAME and case in HELD, path.name + " unexplained surface")
+        control = path.with_name(tag + "-display-ready.png")
+        v.require(sha256(control.read_bytes()).hexdigest() == PNG, "missing rendered control")
+        link = path.relative_to(root).as_posix()
+        ref = control.relative_to(root).as_posix()
+        rows.append(f"| [{path.name}]({link}) | {reason(case)} | [Shoot]({ref}) |")
+    v.require(len(images) == 94 and len(rows) == 36, "unexpected replay totals")
+    lines = ["# Display observations", "", "> [!WARNING]",
+             f"> **{len(rows)} blank frames out of {len(images)} captures.** "
+             "These runs withheld the first frame reply. Each control is a separate run.",
+             "> A blank after display readiness fails verification. LCD scanout remains unknown.",
+             "", "| Blank frame | Reason for the stop | Ready control |", "| --- | --- | --- |"]
+    (root / "README.md").write_text("\n".join(lines + rows) + "\n", encoding="utf-8")
+    print("WARNING: review", len(rows), "blank observations in", root / "README.md")
+
+
+if __name__ == "__main__":
+    report(main(profile=verify_v21, prior="v20", blank=HELD, shoot=VISIBLE))

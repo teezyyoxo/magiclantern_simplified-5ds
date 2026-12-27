@@ -34,7 +34,9 @@ def current(out, rom, dest, tag, blank, shoot):
                 for name in blank | shoot}
     v.require({p.name for p in dest.iterdir()} == set(expected), tag + " capture set")
     for name, digest in sorted(expected.items()):
-        v.require(sha256((dest / name).read_bytes()).hexdigest() == digest, name + " changed")
+        actual = sha256((dest / name).read_bytes()).hexdigest()
+        v.require(actual != EMPTY_FRAME or digest == EMPTY_FRAME, name + " unexpectedly blank")
+        v.require(actual == digest, name + " changed")
         print("PASS: simulator PNG", name)
 
 
@@ -82,6 +84,7 @@ def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT):
         result.check_returncode()
     v.require(digests(out, files) == before, "input package modified")
     print(f"PASS: V14-{tag.upper()} offline suite. Review LIMIT lines before interpreting results.")
+    return args.captures
 
 
 if __name__ == "__main__":

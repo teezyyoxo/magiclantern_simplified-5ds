@@ -290,6 +290,16 @@ prism-v20-validate:
 prism-v20-test:
 	python3 -B phase4/test_v20.py "$(PRISM_V20_OUT)" "$(ROM)"
 
+# V21 keeps the power queue replay isolated from ordinary builds.
+PRISM_V21_OUT ?= $(CURDIR)/build/prism-v21
+.PHONY: prism-v21 prism-v21-validate prism-v21-test
+prism-v21:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v21.py "$(PRISM_V21_OUT)" "$(ROM)"
+prism-v21-validate:
+	python3 -B phase4/verify_v21.py "$(PRISM_V21_OUT)" "$(ROM)"
+prism-v21-test:
+	python3 -B phase4/test_v21.py "$(PRISM_V21_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test
