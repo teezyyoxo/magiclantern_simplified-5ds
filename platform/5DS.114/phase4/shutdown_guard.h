@@ -146,6 +146,14 @@ static int quiet_sequence_log(void)
  * observation and the poll. Only the exact watched slot can be stale. */
 static int retired_event(u32 address, u32 kind)
 {
+#ifdef PRISM_5DS_V17
+    if (media_hold.state) {
+        /* A second lifecycle record cannot authorize a second send.
+         * A different sequence invalidates the old pending work. */
+        if (kind == 0x20 && WORD(0x4910) == media_hold.state) return 1;
+        media_hold.state = 0;
+    }
+#endif
 #ifdef PRISM_5DS_V16
     if (kind == 0x20 && abort_record == address) return retired_abort();
 #endif

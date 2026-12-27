@@ -4,6 +4,10 @@
  * Never follow the published pointer on this path: it can survive free.
  */
 static u32 abort_record, abort_state;
+#ifdef PRISM_5DS_V17
+static int abort_timer_clear(void);
+static int timer_owns_abort;
+#endif
 
 static int hold_abort(u32 address)
 {
@@ -13,6 +17,13 @@ static int hold_abort(u32 address)
     if (!s) return 0;
     abort_record = address;
     abort_state = s;
+#ifdef PRISM_5DS_V17
+    /* FE46DA1A unlinks before FE46DA28 invokes. Once observed,
+     * disappearance alone cannot hand ownership to CtrlSrv. */
+    u32 saved = ((save_fn)0xfe3f4440)();
+    timer_owns_abort = !abort_timer_clear();
+    ((restore_fn)0xfe3f4448)(saved);
+#endif
     return 1;
 }
 
@@ -55,7 +66,7 @@ static int abort_timer_clear(void)
  * queue address. Require the exact waiting task on the ten-slot queue
  * before touching the sequence. A wake or an ambiguous identity vetoes
  * forwarding. No service call or dispatch while locally masked. */
-static int abort_waiting(u32 t, u32 s)
+static int abort_waiting(u32 t, u32 s, const struct gui_record *event)
 {
     typedef u32 (*lookup_fn)(u32);
     u32 id = WORD(t+0x40);
@@ -71,13 +82,19 @@ static int abort_waiting(u32 t, u32 s)
     /* FE31D76C clears the busy flag after returning from the media
      * callback. Its absence alone is never authority to complete. */
     u32 fm = WORD(0x50b0);
-    if (!span(fm, 0x214) || WORD(fm+0x208) || !abort_timer_clear()) return 0;
+    if (!span(fm, 0x214) || !abort_timer_clear()) return 0;
+#ifndef PRISM_5DS_V17
+    if (WORD(fm+0x208)) return 0;
+#endif
     u32 queue = WORD(s+12);
     return WORD(s+8) == id*2 && queue && !(queue & 1) &&
         FN(lookup_fn, 0x800052d2)(queue >> 1) == q &&
-        gui_stage((const struct gui_record *)abort_record);
+        gui_stage(event);
 }
 
+#ifdef PRISM_5DS_V17
+#include "media_hold.h"
+#else
 static int retired_abort(void)
 {
     u32 s = abort_state, t = abort_receiver(s);
@@ -85,9 +102,10 @@ static int retired_abort(void)
     if (t) {
         u32 saved = ((save_fn)0xfe3f4440)();
         live = shutdown_record((const volatile struct gui_record *)abort_record) &&
-            abort_waiting(t, s);
+            abort_waiting(t, s, (const struct gui_record *)abort_record);
         ((restore_fn)0xfe3f4448)(saved);
     }
     abort_record = 0;
     return !live;
 }
+#endif

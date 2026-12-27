@@ -127,7 +127,17 @@ void ml_gui_main_task()
         }
         ml_gui_running = 1;
         event = NULL;
+#ifdef PRISM_5DS_V17
+        /* A finite receive while an abort waits on the file manager
+         * still accepts input. Timeout 9 leaves the queue untouched. */
+        extern uint32_t v17_gui_timeout(struct msg_queue *);
+        uint32_t timeout = v17_gui_timeout(queue);
+        int result = msg_queue_receive(queue, &event, timeout);
+        if (timeout && result == 9) continue;
+        if (result)
+#else
         if (msg_queue_receive(queue, &event, 0))
+#endif
         {
             ml_gui_running = 0;
             msleep(20);

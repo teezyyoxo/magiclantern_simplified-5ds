@@ -41,6 +41,9 @@ static int shutdown_record(const volatile struct gui_record *e)
  * dispatch. Do not consume routine input just because a refresh is slow. */
 static void service_shutdown(void)
 {
+#ifdef PRISM_5DS_V17
+    if (media_hold.state) return;
+#endif
 #ifdef PRISM_5DS_V16
     /* Preserve the first held abort across timeouts and earlier keys.
      * No more polls until ordinary dispatch sees that exact record. */

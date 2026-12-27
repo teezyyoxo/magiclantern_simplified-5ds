@@ -160,8 +160,8 @@ class Held(MediaReplies):
         print("PASS: display recovery", case, "one transfer and exit" if live else "no forwarding")
 
 
-def main(out, rom_path, dest=None):
-    test_v15.main(out, rom_path, dest, profile=profile, replay=Held, abort_cases=())
+def main(out, rom_path, dest=None, *, profile=profile, replay=Held, recovery_pending=True):
+    test_v15.main(out, rom_path, dest, profile=profile, replay=replay, abort_cases=())
     if dest:
         return
     rom, core, symbols, _, _ = base.bundle(out, rom_path, profile)
@@ -169,7 +169,7 @@ def main(out, rom_path, dest=None):
     pixels = expected_pixels(core, symbols)
 
     def new(case):
-        r = Held(rom, core, symbols, packets)
+        r = replay(rom, core, symbols, packets)
         r.start(pixels)
         r.prepare(rom, True)
         r.use_timer = case not in ("no-timer", "freed", "replaced", "duplicate", "broken-list")
@@ -192,9 +192,10 @@ def main(out, rom_path, dest=None):
                 v.require(r.load(CLOCK) < 2000, "clock did not wrap")
             print("LIMIT:", case, "GUI stage remains pending without display or GUI timer")
     for case in ("different-poll", "coincident", "freed", "replaced", "duplicate",
-                 "broken-list", "armed", "pending",
-                 "returned", "no-timer"):
+                 "broken-list", "armed", "returned", "no-timer"):
         new(case).recovery(pixels, case)
+    if recovery_pending:
+        new("pending").recovery(pixels, "pending")
 
 
 if __name__ == "__main__":
