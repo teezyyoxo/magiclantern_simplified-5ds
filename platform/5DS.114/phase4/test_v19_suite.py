@@ -44,31 +44,24 @@ def current(out, rom, dest, tag, blank, shoot, samples=None):
         print("PASS: simulator PNG", name)
 
 
-def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT, prior_core=None, samples=None,
-         followups=None):
+def check_package(build, rom, profile, prior, prior_core=None, compare=()):
+    """Check a single version independently of the replay scheduling order."""
     tag = profile.TAG
     files = {*profile.OUTPUTS.values(), "replay.json", "SHA256SUMS"}
-    parser = argparse.ArgumentParser(description=f"Verify {tag} and earlier offline replays")
-    parser.add_argument("build", type=Path, help=f"directory containing prism-v14 through prism-{tag}")
-    parser.add_argument("rom", type=Path)
-    parser.add_argument("captures", type=Path, help="fresh output directory")
-    parser.add_argument("--compare", type=Path, action="append", default=[])
-    args = parser.parse_args()
-    v.require(not args.captures.exists(), "choose a fresh capture directory")
-    out = args.build / f"prism-{tag}"
+    out = build / f"prism-{tag}"
     before = digests(out, files)
     compared = {out.resolve()}
-    for other in args.compare:
+    for other in compare:
         v.require(other.resolve() not in compared and digests(other, files) == before,
                   "duplicate or mismatched comparison directory")
         compared.add(other.resolve())
         print("PASS: eight matching files in", other)
-    check_corruption(out, args.rom, profile, files)
+    check_corruption(out, rom, profile, files)
 
     def labels(version):
         return f"{version.upper()} static Shoot\0{version}.5DS.114".encode("ascii")
 
-    old = (args.build / f"prism-{prior}" / f"{prior}.bin").read_bytes()
+    old = (build / f"prism-{prior}" / f"{prior}.bin").read_bytes()
     new = (out / f"{tag}.bin").read_bytes()
     if prior_core is None:
         v.require(old.count(labels(prior)) == 1 and old.replace(labels(prior), labels(tag))
@@ -80,6 +73,20 @@ def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT, prior_core=N
                   old.count(labels(prior)) == new.count(labels(tag)) == 1 and
                   old.replace(labels(prior), labels(tag)) != new, "expected distinct pinned builds")
         print("PASS:", prior, "and", tag, "distinct application digests and labels")
+    return out, files, before
+
+
+def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT, prior_core=None, samples=None,
+         followups=None):
+    tag = profile.TAG
+    parser = argparse.ArgumentParser(description=f"Verify {tag} and earlier offline replays")
+    parser.add_argument("build", type=Path, help=f"directory containing prism-v14 through prism-{tag}")
+    parser.add_argument("rom", type=Path)
+    parser.add_argument("captures", type=Path, help="fresh output directory")
+    parser.add_argument("--compare", type=Path, action="append", default=[])
+    args = parser.parse_args()
+    v.require(not args.captures.exists(), "choose a fresh capture directory")
+    out, files, before = check_package(args.build, args.rom, profile, prior, prior_core, args.compare)
 
     # Separate processes isolate capture settings. Give the historical runs
     # a separate directory and print their log as a unit, even on failure.

@@ -71,6 +71,34 @@ The first nine serial word pairs were identical under three different GUI schedu
 
 A recording of those three incoming messages before the first outgoing reply would establish that the peer sent them without waiting for that reply. **The message order alone would not establish which request the GUI callback advanced.** That requires a time correlation with the controller callback or equivalent evidence of the local request state. These 48 runs test the distinction without assuming the peer’s policy.
 
+### Camera test checklist
+
+- [x] Reach Shoot from both startup modes in simulation. Recheck shutdown during a draw and single release of the menu window.
+- [x] Exercise 160 additional schedules through the local serial handlers. Distinguish the original reply from the cancellation reply, and the callback time from the observed data words.
+- [x] Compare the V28 application against V27 and verify the bundle. Each of the seven V22–V28 package checks rejected changes to all eight files individually.
+- [ ] Identify the 5DS sender’s actual flags and waiting rule. If cancellation can precede the original reply, correlate it with the local callback or handle that ordering safely without losing a valid shutdown.
+- [ ] Resolve the lost transfer interrupt after submission and account for outstanding media writes. Never infer completion or retry an ambiguous transfer.
+- [ ] Review startup stalls, preemption and display memory lifetime. Agree on the scope, stop conditions and recovery steps for a limited trial.
+
+| ARM startup | Thumb startup |
+| --- | --- |
+| ![Shoot after ARM entry](replay/v28-startup-arm.png) | ![Shoot after Thumb entry](replay/v28-startup-thumb.png) |
+
+**Camera testing remains on hold.** V8b is the last hardware evidence. Physical switch timing, shutdown, cache visibility and LCD scanout remain unverified. No camera or SD card operations were performed.
+
+### Reproduction
+
+From `platform/5DS.114`, set `ROM` to the private 1.1.4 ROM1 file and `PRISM_TREE` to the Prism checkout. Retain V14–V27 in `build` and set `REBUILD` and `CAPTURES` to fresh directories. The builds used Arm GNU 13.3 and Ghidra 12.2. The replay uses Python and Unicorn.
+
+```sh
+make prism-v28 prism-v28-validate ROM="$ROM"
+make prism-v28-test ROM="$ROM"
+python3 -B phase4/build_v28.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v28_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD" --jobs 4
+```
+
+The initial recursive run ran out of host memory. The V28 runner keeps the V14–V21 archive as one group and limits concurrent V22–V28 versions to four by default. Use `--jobs 1` to run those seven versions sequentially. Read the `LIMIT` lines even when the tests pass. The known missing-interrupt assertion is still an expected observation.
+
 ## V27 sender state during normal shutdown
 
 ### Startup data and the V26 controls
