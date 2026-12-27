@@ -124,6 +124,30 @@ python3 -B phase4/test_v29_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD
 
 The last command includes the V28 comparison and runs the historical suite before V29. Use `--jobs 1` to reduce memory use in the historical group. This review ran those groups separately and verified the combined results. Each of the eight package files was changed individually in a temporary copy and the verifier rejected each change. The screenshot checks rejected all 152 incorrect image substitutions, one missing filename and one extra filename. Review the `LIMIT` lines for behavior still outside the tests.
 
+### Display observations
+
+The [screenshot index](replay/v29-display-observations.md) covers the 152 V29 captures and the earlier blank and partial observations. All 801 images across V14–V29 matched a separate capture set byte for byte. Two V29 comparison screenshots use the V28 binary. The other 150 use V29.
+
+> [!WARNING]
+> **Every blank frame needs an explanation.** Of the 152 V29 images, 19 stop before the first display reply, 11 reach readiness with the menu blocked, and one shows the restored dark background. Five more pause during painting. The remaining 116 show a complete Shoot surface. A blank where Shoot should be visible fails the test. None of these CPU captures establish physical LCD output.
+
+| Canceled before the first display reply | Same GUI after the reply |
+| --- | --- |
+| ![Anomalous dark frame before the reply](replay/v29-cancel-held.png) | ![Complete menu after the reply](replay/v29-cancel-shoot.png) |
+| **Halfway through painting** | **After the paint callback returns** |
+| ![The lower half has yet to be drawn](replay/v29-paint-normal-partial.png) | ![Completed surface before window release](replay/v29-paint-normal-returned.png) |
+
+### Camera test checklist
+
+**Hold camera testing.** V8b’s worker marker remains the last camera evidence. No V29 camera or SD operations were performed.
+
+- [x] Reach Shoot offline from ARM and Thumb startup. Repeat the draw, shutdown and window retirement controls.
+- [x] Keep a replacement waiting for its own callback in all 256 tracked cases, including reused request storage and either callback order. Check the stalled display and abort paths separately.
+- [x] Compare four builds, preserve all eight files locally and verify the screenshots and their explanations.
+- [ ] **First priority** — establish tracking before the earliest possible normal shutdown. Test registration during a live dispatch, verify the FIFO assumption and account for missing records and the 32-slot limit without discarding a legitimate shutdown.
+- [ ] Resolve ambiguous transfer completion and outstanding media writes. Recheck actual peer flags and execute timing. Never assume success or resend an ambiguous command.
+- [ ] Review early hangs, preemption, stack margin, cache visibility and display lifetime. Define a limited trial with stop conditions and recovery steps before assessing LCD scanout and physical power-off on the camera.
+
 ## V28 shutdown timing on the peer link
 
 ### What the available evidence shows

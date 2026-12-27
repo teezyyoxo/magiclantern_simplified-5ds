@@ -509,3 +509,11 @@ Codex assisted with the V27 builds, tests, screenshots and documentation under o
 [V28](phase4/README.md#v28-shutdown-timing-on-the-peer-link) preserves the V27 application with updated version labels. The local serial interrupt handlers accepted the modeled early sequence. Waiting for cancellation acknowledgement alone still allowed an old GUI notification to advance the replacement. The actual 5DS peer timing is unknown. The 160 new runs include three GUI schedules with identical serial data words. The [display index](phase4/replay/v28-display-observations.md) explains 244 blank and 25 partial frames across 649 captures.
 
 Codex assisted with the V28 builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V29 ownership of normal shutdown callbacks
+
+[V29](phase4/README.md#v29-ownership-of-normal-shutdown-callbacks) assigns normal stop numbers after the GUI observes a complete, idle power subscription. Cancellation revokes the number. Each outstanding controller notification retains its own record. The callback checks ownership again under a dispatch hold before calling Canon. All 256 tracked replacements waited for their own reply. The 32 early controls on V29 still showed incorrect advancement before binding. Exhausting the available records stalls shutdown.
+
+The [display index](phase4/replay/v29-display-observations.md) pairs each blank or partial frame with a rendered comparison. Four builds agreed across all eight package files. V29 remains offline. Transfer loss after submission, startup, preemption, media and physical display and power behavior remain open.
+
+Codex assisted with the V29 implementation, builds, tests, screenshots and documentation under owner direction.
