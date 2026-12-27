@@ -35,6 +35,26 @@ Across 32 runs, the test supplied request, cancel and replacement in order. Sixt
 
 The zero output words clock the incoming data. They are distinct from a property acknowledgement or state change. The identical CPU frames cannot distinguish these cases. This covers the receiving half of the link only. The test does not identify the other chip or establish its policy.
 
+### Which reply could the other processor see?
+
+V28 ran 80 more schedules with a simulated sender that waits for a complete outgoing transfer. The test checks the words written to the serial output register and waits for the transmit slot to retire. It supplies the intervening completion interrupts and zero return data. A queued message alone never releases the waiting sender.
+
+**Waiting for a reply to cancellation does not always prevent overlap.** A request ending in 0 followed by a cancellation ending in 1 produced an acknowledgement while the old GUI notification was still pending. The test waited for all four acknowledgement words before supplying a replacement. In 16 of 16 such runs, the old notification advanced the replacement. A sender that waited for a reply to the *original* request before cancelling avoided that ordering in 16 of 16 runs.
+
+| What the modeled sender waited for | Input endings | Runs | Serial output and next event |
+| --- | --- | ---: | --- |
+| Original reply | [0](replay/v28-peer-normal-0.png) | 8 | Three words carrying state 2. The replacement waited for its own GUI event. |
+| Original reply | [1](replay/v28-peer-normal-1.png) | 8 | Four acknowledgement words. The replacement waited for its own event. |
+| Cancellation reply | [0, 0](replay/v28-peer-cancel-00.png) | 16 | No reply at this stop. No replacement supplied. |
+| Cancellation reply | [0, 1](replay/v28-peer-cancel-01.png) | 16 | Four acknowledgement words. The old event advanced the replacement. |
+| Cancellation reply | [1, 0](replay/v28-peer-cancel-10.png) or [1, 1](replay/v28-peer-cancel-11.png) | 32 | No reply at this stop. No replacement supplied. |
+
+| Original reply before cancellation | Cancellation reply before replacement |
+| --- | --- |
+| ![Preserved Shoot while the replacement waits](replay/v28-peer-normal-0.png) | ![Preserved Shoot after the earlier callback advances the replacement](replay/v28-peer-cancel-01.png) |
+
+The two acknowledgements have the same contents in these runs. The sender would need the surrounding sequence to distinguish them. A silent result covers only the observation interval. None of the 80 schedules submitted a final power command. The simulator cannot tell us which waiting rule or completion flags the real sender uses.
+
 ## V27 sender state during normal shutdown
 
 ### Startup data and the V26 controls

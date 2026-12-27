@@ -28,7 +28,7 @@ class Mixed(Defaults):
                   power_state(self) == (EXECUTE, 0, 0, 1) and self.load(EXECUTE+32) == 0x8000,
                   "replacement not awaiting its GUI event")
 
-    def compare(self, pixels, cancel, new, delivered):
+    def begin_cancel(self, cancel, delivered):
         first = self.trailer
         self.first = self.event_ptr
         if delivered:
@@ -50,6 +50,9 @@ class Mixed(Defaults):
                   self.load(PM+28) == (SHUTDOWN if first else 0xffffffff),
                   "unfinished cancellation completion")
 
+    def compare(self, pixels, cancel, new, delivered):
+        first = self.trailer
+        self.begin_cancel(cancel, delivered)
         replaced = new is not None
         if replaced:
             self.trailer = new
