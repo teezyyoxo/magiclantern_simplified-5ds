@@ -125,10 +125,10 @@ class Manager(Controller, Bridge):
                   self.cpu.mem_read(PIXELS, 4*W*H) == pixels, "unexpected release or redraw")
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v25):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v25)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     for thumb, point, busy, case in product((False, True), (0, HALF, 2*HALF-1), (False, True), CASES):
         for slots in ((0, 2) if case in ("serial", "lost") else (2,)):
@@ -139,7 +139,7 @@ def main(out, rom, dest=None):
             r.start(pixels)
             r.observe(pixels, case)
             if dest:
-                snapshot(r, pixels, dest, "manager-"+case, verify_v25.TAG)
+                snapshot(r, pixels, dest, "manager-"+case, profile.TAG)
             print("OBSERVED: manager", case, "thumb" if thumb else "arm", point, busy, slots,
                   "outstanding", r.load(r.record+12), "GUI", r.load(GUI+12),
                   "stages", list(r.fifo), "commands", len(r.handoffs))

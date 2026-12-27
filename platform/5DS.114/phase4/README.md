@@ -2,6 +2,20 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V26 shutdown delivery before manager dispatch
+
+### Baseline
+
+The V25 test started with a receive record already built. It showed that the registered property handler accepted a cancellation while a previous request was active. V26 starts one step earlier to check the queue that feeds that handler. The external sender and physical switch are outside the simulator.
+
+| V26 ordered control | V26 replacement control |
+| --- | --- |
+| ![Shoot after the serialized sequence](replay/v26-manager-serial.png) | ![Shoot while the second stop remains queued](replay/v26-manager-replace.png) |
+
+These are captures of emulated CPU memory. Both retained the last completed frame after one window release. Only the ordered control reached a simulated shutdown submission. The replacement case stopped with a GUI event still queued.
+
+The V26 core differs from V25 only in its labels. Three local builds matched across all eight files. The 245,600-byte `5DS-114-v26-static-menu.BIN` has SHA-256 `c86daf16095b0b7f2b3bfb49b96049e629654d67532d1f93c79dfee9844cc79a`. The binary stays in the ignored local build directory. Camera testing remains on hold.
+
 ## V25 shutdown after cancellation
 
 ### What the GUI delivers

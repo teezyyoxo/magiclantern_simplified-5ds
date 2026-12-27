@@ -344,6 +344,16 @@ prism-v25-test:
 	python3 -B phase4/test_cancel_controller.py "$(PRISM_V25_OUT)" "$(ROM)"
 	python3 -B phase4/test_manager_order.py "$(PRISM_V25_OUT)" "$(ROM)"
 
+# V26 checks property delivery before shutdown dispatch.
+PRISM_V26_OUT ?= $(CURDIR)/build/prism-v26
+.PHONY: prism-v26 prism-v26-validate prism-v26-test
+prism-v26:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v26.py "$(PRISM_V26_OUT)" "$(ROM)"
+prism-v26-validate:
+	python3 -B phase4/verify_v26.py "$(PRISM_V26_OUT)" "$(ROM)"
+prism-v26-test:
+	python3 -B phase4/test_v26.py "$(PRISM_V26_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test
