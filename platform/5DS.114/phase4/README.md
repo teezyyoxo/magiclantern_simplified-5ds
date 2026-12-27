@@ -76,6 +76,34 @@ The V26 reply test runs the acknowledgement and change routines through the loca
 
 All four conditions leave the same CPU pixels. The local messages are separate from the final power command. The test stops before an external execute input. Physical delivery, the real enable schedule and the peer’s decision remain unknown.
 
+### Camera test checklist
+
+- [x] Reproduce the menu and single window release during shutdown in the simulator.
+- [x] Replay the two local receive queues, the registered property manager and the reply queue. Verify 144 receiver cases, 128 FIFO schedules and 48 output cases.
+- [x] Match all eight files across four builds, including one from ML commit `3b25b17aa`.
+- [ ] Establish the actual sender enable and delivery order. Prevent an earlier notification from advancing the wrong request if the peer can overlap them.
+- [ ] Resolve the missing transfer interrupt after submission and assess shutdown during media writes. Never assume success or resend an ambiguous command.
+- [ ] Review startup stalls, scheduling, preemption and display memory ownership. Define stop conditions and recovery steps before a limited owner test.
+
+| ARM startup | Thumb startup |
+| --- | --- |
+| ![Shoot after ARM entry](replay/v26-startup-arm.png) | ![Shoot after Thumb entry](replay/v26-startup-thumb.png) |
+
+The V8b boot marker remains the last camera observation. The physical switch, LCD scanout, cache visibility and power-off have not been verified. No camera or SD card operations were performed.
+
+### Reproduction
+
+From `platform/5DS.114`, set `ROM` to the private 1.1.4 ROM1 file and `PRISM_TREE` to the local Prism checkout. Preserve earlier packages in `build`. Use fresh comparison and capture directories. Builds used Arm GNU 13.3 and Ghidra 12.2. The replay uses Python and Unicorn.
+
+```sh
+make prism-v26 prism-v26-validate ROM="$ROM"
+make prism-v26-test ROM="$ROM"
+python3 -B phase4/build_v26.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v26_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+Read the `LIMIT` lines. The tests include the expected timeout assertion, which remains a blocker. The earlier sender fixtures are retained for comparison.
+
 ## V25 shutdown after cancellation
 
 ### What the GUI delivers
