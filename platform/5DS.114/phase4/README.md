@@ -46,6 +46,20 @@ The [late cancellation test](test_late_cancel.py) covers 72 schedules. All 18 or
 
 The [32 timing cases](test_guard_arrival.py) inject slot values in Unicorn. In 24 cases the display remained unchanged. In eight cases at the first store, the paint finished. These samples show the timing limit of the checks. They do not model scheduler preemption.
 
+### Reviewing blank screenshots
+
+> [!WARNING]
+> **These V23 controls stopped before the first display reply.** None of the dark images below demonstrate a working menu. See [the annotated index](replay/v23-blank-frames.md) for each blank image, the reason for the stop and a rendered comparison. The first-frame controls and the ready GUI suppressions are separate observations.
+
+| Stop | Simulator captures |
+| --- | --- |
+| Before the first frame | [Before services](replay/v23-before-services.png) · [Ordered wait](replay/v23-ordered-wait.png) · [Before first paint](replay/v23-before-shoot.png) |
+| Pending display during shutdown | [Normal](replay/v23-pre-gui-normal.png) · [Abort](replay/v23-pre-gui-abort.png) · [Inline](replay/v23-power-inline.png) · [Worker](replay/v23-power-worker.png) |
+| File and property state | [Busy](replay/v23-busy-inline.png) · [Worker replied](replay/v23-busy-worker.png) · [Current](replay/v23-cached-current.png) · [Inactive](replay/v23-cached-inactive.png) |
+| Registration | [Before registration](replay/v23-inbox-before.png) · [Before linking](replay/v23-inbox-link.png) |
+| Peer response | [Silent](replay/v23-owner-silent.png) · [Execute](replay/v23-owner-execute.png) · [Echo](replay/v23-bridge-echo.png) · [Execute after registration](replay/v23-bridge-execute.png) |
+| Registration with the same GUI resuming | [First reply withheld](replay/v23-wake-held.png) · [Shoot after the reply](replay/v23-wake-shoot.png) |
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]

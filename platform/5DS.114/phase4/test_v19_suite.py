@@ -40,7 +40,7 @@ def current(out, rom, dest, tag, blank, shoot):
         print("PASS: simulator PNG", name)
 
 
-def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT):
+def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT, prior_core=None):
     tag = profile.TAG
     files = {*profile.OUTPUTS.values(), "replay.json", "SHA256SUMS"}
     parser = argparse.ArgumentParser(description=f"Verify {tag} and earlier offline replays")
@@ -64,9 +64,17 @@ def main(*, profile=profile, prior="v18", blank=BLANK, shoot=SHOOT):
         return f"{version.upper()} static Shoot\0{version}.5DS.114".encode("ascii")
 
     old = (args.build / f"prism-{prior}" / f"{prior}.bin").read_bytes()
-    v.require(old.count(labels(prior)) == 1 and old.replace(labels(prior), labels(tag))
-              == (out / f"{tag}.bin").read_bytes(), "unexpected application change")
-    print("PASS:", prior, "to", tag, "application changes limited to version labels")
+    new = (out / f"{tag}.bin").read_bytes()
+    if prior_core is None:
+        v.require(old.count(labels(prior)) == 1 and old.replace(labels(prior), labels(tag))
+                  == new, "unexpected application change")
+        print("PASS:", prior, "to", tag, "application changes limited to version labels")
+    else:
+        v.require(sha256(old).hexdigest() == prior_core and
+                  sha256(new).hexdigest() == profile.PINS[f"{tag}.bin"] and
+                  old.count(labels(prior)) == new.count(labels(tag)) == 1 and
+                  old.replace(labels(prior), labels(tag)) != new, "expected distinct pinned builds")
+        print("PASS:", prior, "and", tag, "distinct application digests and labels")
 
     # Separate processes isolate capture settings. Give the historical runs
     # a separate directory and print their log as a unit, even on failure.
