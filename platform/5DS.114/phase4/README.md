@@ -18,6 +18,23 @@ Both captures preserve the same CPU pixels. The traces distinguish the order. Bo
 
 The V28 application matches V27 apart from its version labels. Three offline builds matched across all eight files. The 245,600-byte `5DS-114-v28-static-menu.BIN` has SHA-256 `d719d4ec3a6d0fcc76c1692e1acbf63fc171eacca61b787525d5a5e2f089071c`. The complete package stays in the ignored `build/prism-v28` directory.
 
+### Can the local link accept another request that soon?
+
+**Yes, under the supplied signal conditions.** V27 began at the two-byte receiver. V28 starts at the request interrupt (`MREQ_ISR`) and passes each received word through the serial interrupt (`SIO3_ISR`). Both handler pointers and names are checked against the 1.1.4 initialization data. The input pins, register values, completion interrupts and task schedule are simulated. The test leaves both local output queues empty at the start.
+
+- At the inactive request level, the handler started no transfer. With the request level active, the handler started a transfer with a zero output word. Each of the next two words also required a simulated transfer completion.
+- Once the six-byte message was complete, the receiver stopped requesting words if no further request had arrived. The active level by itself produced no fourth word.
+- If the next request interrupt arrived while the previous final word was busy, the handler recorded it. On completion the serial handler consumed the pending request and started the next transfer before returning. It did not wait for a GUI reply. This can start a transfer, but the other side must still supply the next words.
+
+Across 32 runs, the test supplied request, cancel and replacement in order. Sixteen used separate requests and 16 used the pending request path. Both entry modes, two display states, two GUI delivery points and both completion flags were covered. All 32 advanced the replacement on the old notification with the new GUI event still queued. No property response was queued or final power command issued by this stop.
+
+| Completion byte | Separate requests | Request during the previous final word |
+| --- | --- | --- |
+| 0 | ![Separate requests with no completion due](replay/v28-link-separate-0.png) | ![Pending requests with no completion due](replay/v28-link-pending-0.png) |
+| 1 | ![Separate requests with a completion due](replay/v28-link-separate-1.png) | ![Pending requests with a completion due](replay/v28-link-pending-1.png) |
+
+The zero output words clock the incoming data. They are distinct from a property acknowledgement or state change. The identical CPU frames cannot distinguish these cases. This covers the receiving half of the link only. The test does not identify the other chip or establish its policy.
+
 ## V27 sender state during normal shutdown
 
 ### Startup data and the V26 controls

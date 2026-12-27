@@ -46,6 +46,9 @@ class Receiver(Manager):
         self.queued = deque()
         self.posts = []
 
+    def receive_word(self, word, more, steps):
+        self.call(0xfe323def, (word,), int(more), *steps)
+
     def offer(self, value):
         # Three normal two-byte input samples. Their arrival and the final
         # acknowledgement flag reproduce the V25 assumption about the peer.
@@ -74,7 +77,7 @@ class Receiver(Manager):
                 steps = [(COPY, (MIRROR, data+4, 6), self.copy),
                          (STAGE, (PM_TASK, PM, 10, record, 20), post),
                          (0xfe52a552, (3,), 0)]
-            self.call(0xfe323def, (int.from_bytes(message[j:j+2], "little"),), int(j != 4), *steps)
+            self.receive_word(int.from_bytes(message[j:j+2], "little"), j != 4, steps)
             v.require(self.load(RX+8) == (j+2) % 6 and
                       self.load(PM+24) == before+int(j == 4) == len(self.queued),
                       "early, missing or duplicate receive")
