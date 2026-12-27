@@ -27,6 +27,13 @@ class Wake(Registered):
             raise Waiting
         super().step(cpu, pc, size, data)
 
+    def during_wait(self):
+        self.subscribe(oom=self.oom)
+
+    def capture_wait(self):
+        if self.capture:
+            snapshot(self, test_v10.BACKGROUND, self.capture, "wake-held", self.profile.TAG)
+
     def drive(self, entry, stop, sequence):
         try:
             super().drive(entry, stop, sequence)
@@ -41,20 +48,19 @@ class Wake(Registered):
             self.stop_at = None
             frozen = self.ring()
             surface = bytes(m.mem_read(PIXELS, 4*W*H))
-            self.subscribe(oom=self.oom)
+            self.during_wait()
             self.check_stage()
             v.require(self.ring() == frozen and m.mem_read(PIXELS, 4*W*H) == surface,
                       "registration changed the waiting display")
             if self.pause_at == "frame":
                 v.require(surface == test_v10.BACKGROUND, "unexpected early paint")
-            if self.capture:
-                snapshot(self, test_v10.BACKGROUND, self.capture, "wake-held", profile.TAG)
+            self.capture_wait()
             # Resume at the unconsumed kernel operation with its original
             # arguments and wait callback. No loader restart or GUI re-entry.
             test_v10.Boot.drive(self, None, stop, continuation)
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=profile):
     if dest:
         neutral()
     data = bundle(out, rom, profile)
@@ -63,7 +69,7 @@ def main(out, rom, dest=None):
         if dest and (thumb or wait != "frame" or oom):
             continue
         r = Wake(data, packets, thumb, *SCHEDULES[0])
-        r.pause_at, r.oom, r.capture = wait, oom, dest
+        r.pause_at, r.oom, r.capture, r.profile = wait, oom, dest, profile
         r.start(pixels)
         v.require(r.stopped and r.index == 3 and r.load(test_v10.READY) == 1 and
                   r.load(0x4914) == (0 if oom else TOKEN) and

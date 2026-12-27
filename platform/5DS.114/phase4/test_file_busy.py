@@ -58,6 +58,12 @@ class Trace(PowerEvent):
         return services
 
     def check_file(self):
+        self.check_service()
+        v.require(self.load(SEQ+32) == 0x209000 and self.handoffs == [0x0100180f] and
+                  len(self.writes) == 2 and self.ring() == self.frozen, "termination sequence")
+        self.check_stage()
+
+    def check_service(self):
         expected = [(0xfe5a7f4e, BUSY, 0), (0xfe5a7f54, MODE, 0),
                     (0xfe5a82aa, MODE, int(self.abort)), (0xfe5a82ae, BUSY, 1)]
         if self.active:
@@ -68,9 +74,6 @@ class Trace(PowerEvent):
         v.require(self.changes == expected and self.load(BUSY) == int(not self.active) and
                   self.callbacks == [(callback, mask, flag) for mask, flag in stages],
                   "busy lifetime or callback order")
-        v.require(self.load(SEQ+32) == 0x209000 and self.handoffs == [0x0100180f] and
-                  len(self.writes) == 2 and self.ring() == self.frozen, "termination sequence")
-        self.check_stage()
 
 
 def main(out, rom_path, dest=None, *, profile=profile):

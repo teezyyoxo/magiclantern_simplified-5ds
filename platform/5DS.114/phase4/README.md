@@ -2,6 +2,17 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V22 display recovery during shutdown
+
+> [!WARNING]
+> **Blank first frame and late menu opening.** The left capture shows the untouched background while the first frame reply is withheld. After the reply, the same GUI opened Shoot while a file callback was outstanding. The right capture still shows the window after simulated task exit. The model provides no evidence that the physical LCD displayed it or that power was removed.
+
+| Waiting for first frame | GUI awake, file worker pending | Sequencer exited |
+| --- | --- | --- |
+| ![Blank before display reply](replay/v22-media-held.png) | ![Shoot before file reply](replay/v22-media-shoot.png) | ![Shoot surface at simulated exit](replay/v22-media-exit.png) |
+
+The [normal wake test](test_shutdown_wake.py) restores the GUI's saved registers and stack while preserving shared RAM and pending file state. It checks both entry modes, three display waits and three property arrival schedules. The simulator supplies the property owner, scheduling and interrupt outcomes. A reproduced late opening is a finding to investigate.
+
 ## V21 power requests around registration
 
 **EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v21/5DS-114-v21-static-menu.BIN` is 245,280 bytes, SHA-256 `a9ddb0c5122f58b29ca3e460bb26516f1b23cfede92232e106859c4a14e170ce`. All eight files matched across four builds. The V21 application differs from V20 only in its version labels. The linker still reports read/write/execute segments.

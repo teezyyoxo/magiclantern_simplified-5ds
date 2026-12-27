@@ -373,6 +373,9 @@ class Power(Cooperative):
                         *self.suspend()], 0x80)
             self.media_done()
 
+        self.finish_transfer(lost, window_open)
+
+    def finish_transfer(self, lost, window_open):
         # Resume the suspended task at its kernel receive. Keep its actual
         # registers, stack and heap, including changes by the independent task.
         steps = [*self.stage(1 if self.abort else 2), (0xfe465ce2, (0x80020001, None, 4), 0)]
