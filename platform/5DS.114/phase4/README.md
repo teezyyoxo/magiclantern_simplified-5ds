@@ -4,6 +4,10 @@ The [ordinary application](#application-compile-and-link-status) now links. Its 
 
 ## V21 power requests around registration
 
+**EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v21/5DS-114-v21-static-menu.BIN` is 245,280 bytes, SHA-256 `a9ddb0c5122f58b29ca3e460bb26516f1b23cfede92232e106859c4a14e170ce`. All eight files matched across four builds. The V21 application differs from V20 only in its version labels. The linker still reports read/write/execute segments.
+
+The [timer hold](replay/v21-timer-held.png), [release](replay/v21-timer-released.png) and [early removal](replay/v21-early-timer.png) controls all preserve the CPU menu. The real owner decision, media persistence, early startup stalls, missed transfer interrupts, physical shutdown and LCD scanout remain open. Keep the private ROM and package local.
+
 The [empty list replay](test_power_inbox.py) starts with no property records. It runs the Canon property lookup, construction, update and subscriber paths with a synthetic four-byte owner declaration. It queues the declaration before subscription, after token delivery, on either side of the subscriber link, or after return. The harness schedules one manager operation at a time. A request that arrives during subscription waits for the operation to finish.
 
 > [!WARNING]

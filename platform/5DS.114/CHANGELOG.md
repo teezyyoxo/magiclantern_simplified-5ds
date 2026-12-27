@@ -459,3 +459,9 @@ Codex produced the V19 package, tests, captures and documentation under owner di
 [V20](phase4/README.md#v20-file-callbacks-and-cached-shutdown-requests) adds 148 offline cases and 25 simulator captures. The file worker cleared busy after its callback. An inline reply left it set through exit. Registration delivered an already cached request. The GUI released a deferred abort on its next wake after the timer reply. The application retains V19 behavior.
 
 Codex assisted with the V20 package, tests, captures and documentation under owner direction.
+
+## 2026-12-27 • V21 power requests and blank display checks
+
+[V21](phase4/README.md#v21-power-requests-around-registration) adds 312 offline cases. Starting from empty property lists, the subscriber received one initial request per schedule. The request task sent state 2. Only a separate modeled state 3 update started execution. [The same GUI](phase4/README.md#from-a-blank-frame-to-shoot-in-the-same-run) reached Shoot after a delayed display reply, even with failed shutdown registration. The suite now flags unpainted surfaces in a Markdown report and rejects blank Shoot captures. The camera-side behavior remains unchanged.
+
+Codex assisted with the V21 package, tests, screenshots and documentation under owner direction.
