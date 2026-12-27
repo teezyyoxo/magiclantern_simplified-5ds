@@ -2,6 +2,24 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V30 ownership at registration
+
+### When the subscriber first runs
+
+**The first property can reach the subscriber before the remaining five links exist.** Waiting for a completed list and an ordinary GUI event leaves an interval with no request tracking.
+
+The V30 comparison uses the V29 binary. It constructs the property state machine with the stock 1.1.4 constructor, then dispatches the six-key registration produced by startup through its actual type 3 entry. Canon installs the token header and calls the token publisher before linking the first node. With the two stock power owner defaults present, the callbacks ran after the first and third links. The serial request, cancellation and replacement followed registration without another ordinary GUI event.
+
+| Old event in the GUI queue | Old callback at the controller |
+| --- | --- |
+| ![V29 comparison after delayed GUI delivery](replay/v30-original-gui.png) | ![V29 comparison after delayed controller delivery](replay/v30-original-controller.png) |
+
+In 16 V29 control schedules the old notification advanced the replacement. The tests varied entry mode, display state, first flag and cancellation point. The identical images are simulator captures of retained CPU pixels. Sequence state and the pending GUI event establish which callback advanced the request.
+
+The replay supplies the heap, task order and service responses. No camera or SD operations were performed.
+
+Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
+
 ## V29 ownership of normal shutdown callbacks
 
 ### V28 comparison before the change
