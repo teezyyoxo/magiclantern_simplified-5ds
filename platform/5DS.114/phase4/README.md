@@ -16,6 +16,24 @@ The V29 comparison registers the real 1.1.4 subscriber before the GUI processes 
 
 These two V29 control captures come from the **V28 binary**. They show preserved CPU pixels. The sequence and queue checks establish callback ownership. Neither screenshot demonstrates physical shutdown or LCD output.
 
+### Ownership in the V29 build
+
+The normal power subscriber now has a V29 wrapper when the GUI finds a complete registration at a quiet point. It checks the firmware-specific token, original callback, list nodes and idle state before changing that RAM callback. It forwards the original property to Canon, including cancellations. There are no changes to the ROM image or the on-disk Canon firmware.
+
+- A new normal request gets a nonzero number before Canon produces the GUI stop. Cancellation retires the number before Canon releases its request. Duplicate requests while a sequence is active cannot issue another number.
+- The GUI consumes stop numbers in queue order. The old event still allows the window to be released once. Only a current event can forward a separate callback record to the controller.
+- The controller verifies the number again after taking a task dispatch hold. It consumes the number before the original notification. The original completion bit remains `0x8000`. No application code fabricates a power command or a transport acknowledgement.
+- The controller holds an independent copy of each outstanding callback. Pool exhaustion or counter wrap stops further forwarding. This favors preventing a wrong completion and can stall shutdown. The 32-record limit and FIFO assumption need explicit review.
+
+| Cancellation point | Same request allocation reused | Different request allocation |
+| --- | --- | --- |
+| Before GUI delivery | ![Old queued event dropped on reuse](replay/v29-owner-queued-reuse.png) | ![Old queued event dropped on new allocation](replay/v29-owner-queued-fresh.png) |
+| After GUI delivery | ![Old controller callback rejected on reuse](replay/v29-owner-controller-reuse.png) | ![Old controller callback rejected on new allocation](replay/v29-owner-controller-fresh.png) |
+
+The tests require the replacement to remain at its GUI wait until its own controller callback. The menu pixels are the preserved CPU image after window release. The unchanged image does not show which callback won.
+
+**Deployment limit.** This is experimental offline integration. The subscription must be valid before the first managed request. A missing or late registration can leave the original path in place. The V28 controls intentionally exercise that path as well. No camera or SD operations were performed.
+
 ## V28 shutdown timing on the peer link
 
 ### What the available evidence shows

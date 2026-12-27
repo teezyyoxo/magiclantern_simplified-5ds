@@ -383,6 +383,17 @@ prism-v28-test:
 	python3 -B phase4/test_peer_reply.py "$(PRISM_V28_OUT)" "$(ROM)"
 	python3 -B phase4/test_peer_words.py "$(PRISM_V28_OUT)" "$(ROM)"
 
+# V29 tracks the owner of normal stop callbacks.
+PRISM_V29_OUT ?= $(CURDIR)/build/prism-v29
+.PHONY: prism-v29 prism-v29-validate prism-v29-test
+prism-v29:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v29.py "$(PRISM_V29_OUT)" "$(ROM)"
+prism-v29-validate:
+	python3 -B phase4/verify_v29.py "$(PRISM_V29_OUT)" "$(ROM)"
+prism-v29-test:
+	python3 -B phase4/test_v29.py "$(PRISM_V29_OUT)" "$(ROM)"
+	python3 -B phase4/test_ownership.py "$(PRISM_V29_OUT)" "$(ROM)"
+
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9
 .PHONY: prism-v9 prism-v9-validate prism-v9-test

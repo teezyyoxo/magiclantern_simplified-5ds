@@ -224,6 +224,10 @@ void v10_event(int type, int param, handler stock, struct event *event)
 #endif
 {
     const int stopping = type == 3 && (param == 0x15 || param == 0x20);
+#ifdef PRISM_5DS_V29
+    int managed = stopping && param == 0x15 && lifecycle.token;
+    u32 number = managed ? next_stop() : 0;
+#endif
 #ifdef PRISM_5DS_V14
     if (stopping && retired_event((u32)event, param)) return;
 #endif
@@ -251,7 +255,14 @@ void v10_event(int type, int param, handler stock, struct event *event)
     int armed = attempted && !stopping && type != GUI_INIT && enter_wait();
 #endif
 #endif
+#ifdef PRISM_5DS_V29
+    if (managed) forward_stop((const struct gui_record *)event, stock, number);
+    else
+#endif
     stock(event);
+#ifdef PRISM_5DS_V29
+    if (!stopping) bind_power();
+#endif
 #ifdef PRISM_5DS_V12
     if (armed) leave_wait();
 #endif

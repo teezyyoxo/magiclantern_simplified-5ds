@@ -171,6 +171,9 @@ static int retired_event(u32 address, u32 kind)
  * two callbacks can both pass the mask test at FE0FD036. Keep mutex
  * acquisition and the readiness probe outside local IRQ exclusion.
  * Never send a second notification after attempting the original one. */
+#ifdef PRISM_5DS_V29
+static int current_delivery(void);
+#endif
 static int deliver_gui(const struct gui_record *e, u32 address)
 {
     typedef int (*take_fn)(u32, u32);
@@ -203,7 +206,11 @@ static int deliver_gui(const struct gui_record *e, u32 address)
 #ifdef PRISM_5DS_V15
     int held = 0;
 #endif
-    if (!handled && !saved && ready && quiet_sequence_log() && WORD(0xda6c) == lock && idle_candidate() &&
+    if (!handled && !saved && ready &&
+#ifdef PRISM_5DS_V29
+        current_delivery() &&
+#endif
+        quiet_sequence_log() && WORD(0xda6c) == lock && idle_candidate() &&
         ctrl == WORD(0xda74) && WORD(ctrl) == 0xfe6dd797 && !WORD(ctrl+4) &&
         !WORD(ctrl+8) && shutdown_record(e) && gui_stage(e) &&
         outstanding(&slot) == previous_message && slot == previous_slot

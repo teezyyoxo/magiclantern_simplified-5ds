@@ -37,6 +37,10 @@ static int shutdown_record(const volatile struct gui_record *e)
 #include "idle_shutdown.h"
 #endif
 
+#ifdef PRISM_5DS_V29
+#include "callback_owner.h"
+#endif
+
 /* Producer slots are only a hint. Only an actual dequeue authorizes
  * dispatch. Do not consume routine input just because a refresh is slow. */
 static void service_shutdown(void)
@@ -112,6 +116,18 @@ static void service_shutdown(void)
             }
 #endif
             stop_pending = 1;
+#ifdef PRISM_5DS_V29
+            if (e.param == 0x15 && lifecycle.token) {
+                u32 number = next_stop();
+                if (!number) {
+                    if (watch.record == (u32)p) watch.record = 0;
+                    break;
+                }
+                if (!deliver_gui(&e, (u32)p))
+                    forward_stop(&e, FN(handler, 0xfe12b89a), number);
+                break;
+            }
+#endif
 #ifdef PRISM_5DS_V14
             if (deliver_gui(&e, (u32)p)) break;
 #elif defined(PRISM_5DS_V13)
