@@ -93,6 +93,16 @@ Eight additional abort replays ran with the V29 wrapper active. They retained th
 | --- | --- |
 | ![Abort retained its own controller record](replay/v29-bound-abort-done.png) | ![Same pixels at the missing-interrupt assertion](replay/v29-bound-abort-lost.png) |
 
+### Display wait with an outstanding backlog
+
+Eight more runs entered the GUI’s ordinary key dispatch after binding. The fixture paused at the key handler, modeled a busy ring, and called the compiled wait with the stock return address. It checked the 50 ms kernel interval and supplied a timeout and a queue result. In four runs cancellation overtook the queued GUI record. In four it overtook a controller reply. Both ARM and Thumb starts and both first-request flags were covered.
+
+| Old GUI record still queued | Old controller callback outstanding |
+| --- | --- |
+| ![Queued stop during a display timeout](replay/v29-wait-owner-queued.png) | ![Controller reply during a display timeout](replay/v29-wait-owner-controller.png) |
+
+Both orders left the replacement waiting for its own reply. Only that reply posted once. The display timeout, active window and queue bytes remained intact. These observations stop inside the wait. They leave display recovery, later retirement and physical shutdown unverified.
+
 ## V28 shutdown timing on the peer link
 
 ### What the available evidence shows
