@@ -18,6 +18,11 @@ SLOTS = 80
 
 
 class Receiver(Manager):
+    trailer = 1
+
+    def initialize_listener(self, rom):
+        self.store(LISTENER, self.load(0xfe54b9b4))
+
     def setup_power(self, rom, abort):
         super().setup_power(rom, abort)
         self.code += [(0xfe323dee, 0xfe323e5a), (0xfe54b552, 0xfe54b560),
@@ -32,7 +37,7 @@ class Receiver(Manager):
         self.store(PM+20, self.initial)
         self.store(RX+4, self.rx_initial)
         self.store(RX+40, self.load(0xfe54b940))
-        self.store(LISTENER, self.load(0xfe54b9b4))
+        self.initialize_listener(rom)
         self.call(0xfe54b805, (0xfe465d3f, 0), None)
         v.require(self.load(LISTENER) == 0xfe465d3f and self.load(RX+40) == 0xfe54b553
                   and not self.load(RX+8) and not self.load(PM+24), "receiver setup")
@@ -44,7 +49,7 @@ class Receiver(Manager):
     def offer(self, value):
         # Three normal two-byte input samples. Their arrival and the final
         # acknowledgement flag reproduce the V25 assumption about the peer.
-        message = bytes((6, 5, 2, self.channel, value, 1))
+        message = bytes((6, 5, 2, self.channel, value, self.trailer))
         i = len(self.posts)
         slot, rx = (self.initial+i) % SLOTS, (self.rx_initial+i) % SLOTS
         record, data = RECORDS+20*slot, PAYLOADS+256*rx
@@ -54,7 +59,7 @@ class Receiver(Manager):
                   self.load(PM+24) == before, "wrong queue indices")
 
         def post(task, manager, kind, addr, size):
-            v.require(self.cpu.mem_read(addr, 20) == words(2, self.channel, data+8, 2, 1)
+            v.require(self.cpu.mem_read(addr, 20) == words(2, self.channel, data+8, 2, self.trailer)
                       and self.cpu.mem_read(data+4, 6) == message
                       and self.cpu.mem_read(MIRROR, 6) == message, "unexpected record or input")
             self.posts.append((value, active))
@@ -84,15 +89,19 @@ class Receiver(Manager):
         v.require(value == expected, "receive order")
         prefix = [(LOG, (0, 6, None, 0x97c), 0), (LOG, (0, 22, None, SHUTDOWN), 0)] if busy else [
             (0xfe52a4cc, (1,), 0)]
+        if not self.trailer:
+            v.require(not busy, "untracked control requires an idle manager")
+            prefix = []
         self.handler = 10
         count = len(self.routes)
         outstanding = self.load(self.record+12)
         v.require(bool(outstanding) == busy, "unexpected subscriber count before receive")
+        counted = [(LOG, (0, 3, None, SHUTDOWN), 0)] if self.trailer else []
         self.call(self.load(HANDLERS+80), (PM, addr), self.load(0xa2c8), *prefix, *steps,
-                  (LOG, (0, 3, None, SHUTDOWN), 0), *LOCK, limit=5000)
+                  *counted, *LOCK, limit=5000)
         v.require(self.routes[count:] == [(10, SHUTDOWN, value)] and
-                  self.load(PM+24) == len(self.queued) and self.load(PM+28) == SHUTDOWN and
-                  self.load(self.record+12) == outstanding+1, "wrong delivery")
+                  self.load(PM+24) == len(self.queued) and self.load(PM+28) == (SHUTDOWN if self.trailer else 0xffffffff) and
+                  self.load(self.record+12) == outstanding+int(bool(self.trailer)), "wrong delivery")
 
     def incoming(self, value, steps):
         v.require(self.load(PM+28) == 0xffffffff and not self.acks, "expected idle manager")

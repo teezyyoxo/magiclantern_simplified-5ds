@@ -18,6 +18,8 @@ GATE = LISTENER+0x2c
 
 
 class Reply(Receiver):
+    initial_enable = 0
+
     def setup_power(self, rom, abort):
         super().setup_power(rom, abort)
         self.code += [(0xfe54b7d8, 0xfe54b7f4), (0xfe54b73c, 0xfe54b78c),
@@ -32,7 +34,8 @@ class Reply(Receiver):
         self.store(RX+12, self.start_slot)
         for i in range(50):
             self.store(TX_TABLE+4*i, BUFFERS+256*i)
-        v.require(not self.load(LISTENER+40) and not self.load(GATE), "unexpected initial sender")
+        v.require(not self.load(LISTENER+40) and self.load(GATE) == self.initial_enable,
+                  "unexpected initial sender")
 
     def notify_sender(self, cpu, access, addr, size, value, unused):
         v.require(addr == SIGNAL and size == 4 and value != 0, "unexpected sender notification")

@@ -16,6 +16,25 @@ The earlier control queues neither message with the flag clear. It queues both i
 
 Three local builds matched across all eight files. The 245,600-byte `5DS-114-v27-static-menu.BIN` has SHA-256 `f36e831ff241cd6fe781f26939f950ad608996ef3715391e8411ba4fcb111cfc`. The V27 core retains V26 behavior with updated labels. The binary stays in the ignored local build directory.
 
+### First request using the stock initial value
+
+V27 copies the sender fields from the initialized RAM range identified by the startup table before the simulated startup sequence. It retains the registered listener and watches writes to the send flag. The new test never calls the enable routine. The flag stayed set through the first GUI reply and the construction of a state 2 change request.
+
+The two inputs differ only in the final byte of the incoming shutdown message. The previous receiver test fixed that byte at one. Both alternatives deliver the same shutdown value to the subscriber. The input byte is a simulator choice. We have no recording that identifies its value on the camera.
+
+| Final byte | Property manager | Local output | Send flag at the end |
+| --- | --- | --- | --- |
+| 0 | No completion requested | State 2 change only | On |
+| 1 | One completion requested | Acknowledgement only | Off |
+
+| Input ending in 0 | Input ending in 1 |
+| --- | --- |
+| ![Preserved Shoot after queuing a state change](replay/v27-sender-default-0.png) | ![Preserved Shoot after queuing an acknowledgement](replay/v27-sender-default-1.png) |
+
+Both captures show the same CPU surface. The test checks each message in the local output ring, the notification count and the flag separately. No final power command was issued. In the second case the acknowledgement cleared the flag before the state change reached the send routine.
+
+The explicit re-enable comparison from V26 remains useful as a control. The direct enable calls identified in the offline review belong to a separate accessory service. Its input numbered 3 does not establish a link to the power manager’s execute value 3. No accessory service or hardware operation was run.
+
 ## V26 shutdown delivery before manager dispatch
 
 ### Baseline
