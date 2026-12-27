@@ -56,6 +56,26 @@ The next replay uses a first-in, first-out task queue. It tracks the order in wh
 
 In all four orders the first notification could still advance the newer request. The menu window was released once, the newer GUI event remained queued and no shutdown command was submitted. The inputs, FIFO scheduling and task post success are modeled. The test does not force a missing completion or claim the camera produces these inputs.
 
+### What goes into the outgoing queue?
+
+> [!IMPORTANT]
+> Earlier tests observed the call requesting a state 2 change. They modeled the send routine. Reaching that call does not establish that a message was queued or delivered to the peer.
+
+The V26 reply test runs the acknowledgement and change routines through the local output ring. The simulator supplies the initial send state. The acknowledgement clears the enable flag. Where indicated, the test calls Canon’s enable routine again before the change. Each local queue entry must have the expected bytes and a corresponding notification store. The destination of the store is simulated RAM.
+
+| Send enabled for acknowledgement | Re-enabled before change | Local messages observed |
+| --- | --- | --- |
+| No | No | [Neither](replay/v26-reply-closed.png) |
+| Yes | No | [Acknowledgement only](replay/v26-reply-ack.png) |
+| No | Yes | [State 2 only](replay/v26-reply-change.png) |
+| Yes | Yes | [Acknowledgement followed by state 2](replay/v26-reply-both.png) |
+
+| Acknowledgement only | Both messages queued |
+| --- | --- |
+| ![Preserved Shoot after local acknowledgement](replay/v26-reply-ack.png) | ![Unchanged CPU surface after both messages](replay/v26-reply-both.png) |
+
+All four conditions leave the same CPU pixels. The local messages are separate from the final power command. The test stops before an external execute input. Physical delivery, the real enable schedule and the peer’s decision remain unknown.
+
 ## V25 shutdown after cancellation
 
 ### What the GUI delivers

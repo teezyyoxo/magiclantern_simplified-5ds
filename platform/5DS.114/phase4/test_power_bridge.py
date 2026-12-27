@@ -106,11 +106,7 @@ class Bridge(Inbox):
     def run_request_task(self, change=None):
         self.complete_request()
 
-    def complete_request(self, *, number=1):
-        def send(group, channel, length, buf):
-            self.sent.append(bytes(self.cpu.mem_read(buf, length)))
-            return 0
-
+    def post_request_change(self):
         # The manager gets an acknowledgement before the state 2 change.
         code = [(0xfe465ce2, 0xfe465d3e), (0xfe465b5a, 0xfe465b5e)]
         self.code.extend(code)
@@ -118,6 +114,13 @@ class Bridge(Inbox):
                                       (STAGE, (PM_TASK, PM, 6, CHANGE, 16), 0)])
         for pair in code:
             self.code.remove(pair)
+
+    def complete_request(self, *, number=1):
+        def send(group, channel, length, buf):
+            self.sent.append(bytes(self.cpu.mem_read(buf, length)))
+            return 0
+
+        self.post_request_change()
         self.acknowledge()
         v.require(self.cpu.mem_read(CHANGE, 16) == words(1, SHUTDOWN, 4, 2), "wrong change")
         self.consume(6, CHANGE, [(0xfe54b73c, (2, 11, 2, None), send)])
