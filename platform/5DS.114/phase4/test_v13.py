@@ -30,6 +30,16 @@ class Blocked(Exception):
 
 
 class Power(Cooperative):
+    def setup_power(self, rom, abort):
+        self.cpu.mem_map(CTRL, 0x5000, RW)
+        # Use the stock three sequencer tables, including row order and callbacks.
+        self.cpu.mem_write(0x4908, rom[0xeab028:0xeab0bc])
+        for a, val in [(0xda6c, MUTEX), (0xda74, CTRL), (0xd2a0, CTRL), (0xd2b4, 23),
+                       (CTRL, 0xfe6dd797), (0x4914, TOKEN), (0x50b0, FM), (FM+4, FM_TASK),
+                       (FM+0x138, 1), (0x511c, PM), (PM+4, PM_TASK),
+                       (PM+28, ABORT if abort else SHUTDOWN), (0x4928 if abort else 0x4924, 1)]:
+            self.store(a, val)
+
     def prepare(self, rom, abort=False):
         self.code += [(0xfe000000 + a, 0xfe000000 + b) for a, b in [
             (0xf2a26, 0xf2a80), (0xf2a9c, 0xf2c36), (0xf2d8a, 0xf2e08),
@@ -39,14 +49,7 @@ class Power(Cooperative):
             (0x4661f4, 0x466226), (0x465a94, 0x465ab8), (0x5a7fe8, 0x5a801c), (0x5a8286, 0x5a83ba),
             (0x3f4278, 0x3f427c)]]
         self.code += [(0x8000351e, 0x80003572), (0x80004270, 0x80004290)]
-        self.cpu.mem_map(CTRL, 0x5000, RW)
-        # Use the stock three sequencer tables, including row order and callbacks.
-        self.cpu.mem_write(0x4908, rom[0xeab028:0xeab0bc])
-        for a, val in [(0xda6c, MUTEX), (0xda74, CTRL), (0xd2a0, CTRL), (0xd2b4, 23),
-                       (CTRL, 0xfe6dd797), (0x4914, TOKEN), (0x50b0, FM), (FM+4, FM_TASK),
-                       (FM+0x138, 1), (0x511c, PM), (PM+4, PM_TASK),
-                       (PM+28, ABORT if abort else SHUTDOWN), (0x4928 if abort else 0x4924, 1)]:
-            self.store(a, val)
+        self.setup_power(rom, abort)
         self.transport()
         self.abort = abort
         self.fifo = deque()
@@ -345,6 +348,12 @@ class Power(Cooperative):
         prop = ABORT if self.abort else SHUTDOWN
         return (STAGE, (PM_TASK, PM, 5, TOKEN, prop), 0)
 
+    def peripherals(self):
+        steps = [INFO]
+        for group in (0x5000000, 0x2000000, 0x10000000):
+            steps.extend([(0xfe46c852, (group,), 0), (0xfe46c916, (group,), 0)])
+        return [*steps, (0xfe120b32, (), 0)]
+
     def finish(self, lost=False, *, window_open=True):
         if not self.abort:
             # Run every request stage. Only the external owner of the property can
@@ -362,11 +371,8 @@ class Power(Cooperative):
 
         # Resume the suspended task at its kernel receive. Keep its actual
         # registers, stack and heap, including changes by the independent task.
-        steps = [*self.stage(1 if self.abort else 2), (0xfe465ce2, (0x80020001, None, 4), 0),
-                 INFO]
-        for group in (0x5000000, 0x2000000, 0x10000000):
-            steps.extend([(0xfe46c852, (group,), 0), (0xfe46c916, (group,), 0)])
-        self.transmit([*steps, (0xfe120b32, (), 0), (0xfe465788, (), 0), INFO,
+        steps = [*self.stage(1 if self.abort else 2), (0xfe465ce2, (0x80020001, None, 4), 0)]
+        self.transmit([*steps, *self.peripherals(), (0xfe465788, (), 0), INFO,
                        self.property_done(), (0x8000702c, (0x40, 1), 0),
                        (0x8000702c, (0x3f, 1), 0)], lost)
         if lost:
