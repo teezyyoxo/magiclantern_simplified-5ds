@@ -9,6 +9,11 @@ The [empty list replay](test_power_inbox.py) starts with no property records. It
 > [!WARNING]
 > **Blank display in both inbox captures.** The [before registration](replay/v21-inbox-before.png) and [before linking](replay/v21-inbox-link.png) cases both withhold the first display frame. Neither shows menu output. Compare the [ready display](replay/v21-display-ready.png). The subscriber trace distinguishes the two paths.
 
+The [owner replay](test_owner_reply.py) observes the state 2 request. Only a separate state 3 update starts execution in the tested cases. An absent callback, silence and a state 2 reply each leave the transfer count at zero at the observation point. The harness supplies the owner, message order, hardware replies and acknowledgement delivery.
+
+> [!WARNING]
+> **Blank display in both owner captures.** The [silent owner](replay/v21-owner-silent.png) and [execute reply](replay/v21-owner-execute.png) cases both keep the first frame pending. The simulator recorded zero transfers in the first and one in the second. Compare the [visible control](replay/v21-display-ready.png). A blank after display readiness fails the suite.
+
 ## Reading blank simulator screenshots
 
 > [!WARNING]

@@ -357,16 +357,17 @@ class Power(Cooperative):
             steps.extend([(0xfe46c852, (group,), 0), (0xfe46c916, (group,), 0)])
         return [*steps, (0xfe120b32, (), 0)]
 
+    def run_request_task(self, change):
+        self.call(0xfe0fce89, (REQUEST,), None,
+                  *self.stage(0), ADAPTER, *self.notify(1),
+                  *self.stage(1), (LOG, (0x25, 5), 0), *self.notify(2),
+                  *self.stage(2), *self.property_steps(), *change, *self.destroy())
+        v.require(not self.handoffs and not self.fifo, "request triggered poweroff")
+
     def finish(self, lost=False, *, window_open=True):
         if not self.abort:
-            # Run every request stage. Only the external owner of the property can
-            # subsequently supply SHUTDOWN_EXECUTE. No injected sequencer bits.
-            self.call(0xfe0fce89, (REQUEST,), None,
-                      *self.stage(0), ADAPTER, *self.notify(1),
-                      *self.stage(1), (LOG, (0x25, 5), 0), *self.notify(2),
-                      *self.stage(2), *self.property_steps(), (0xfe465ce2, (SHUTDOWN, None, 4), 0),
-                      *self.destroy())
-            v.require(not self.handoffs and not self.fifo, "request triggered poweroff")
+            # Separate the outgoing request from the external execute event.
+            self.run_request_task([(0xfe465ce2, (SHUTDOWN, None, 4), 0)])
             self.call(0xfe0f2b4d, (3,), 1, BEGIN, INFO, *self.create(EXECUTE), *self.notify(0))
             self.pause([*self.stage(0), ADAPTER, *self.notify(1), *self.stage(1),
                         *self.suspend()], 0x80)

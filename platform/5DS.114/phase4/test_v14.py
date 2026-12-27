@@ -110,7 +110,8 @@ class Guard(Power):
                 return
             elif pc in (0xfe0f2b42, 0xfe0f2a9c, 0xfe0fd044, 0xfe0fd062):
                 v.require(cpu.reg_read(UC_ARM_REG_CPSR) & 128, "unprotected claim")
-        if pc == RETURN:
+        # This address also runs as ordinary code on a state 2 owner update.
+        if pc == RETURN and self.nested is not None:
             v.require(not self.pending, "unfinished interrupt")
             context, self.pending = self.nested
             self.nested = None
