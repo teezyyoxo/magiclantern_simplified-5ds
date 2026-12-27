@@ -30,7 +30,7 @@ def followups(out, rom, dest):
         print("PASS: simulator PNG", path.name)
 
 
-def report(root):
+def observations(root, paint_tags):
     rows = []
     images = sorted(root.rglob("*.png"))
     partial = set()
@@ -38,9 +38,9 @@ def report(root):
     for path in images:
         tag, case = path.stem.split("-", 1)
         digest = sha256(path.read_bytes()).hexdigest()
-        if tag == "v24" and case in expected:
+        if tag in paint_tags and case in expected:
             v.require(digest == expected[case], path.name + " partial surface changed")
-            partial.add(case)
+            partial.add((tag, case))
             detail = "Paused halfway through the first paint. Same run after return."
             name = case.replace("-partial", "-returned")
             if case == "redraw-partial":
@@ -48,7 +48,7 @@ def report(root):
             if case == "dismiss-restore-partial":
                 detail, name = "Halfway through restoration. Same run before dismissal.", "dismiss-start"
         else:
-            cases = DARK if tag == "v24" else EARLIER if tag == "v23" else PREVIOUS
+            cases = DARK if tag in paint_tags else EARLIER if tag == "v23" else PREVIOUS
             v.require(digest == (EMPTY_FRAME if case in cases else PNG), path.name + " unexpected surface")
             if digest == PNG:
                 continue
@@ -61,7 +61,13 @@ def report(root):
         link = path.relative_to(root).as_posix()
         target = ref.relative_to(root).as_posix()
         rows.append(f"| [{path.name}]({link}) | {detail} | [Shoot]({target}) |")
-    v.require(len(images) == 253 and len(rows) == 125 and partial == set(expected),
+    v.require(partial == {(t, c) for t in paint_tags for c in expected}, "partial capture set")
+    return images, rows
+
+
+def report(root):
+    images, rows = observations(root, {"v24"})
+    v.require(len(images) == 253 and len(rows) == 125,
               "unexpected V14–V24 capture totals")
     lines = ["# Display observations", "", "> [!WARNING]",
              "> **120 blank and five partial frames among 253 captures.**",

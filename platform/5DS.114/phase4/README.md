@@ -62,6 +62,18 @@ All six captures show the same preserved CPU frame. Each run released the window
 
 **Camera testing remains on hold.** The next offline question is whether the sender or receive queue serializes deliveries before the manager sees them. The two stop records contain the same data. Dropping a record based on its contents alone could discard a legitimate shutdown. V25 preserves queue order and leaves the camera code unchanged apart from version labels.
 
+### Where the evidence stops
+
+The earlier bridge test supplies incoming messages and waits for the manager to become idle. The new test feeds the same receive handler while it is busy. Neither runs the external sender. There is no recorded physical switch timing for this build. A realistic input stream could serialize the updates upstream. Treat the overlap as possible until the sender’s acknowledgement rule is known.
+
+> [!WARNING]
+> **Both left-hand frames are blank.** In the first run the simulator holds the first display reply. In the second the GUI is ready but postpones Shoot during an active shutdown request. Each right-hand frame follows the same GUI after the indicated condition clears. An unexplained blank at a completed menu checkpoint fails the replay.
+
+| Observation | Blocked | After cancellation and resume |
+| --- | --- | --- |
+| Waiting for the display reply | ![Blank before the first reply](replay/v25-cancel-held.png) | ![Shoot after the reply](replay/v25-cancel-shoot.png) |
+| Waiting for cancellation and input | ![Blank while shutdown is pending](replay/v25-cancel-pending.png) | ![Shoot after later input](replay/v25-cancel-resumed.png) |
+
 ## V24 shutdown during painting and window retirement
 
 ### Pausing the first paint
