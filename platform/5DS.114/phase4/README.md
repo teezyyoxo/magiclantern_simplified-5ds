@@ -39,6 +39,13 @@ The earlier [V22 comparison](#gui-wake-with-the-registered-owners) shows the lat
 
 The [late cancellation test](test_late_cancel.py) covers 72 schedules. All 18 ordinary input cases opened once and dismissed cleanly. In 54 cases a dismissal key consumed the opportunity and the next ordinary input did not reopen it. Each input passed through the stock handler. The deferred path retains the cooperative wait callback for the duration of that handler. A stop consumed inside the wait also retires the deferred attempt.
 
+### Power changes during window creation
+
+> [!WARNING]
+> **Three blank captures and one late opening.** [Allocation](replay/v23-arrival-allocation.png), [insertion complete](replay/v23-arrival-stage.png) and [paint entry](replay/v23-arrival-paint.png) show the unchanged background. The checks rejected the attempt and released the node. By [the first pixel store](replay/v23-arrival-store.png), the last check had already run and Shoot was painted.
+
+The [32 timing cases](test_guard_arrival.py) inject slot values in Unicorn. In 24 cases the display remained unchanged. In eight cases at the first store, the paint finished. These samples show the timing limit of the checks. They do not model scheduler preemption.
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]
