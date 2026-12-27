@@ -15,6 +15,17 @@ The [V23 control](test_paint_pause.py) stops after 240 of 480 menu rows, saves t
 | --- | --- |
 | ![Upper half of Shoot](replay/v23-paint-partial.png) | ![Completed Shoot](replay/v23-paint-complete.png) |
 
+### First paint and retirement
+
+Once painting has begun, the GUI lets the callback finish. When control returns from the first draw, V24 quietly releases a linked window if the execute or abort slot is set. A normal request alone is still cancelable and keeps its ordinary event path. A dismissal skips background restoration if a power transition is already visible. The implementation leaves the stock event in its queue.
+
+> [!WARNING]
+> **Three blank creation controls.** A power change at [allocation](replay/v24-arrival-allocation.png), [insertion](replay/v24-arrival-stage.png) or [paint entry](replay/v24-arrival-paint.png) left the dark background unchanged. At the [first store](replay/v24-arrival-store.png), painting had started. All eight first-store cases finished the image. The four execute or abort cases released the window before the next receive.
+
+| ARM startup without shutdown | Thumb startup without shutdown |
+| --- | --- |
+| ![Shoot after ARM startup](replay/v24-startup-arm.png) | ![Shoot after Thumb startup](replay/v24-startup-thumb.png) |
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply

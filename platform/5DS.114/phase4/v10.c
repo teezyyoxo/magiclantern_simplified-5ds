@@ -193,6 +193,11 @@ static void retire(struct menu *m, int quiet)
     m->phase = FINISHED;
     if (!linked(m)) return;
     volatile u32 *g = m->manager;
+#ifdef PRISM_5DS_V24
+    /* A dismissal can precede the queued stop. Do not start restoring
+     * the old image when shutdown is already observable. */
+    if (!quiet && power_pending()) quiet = 1;
+#endif
     if (!quiet) quiet = g[8] || g[9] || g[11] || !*m->ready || !surface(m) ||
                        m->screen[6] || !display_idle();
     if (g[11] >= 0x7fffffffu) return;
@@ -260,7 +265,14 @@ void v10_event(int type, int param, handler stock, struct event *event)
         static_menu(&panel, GUI_INIT);
 #ifdef PRISM_5DS_PASSIVE
         /* The ring or clip may have changed before the first callback. */
+#ifdef PRISM_5DS_V24
+        /* Let a started paint finish. Only retire after the draw callback
+         * has returned ownership. Leave cancelable requests to dispatch
+         * and never claim or acknowledge a queued event from here. */
+        if (!panel.paints || WORD(0x490c) || WORD(0x4910)) retire(&panel, 1);
+#else
         if (!panel.paints) retire(&panel, 1);
+#endif
 #endif
     }
 }

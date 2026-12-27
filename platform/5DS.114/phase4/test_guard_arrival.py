@@ -20,6 +20,7 @@ STATES = {"request": REQUESTED, "execute": (0, EXECUTE, 0, 0),
 
 class Arrival(Startup):
     changed = False
+    retire_terminal = False
 
     def arrive(self, *_):
         # Supply a snapshot of the slots only. This does not simulate
@@ -43,7 +44,14 @@ class Arrival(Startup):
         if self.at == "store":
             # The first store is after the last read. Keep this as an
             # explicit counterexample to an atomic suppression guarantee.
-            super().open_window(pixels, drop)
+            if self.retire_terminal:
+                self.drive(None, STOP_EVENT, self.allocator([(ALLOC, (48,), WIN), (FREE, (WIN,), 0)]))
+                v.require(self.load(self.panel) == FINISHED and self.load(self.panel+4) == 1 and
+                          not self.load(self.panel+8) and not self.load(ROOT+40) and
+                          self.load(MANAGER+12) == ROOT and self.load(0x5174) == 48 and
+                          self.cpu.mem_read(PIXELS, 4*W*H) == pixels, "late retirement failed")
+            else:
+                super().open_window(pixels, drop)
         else:
             self.protect_pixels(UC_PROT_READ)
             self.drive(None, STOP_EVENT, self.allocator([(ALLOC, (48,), WIN), (FREE, (WIN,), 0)]))
@@ -56,10 +64,10 @@ class Arrival(Startup):
         v.require(self.changed and power_state(self) == self.state and not self.load(GUI+12)
                   and self.ring() == before and self.load(self.s["attempted"]) == 1 and
                   not self.load(self.s["deferred"]), "bad power state or retry")
-        return self.at == "store"
+        return self.at == "store" and not self.retire_terminal
 
 
-def main(out, rom_path, dest=None, *, profile=profile):
+def main(out, rom_path, dest=None, *, profile=profile, retire_terminal=False):
     if dest:
         neutral()
     data = bundle(out, rom_path, profile)
@@ -69,6 +77,7 @@ def main(out, rom_path, dest=None, *, profile=profile):
             continue
         r = Arrival(data, packets, thumb, *SCHEDULES[0])
         r.at, r.state = at, STATES[state]
+        r.retire_terminal = retire_terminal and state in ("execute", "abort")
         r.start(pixels)
         painted = at == "store"
         if dest:
