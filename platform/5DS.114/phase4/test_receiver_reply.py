@@ -52,16 +52,20 @@ class Reply(Receiver):
                           (0xfe3f3daa, (0x99,), 0)])
         return steps
 
-    def check_tx(self, messages, *, gui_depth=0):
+    def check_messages(self, messages):
         v.require(self.load(RX+12) == (self.start_slot+len(messages)) % 50,
                   "transmit queue count or wrap")
         for i, message in enumerate(messages):
             ptr = BUFFERS+256*((self.start_slot+i) % 50)
             v.require(self.cpu.mem_read(ptr+2, 1) == b"\x01" and
                       self.cpu.mem_read(ptr+5, len(message)) == message, "wrong local message")
-        v.require(len(self.notifications) == len(messages) and bool(self.load(SIGNAL)) == bool(messages) and
-                  not self.writes and not self.handoffs and self.load(GUI+12) == gui_depth,
-                  "unexpected signal or power command")
+        v.require(len(self.notifications) == len(messages) and bool(self.load(SIGNAL)) == bool(messages),
+                  "unexpected property signal")
+
+    def check_tx(self, messages, *, gui_depth=0):
+        self.check_messages(messages)
+        v.require(not self.writes and not self.handoffs and self.load(GUI+12) == gui_depth,
+                  "unexpected GUI count or power command")
 
     def reply(self, start, reopen):
         self.first = self.event_ptr

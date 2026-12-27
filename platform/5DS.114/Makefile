@@ -368,6 +368,7 @@ prism-v27-test:
 	python3 -B phase4/test_v27.py "$(PRISM_V27_OUT)" "$(ROM)"
 	python3 -B phase4/test_sender_defaults.py "$(PRISM_V27_OUT)" "$(ROM)"
 	python3 -B phase4/test_sender_cancel.py "$(PRISM_V27_OUT)" "$(ROM)"
+	python3 -B phase4/test_sender_followup.py "$(PRISM_V27_OUT)" "$(ROM)"
 
 # One isolated application profile. No V9 flags in the normal object tree.
 PRISM_V9_OUT ?= $(CURDIR)/build/prism-v9

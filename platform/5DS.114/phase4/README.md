@@ -54,6 +54,27 @@ The initial reply comparison covered 72 schedules. Each input ending produced th
 
 The pixels match because the menu window was released without repainting. The new request occupies separate memory, so the replay can distinguish the two owners. Neither a clear completion count nor a visible menu tells us that all earlier GUI work is finished.
 
+### Cancellation after the first local state change
+
+V27 replayed 80 more schedules, starting with a normal request ending in zero. The first GUI reply had been consumed and the state 2 message was already in the local output ring. The simulator then supplied the next input, if any. It does not run the other processor or assume it received that message.
+
+**All 16 late replacements waited for their own GUI event.** The first notification was already gone. With a cancellation ending in zero, eight runs queued another state 2 message. With an ending of one, eight runs queued the cancellation acknowledgement instead. That acknowledgement disabled the sender before the second change could go out. Both groups released the window once.
+
+| Cancellation ending in 0 | Cancellation ending in 1 |
+| --- | --- |
+| ![Two state changes in the local output queue](replay/v27-after-change-cancel-0.png) | ![State change followed by acknowledgement](replay/v27-after-change-cancel-1.png) |
+
+| Next input | Runs | Observation |
+| --- | ---: | --- |
+| [Silence](replay/v27-after-change-silent-0.png) | 8 | No final power submission at the observation point |
+| State 2 echo [0](replay/v27-after-change-echo-0.png) or [1](replay/v27-after-change-echo-1.png) | 16 | No final power submission |
+| Cancel then replace | 16 | The replacement waited for its own event |
+| Execute [0](replay/v27-after-change-execute-0.png) or [1](replay/v27-after-change-execute-1.png) | 16 | One final submission after the media hold cleared |
+| Execute with lost interrupt [0](replay/v27-after-change-lost-0.png) or [1](replay/v27-after-change-lost-1.png) | 16 | One submission followed by the existing assertion |
+| Execute with media busy [0](replay/v27-after-change-media-0.png) or [1](replay/v27-after-change-media-1.png) | 8 | No submission while the hold persisted |
+
+The 248 new runs establish that Canon’s local manager accepted overlapping requests in the tested early order. They do not establish whether the other processor can send cancellation and replacement that early on the camera. The preserved pixels are identical across these outcomes. Never retry an ambiguous transfer or treat a missing interrupt as success.
+
 ## V26 shutdown delivery before manager dispatch
 
 ### Baseline
