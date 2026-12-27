@@ -2,6 +2,31 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V31 startup and GUI delivery order
+
+### V30 comparison
+
+**Counting stop events does not establish which request produced one.** The V30 comparison produces two records through the registered power subscriber, with cancellation in between. The records occupy different GUI slots but contain identical words. Only the delivery order or omission changes at the receive boundary.
+
+| Modeled delivery | Runs | V30 result |
+| --- | ---: | --- |
+| [Original then replacement](replay/v31-original-fifo.png) | 16 | The replacement completed on its own event |
+| [Original lost](replay/v31-original-lost-old.png) | 16 | The replacement’s only event was discarded |
+| [Replacement lost](replay/v31-original-lost-new.png) | 16 | The original was discarded and the replacement still waited |
+| [Replacement then original](replay/v31-original-reverse.png) | 16 | The original was credited to the replacement |
+| [Original received twice](replay/v31-original-duplicate.png) | 16 | The second copy of the original was credited to the replacement |
+
+| Normal order | Reversed order |
+| --- | --- |
+| ![V30 control in normal order](replay/v31-original-fifo.png) | ![V30 control after reordering](replay/v31-original-reverse.png) |
+
+The five comparison captures use the V30 package. Each shows retained CPU pixels. The callback number, event address and actual sequencer post establish the difference. Tests varied ARM and Thumb entry, the completion flag, display state and whether the request allocation was reused.
+
+> [!WARNING]
+> These results show the effect of an imposed delivery fault. They do not establish that a stock 5DS queue drops or reverses successful posts. No camera or SD operations were performed.
+
+Codex assisted with the V31 implementation, tests, captures and documentation under owner direction.
+
 ## V30 ownership at registration
 
 ### When the subscriber first runs
