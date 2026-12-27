@@ -50,15 +50,21 @@ class Manager(Controller, Bridge):
         self.outstanding(2)
         v.require(self.routes[before:] == [(10, SHUTDOWN, value)], "subscriber missed update")
 
-    def early_cancel(self):
+    def cancel_input(self):
         self.overlap(4, [BEGIN, INFO, (0xfe52a552, (0x8c,), 0), (LOG, (0, 5), 0),
                          (0xfe3f3f5a, (self.q, 0), 0), (0xfe5eccce, (), 0),
                          (0xfe5dfbc0, (0, 0), 0), INFO, self.property_done()])
         v.require(self.acks == [(TOKEN, SHUTDOWN)] and power_state(self) == IDLE and
                   not self.fifo and not self.sent, "unexpected cancellation")
+
+    def cancel_completion(self):
         # Only consume the one completion actually posted. One remains due.
         self.call(self.load(HANDLERS+40), (PM, *self.acks.pop()), 0,
                   (LOG, (0, 3, None, SHUTDOWN), 0))
+
+    def early_cancel(self):
+        self.cancel_input()
+        self.cancel_completion()
         self.outstanding(1)
 
     def next_request(self, overlap):

@@ -37,6 +37,25 @@ The receive buffer and property records use separate 80-slot rings. The six capt
 
 The CPU images look alike because releasing the window leaves the last paint in memory. The queue counts and command trace distinguish the outcomes. The physical sender may withhold a second input. These tests cannot establish when the sender actually transmits.
 
+### What if the inputs are already queued?
+
+The 144 receiver schedules covered ARM and Thumb entry, three paint positions, four pairs of starting slots and six delivery orders. Each of the 48 replacement cases advanced the replacement during the first callback. With a separate execute and a transfer reply, 24 ordered controls exited. Without the transfer interrupt, 24 reached the expected assertion.
+
+The next replay uses a first-in, first-out task queue. It tracks the order in which the stock callback posts incoming records and the cancellation handler posts its one completion. The counts below follow the four task dispatches. The completion belongs to the property manager. It says nothing about power transfer.
+
+| Arrival of the replacement | Peak waiting receives | Outstanding subscriber completions after each dispatch |
+| --- | ---: | --- |
+| [All three inputs waiting before the task runs](replay/v26-batch-together.png) | 3 | 1 → 2 → 3 → 2 |
+| [Cancel and replacement waiting together](replay/v26-batch-active.png) | 2 | 1 → 2 → 3 → 2 |
+| [Replacement behind the posted completion](replay/v26-batch-behind-ack.png) | 1 | 1 → 2 → 1 → 2 |
+| [Replacement after the completion ran](replay/v26-batch-after-ack.png) | 1 | 1 → 2 → 1 → 2 |
+
+| All three waiting | Replacement after the completion |
+| --- | --- |
+| ![Preserved Shoot with the three inputs queued together](replay/v26-batch-together.png) | ![Preserved Shoot after waiting for the cancellation completion](replay/v26-batch-after-ack.png) |
+
+In all four orders the first notification could still advance the newer request. The menu window was released once, the newer GUI event remained queued and no shutdown command was submitted. The inputs, FIFO scheduling and task post success are modeled. The test does not force a missing completion or claim the camera produces these inputs.
+
 ## V25 shutdown after cancellation
 
 ### What the GUI delivers

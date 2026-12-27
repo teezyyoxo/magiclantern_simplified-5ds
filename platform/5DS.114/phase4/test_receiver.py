@@ -86,11 +86,13 @@ class Receiver(Manager):
             (0xfe52a4cc, (1,), 0)]
         self.handler = 10
         count = len(self.routes)
+        outstanding = self.load(self.record+12)
+        v.require(bool(outstanding) == busy, "unexpected subscriber count before receive")
         self.call(self.load(HANDLERS+80), (PM, addr), self.load(0xa2c8), *prefix, *steps,
                   (LOG, (0, 3, None, SHUTDOWN), 0), *LOCK, limit=5000)
         v.require(self.routes[count:] == [(10, SHUTDOWN, value)] and
                   self.load(PM+24) == len(self.queued) and self.load(PM+28) == SHUTDOWN and
-                  self.load(self.record+12) == 1+int(busy), "wrong delivery")
+                  self.load(self.record+12) == outstanding+1, "wrong delivery")
 
     def incoming(self, value, steps):
         v.require(self.load(PM+28) == 0xffffffff and not self.acks, "expected idle manager")
