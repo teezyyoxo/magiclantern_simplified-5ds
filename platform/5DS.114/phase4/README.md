@@ -38,6 +38,19 @@ Once painting has begun, the GUI lets the callback finish. When control returns 
 
 The [active paint test](test_active_paint.py) pauses the GUI on eight selected stores and runs the shutdown producer on another stack. It restores the GUI context with the same memory and the new event pending. Both entry modes, two shutdown routes, idle and busy display rings and two transfer outcomes give 128 cases. All released once and submitted once. The 64 lost-interrupt cases still reached the assertion and sender termination request. Never repeat a transfer whose outcome is unknown.
 
+### Interrupting ordinary dismissal
+
+> [!WARNING]
+> **The last screenshot is blank.** It shows the simulator's original dark background after restoration completed. The middle capture still shows the lower part of Shoot. Both are stops in the same replay. Neither tells us what appeared on the LCD.
+
+| Before dismissal | Shutdown during restoration | After retirement |
+| --- | --- | --- |
+| ![Menu before dismissal](replay/v24-dismiss-start.png) | ![Half of the background restored](replay/v24-dismiss-restore-partial.png) | ![Dark test background restored](replay/v24-dismiss-restore-retired.png) |
+
+When the request was visible **before** dismissal, the GUI skipped restoration. This [separate capture](replay/v24-dismiss-before-retired.png) still shows Shoot after the node was freed. The absence of a live window was checked in memory.
+
+The [retirement replay](test_retirement.py) schedules shutdown before dismissal, halfway through restoration, at unlink and at allocator release. It covers three dismissal keys, ARM and Thumb entry, normal and abort, two ring states and a newer stock pixel in half the runs. All 192 cases released the node once, preserved the expected background or menu and delivered one notification. The changed pixel survived in all 96 applicable cases.
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply
