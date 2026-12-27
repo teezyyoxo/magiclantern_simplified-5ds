@@ -54,6 +54,26 @@ Every run released the window once. These tests stop at stage zero. The task pos
 
 Three builds matched across all eight files. The 247,072-byte `5DS-114-v29-static-menu.BIN` has SHA-256 `8056da6f4e795a9881925fd0552fb052814ef18e621a759ec620881629466b98`. The complete local package is in `build/prism-v29`.
 
+### From callback to task post
+
+An additional 64 runs followed the accepted callback into the stock DryOS post. The simulator supplied the queue and task records. The actual task dispatch hold, post, and release ran in Unicorn. A waiting higher-priority task became eligible to switch only at release. The stack swap was modeled. With no waiting receiver, the queue held exactly one word. In both cases the task replay continued with that word.
+
+Each row covers 16 runs across ordinary shutdown, three replacement schedules, both entry modes and both queue conditions. The replacement controls reuse the original request allocation. These tests use incoming completion bytes of zero.
+
+| Stop condition | Ordinary request | Delayed old callback last | Observed power submissions |
+| --- | --- | --- | --- |
+| No execute input | [Waiting](replay/v29-post-normal-silent.png) | [Waiting](replay/v29-post-reverse-silent.png) | 0 |
+| Execute, media busy | [Media hold](replay/v29-post-normal-busy.png) | [Media hold](replay/v29-post-reverse-busy.png) | 0 |
+| Execute, media released | [Completed](replay/v29-post-normal-execute.png) | [Completed](replay/v29-post-reverse-execute.png) | 1 per run |
+| Execute, transfer interrupt lost | [Assertion](replay/v29-post-normal-lost.png) | [Assertion](replay/v29-post-reverse-lost.png) | 1 per run, no retry |
+
+| Ordinary execute after media release | Execute after a delayed old callback |
+| --- | --- |
+| ![Completed normal replay](replay/v29-post-normal-execute.png) | ![Completed replacement replay](replay/v29-post-reverse-execute.png) |
+
+> [!WARNING]
+> A lost interrupt after submission still reaches Canon’s assertion. The CPU surface can look identical in the successful and failed replays. Neither outcome verifies physical power-off.
+
 ## V28 shutdown timing on the peer link
 
 ### What the available evidence shows
