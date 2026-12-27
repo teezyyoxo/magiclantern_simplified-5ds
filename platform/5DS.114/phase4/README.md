@@ -41,6 +41,45 @@ The [property replay](test_power_bridge.py) runs the two owner registrations, bo
 | Normal | [Blank](replay/v22-peer-normal-held.png) | [Shoot](replay/v22-peer-normal-shoot.png) | [Window open](replay/v22-peer-normal-exit.png) |
 | Abort | [Blank](replay/v22-peer-abort-held.png) | [Shoot](replay/v22-peer-abort-shoot.png) | [Window released](replay/v22-peer-abort-closed.png) |
 
+All 30 normal cases in the combined test kept the window open. In 24 of the 36 abort cases, the GUI consumed a later abort event and released the window. Check the event trace before interpreting the PNGs. The normal worker and direct abort traces showed only GUI initialization. A queued abort also delivered type 3 with parameter `0x20`.
+
+### Earlier scenarios on the V22 application
+
+> [!WARNING]
+> **The held-frame controls below are blank.** They stop before the first display reply. [The registration pause](replay/v22-wake-held.png) and [the resumed menu](replay/v22-wake-shoot.png) come from the same run. The other rendered controls use separate runs. A blank after readiness fails the suite.
+
+| Scenario | Captures |
+| --- | --- |
+| Startup and first frame | [Before services](replay/v22-before-services.png) · [Ordered wait](replay/v22-ordered-wait.png) · [Before first paint](replay/v22-before-shoot.png) · [Display ready](replay/v22-display-ready.png) |
+| Registration and render controls | [GUI only](replay/v22-gui-only.png) · [Ordered startup](replay/v22-ordered-shoot.png) · [Registered](replay/v22-registered.png) · [No token](replay/v22-no-token.png) |
+| First frame held through shutdown | [Normal](replay/v22-pre-gui-normal.png) · [Abort](replay/v22-pre-gui-abort.png) · [Inline](replay/v22-power-inline.png) · [Worker](replay/v22-power-worker.png) |
+| First frame held through service checks | [Inline busy](replay/v22-busy-inline.png) · [Worker clear](replay/v22-busy-worker.png) · [Cached current](replay/v22-cached-current.png) · [Cached inactive](replay/v22-cached-inactive.png) |
+| First frame held through property checks | [Before registration](replay/v22-inbox-before.png) · [Before linking](replay/v22-inbox-link.png) · [Silent](replay/v22-owner-silent.png) · [Execute](replay/v22-owner-execute.png) |
+
+Both the [ARM](replay/v22-startup-arm.png) and [Thumb](replay/v22-startup-thumb.png) startup controls reached Shoot.
+
+### Running V22
+
+The [extended suite](test_v22_suite.py) adds 354 cases covering 108 normal wakes, 108 abort wakes, 72 property exchanges and 66 combined replays. A pass means the observed behavior matched the test, including the late menu opening and the assertion when a transfer interrupt never arrived. Review the `LIMIT` lines. The application retains V21 behavior with updated version labels.
+
+From `platform/5DS.114`, set `ROM` to the private 1.1.4 ROM1 path and `PRISM_TREE` to the Prism checkout. Keep the V14–V21 packages under `build`. Use fresh directories for `REBUILD` and `CAPTURES`. These checks used Arm GNU 13.3, Ghidra 12.2, Python 3.13.4 and Unicorn 2.1.4.
+
+```sh
+make prism-v22 prism-v22-validate ROM="$ROM"
+make prism-v22-test ROM="$ROM"
+python3 -B phase4/build_v22.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v22_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD"
+```
+
+All eight local files matched across four builds. `build/prism-v22/5DS-114-v22-static-menu.BIN` is 245,280 bytes with SHA-256 `b2140a5b562633abe36f1dd219195e58bf87d24fba2fc78ed86af790cc52a531`. The linker still reports read/write/execute segments. Keep the ROM and package local.
+
+> [!WARNING]
+> **59 of 141 captures were blank, including 22 of 45 in V22.** The simulator withheld the first display reply at those stops. Each blank warrants review. `$CAPTURES/README.md` links every one to its explanation and a rendered control. Only the display pairs ending in `-held` and `-shoot` show the same run resuming. A blank after readiness fails verification.
+
+The rendered controls include [Shoot](replay/v22-shoot.png), [abort](replay/v22-abort.png), [media waiting](replay/v22-waiting.png), [media resumed](replay/v22-resumed.png), [early timer removal](replay/v22-early-timer.png), [timer held](replay/v22-timer-held.png) and [timer released](replay/v22-timer-released.png).
+
+Before any camera trial, investigate the first menu attempt during shutdown, the external peer's decision, startup stalls, interrupt loss, media persistence, cache visibility, LCD scanout and physical power-off.
+
 ## V21 power requests around registration
 
 **EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v21/5DS-114-v21-static-menu.BIN` is 245,280 bytes, SHA-256 `a9ddb0c5122f58b29ca3e460bb26516f1b23cfede92232e106859c4a14e170ce`. All eight files matched across four builds. The V21 application differs from V20 only in its version labels. The linker still reports read/write/execute segments.

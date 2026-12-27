@@ -465,3 +465,9 @@ Codex assisted with the V20 package, tests, captures and documentation under own
 [V21](phase4/README.md#v21-power-requests-around-registration) adds 312 offline cases. Starting from empty property lists, the subscriber received one initial request per schedule. The request task sent state 2. Only a separate modeled state 3 update started execution. [The same GUI](phase4/README.md#from-a-blank-frame-to-shoot-in-the-same-run) reached Shoot after a delayed display reply, even with failed shutdown registration. The suite now flags unpainted surfaces in a Markdown report and rejects blank Shoot captures. The camera-side behavior remains unchanged.
 
 Codex assisted with the V21 package, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V22 display recovery during shutdown
+
+[V22](phase4/README.md#v22-display-recovery-during-shutdown) adds 354 offline cases and 45 simulator captures. Shoot could open after the shutdown handler had answered the GUI stage. A later queued abort released the window while the Shoot pixels remained on the CPU surface. The [V14–V22 suite](phase4/README.md#running-v22) flags 59 blank frames among 141 captures. The camera application retains V21 behavior.
+
+Codex assisted with the V22 implementation, offline tests, captures and documentation under owner direction.
