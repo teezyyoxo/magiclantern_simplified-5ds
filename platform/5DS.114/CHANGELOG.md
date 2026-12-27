@@ -491,3 +491,9 @@ Codex assisted with the V24 implementation, tests, screenshots and documentation
 The [display index](phase4/replay/v25-display-observations.md) explains 151 blank and 10 partial observations in the 329-image regression. See the [camera test checklist](phase4/README.md#camera-test-checklist) before considering hardware work.
 
 Codex assisted with the V25 tests, builds, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V26 property delivery and replies
+
+[V26](phase4/README.md#v26-shutdown-delivery-before-manager-dispatch) retains V25 application behavior. The local receiver accepted a new input with the first request active. The 320 additional schedules distinguish pending receives, subscriber completions and actual local transmit entries. The physical peer remains outside the replay. The [display index](phase4/replay/v26-display-observations.md) explains 182 blank and 15 partial images among 419 captures.
+
+Codex assisted with the V26 builds, tests, screenshots and documentation under owner direction.

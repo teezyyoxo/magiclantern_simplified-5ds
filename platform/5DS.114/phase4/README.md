@@ -14,7 +14,7 @@ The V25 test started with a receive record already built. It showed that the reg
 
 These are captures of emulated CPU memory. Both retained the last completed frame after one window release. Only the ordered control reached a simulated shutdown submission. The replacement case stopped with a GUI event still queued.
 
-The V26 core differs from V25 only in its labels. Three local builds matched across all eight files. The 245,600-byte `5DS-114-v26-static-menu.BIN` has SHA-256 `c86daf16095b0b7f2b3bfb49b96049e629654d67532d1f93c79dfee9844cc79a`. The binary stays in the ignored local build directory. Camera testing remains on hold.
+The V26 core differs from V25 only in its labels. Four local builds matched across all eight files. The 245,600-byte `5DS-114-v26-static-menu.BIN` has SHA-256 `c86daf16095b0b7f2b3bfb49b96049e629654d67532d1f93c79dfee9844cc79a`. The binary stays in the ignored local build directory. Camera testing remains on hold.
 
 ### Does the local receiver wait for the previous property?
 
@@ -103,6 +103,24 @@ python3 -B phase4/test_v26_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD
 ```
 
 Read the `LIMIT` lines. The tests include the expected timeout assertion, which remains a blocker. The earlier sender fixtures are retained for comparison.
+
+### Screenshot review
+
+The regression ran in stages. The archived V14–V25 controls, the V26 baseline and the three delivery tests produced **419 simulator screenshots**. All matched a separate comparison set byte for byte. V26 contributed 90 images, including 54 complete surfaces. The verifier rejected eight wrong frame substitutions and eight package copies with a different file damaged in each.
+
+> [!WARNING]
+> **182 blank and 15 partial captures require explanation.** The [display index](replay/v26-display-observations.md) lists every such observation with a completed comparison. V26 accounts for 31 blank and five partial captures. An unexplained black frame at a completed menu checkpoint fails verification.
+
+| Blank before the display reply | Same GUI after resume |
+| --- | --- |
+| ![Blank test background while waiting](replay/v26-cancel-held.png) | ![Shoot after the display reply](replay/v26-cancel-shoot.png) |
+
+> [!WARNING]
+> **The left image below is incomplete.** The simulator paused after the upper 240 menu rows during the first paint. The dark lower portion still shows the test background. The right image follows the same draw after its callback returned.
+
+| Interrupted paint | After the callback |
+| --- | --- |
+| ![Half-painted menu at shutdown request](replay/v26-paint-normal-partial.png) | ![Completed draw](replay/v26-paint-normal-returned.png) |
 
 ## V25 shutdown after cancellation
 
