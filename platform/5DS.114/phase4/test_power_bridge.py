@@ -59,7 +59,7 @@ class Bridge(Inbox):
         steps = [(ALLOC, (84,), TOKEN), BEGIN, (LOG, (0, 22), 0),
                  (ALLOC, (36,), RECORDS+64), (LOG, (0, 22), 0)]
         steps.extend((ALLOC, (36,), RECORDS+i*64) for i in range(3, 6))
-        self.consume(3, POWER, steps)
+        self.consume(3, self.power_packet, steps)
         v.require(self.routes == [(3, SHUTDOWN, 255), (3, ABORT, 0xffffffff)] and
                   not self.handoffs and not self.fifo, "registration defaults")
 

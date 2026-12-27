@@ -18,6 +18,21 @@ In 16 V29 control schedules the old notification advanced the replacement. The t
 
 The replay supplies the heap, task order and service responses. No camera or SD operations were performed.
 
+### Establishing ownership before the first link
+
+V30 retains the ML pre-init and requires an empty dispatch slot, a new local hook and the original six startup entries. A one-time stage callback restores the original entry on arrival. If the property state machine matches the expected layout, the callback selects a private copy of the 28 action pairs with just the registration handler changed. It then calls the original startup stage. File setup and message order remain under Canon control.
+
+Only the expected manager, 40-byte registration, original callbacks, zero argument and exact six keys qualify. The handler restores the original action table before passing that packet to Canon. The token callback installs tracking on the freshly initialized header and calls Canon’s token publisher before the manager starts linking. No additional subscription or power command is created. An unrecognized startup layout leaves the V29 GUI fallback in place.
+
+The new replay retains the initialized startup table through ML pre-init and uses a simulated heap allocation for the registration packet. The prior low scratch allocation remains the default in older tests. The harness checks the actual stage and manager dispatch, unchanged action pairs, both table restorations and the subscriber in place at token publication. In this schedule registration happens during the first paint, after the quiet GUI opportunity that V29 needed.
+
+| Prior notification | Same request storage | Different request storage |
+| --- | --- | --- |
+| Still queued at the GUI | ![Queued with reuse](replay/v30-early-owner-queued-reuse.png) | ![Queued without reuse](replay/v30-early-owner-queued-fresh.png) |
+| Awaiting the controller | ![Controller with reuse](replay/v30-early-owner-controller-reuse.png) | ![Controller without reuse](replay/v30-early-owner-controller-fresh.png) |
+
+Both orders kept the replacement at its own wait in the capture runs. A visible CPU frame cannot distinguish the two outcomes. The tests check the queue and the active request number directly.
+
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 
 ## V29 ownership of normal shutdown callbacks

@@ -218,6 +218,9 @@ static void retire(struct menu *m, int quiet)
 
 #ifdef PRISM_5DS_V12
 #include "gui_wait.h"
+#ifdef PRISM_5DS_V30
+#include "early_owner.h"
+#endif
 static void dispatch_one(int type, int param, handler stock, struct event *event)
 #else
 void v10_event(int type, int param, handler stock, struct event *event)

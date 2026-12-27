@@ -30,6 +30,7 @@ class Parked(Exception):
 
 
 class Ordered(Early):
+    power_packet = POWER
     order = (0x80, 0x2000, 0x100000)
     missing = None
 
@@ -50,7 +51,7 @@ class Ordered(Early):
         return dst
 
     def register(self, index, count):
-        slot = PACKET + index * 0x100
+        slot = self.power_packet if index == 3 else PACKET + index * 0x100
         size = 16 + count * 4
         return [(ALLOC, (size,), slot), (COPY, (slot+16, None, count*4), self.copy),
                 (STAGE, (PM_TASK, PM, 3, slot, size), 0)]
@@ -151,8 +152,8 @@ class Ordered(Early):
                   self.load(FM+4) == FM_TASK and self.load(FM+60) == COMPLETE and
                   self.load(FM+64) == 0x80 and self.load(0x4934) == 1 and
                   not self.load(0x4914), "file service or registration")
-        v.require(cpu.mem_read(POWER, 16) == words(0xfe0f2c7b, 0, 0xfe0f2a21, 6) and
-                  cpu.mem_read(POWER+16, 24) == cpu.mem_read(0xfe742874, 24),
+        v.require(cpu.mem_read(self.power_packet, 16) == words(0xfe0f2c7b, 0, 0xfe0f2a21, 6) and
+                  cpu.mem_read(self.power_packet+16, 24) == cpu.mem_read(0xfe742874, 24),
                   "wrong shutdown subscriber")
         for bit in self.order:
             if bit != self.missing:

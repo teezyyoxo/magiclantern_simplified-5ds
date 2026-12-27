@@ -565,3 +565,13 @@ $(PRISM_LCD_DIR)/lcd-present.elf: $(PRISM_LCD_DIR)/lcd-test.o
 prism-lcd-test: prism-lcd-fixture
 	python3 -B phase4/test_lcd.py "$(PRISM_V9_OUT)" "$(ROM)" "$(PRISM_LCD_DIR)/lcd-test.elf"
 	python3 -B phase4/test_present.py "$(PRISM_V9_OUT)" "$(ROM)" "$(PRISM_LCD_DIR)/lcd-present.elf"
+
+PRISM_V30_OUT ?= $(CURDIR)/build/prism-v30
+.PHONY: prism-v30 prism-v30-validate prism-v30-test
+prism-v30:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v30.py "$(PRISM_V30_OUT)" "$(ROM)"
+prism-v30-validate:
+	python3 -B phase4/verify_v30.py "$(PRISM_V30_OUT)" "$(ROM)"
+prism-v30-test:
+	python3 -B phase4/test_v30.py "$(PRISM_V30_OUT)" "$(ROM)"
+	python3 -B phase4/test_early_owner.py "$(PRISM_V30_OUT)" "$(ROM)"

@@ -39,7 +39,7 @@ class Inbox(Trace):
         for bucket in range(LISTS+312, LISTS+416, 8):
             self.cpu.mem_write(bucket, words(bucket, bucket))
         for i in range(6):
-            self.call(0xfe34d5e7, (self.load(POWER+16+i*4),), 0)
+            self.call(0xfe34d5e7, (self.load(self.power_packet+16+i*4),), 0)
         self.cpu.hook_add(UC_HOOK_CODE, self.callback, begin=0xfe0f2c7a, end=0xfe0f2c7a)
         if self.when in DURING:
             pc = DURING[self.when]
@@ -98,11 +98,11 @@ class Inbox(Trace):
                 steps.extend(route)
             else:
                 steps.append((ALLOC, (36,), RECORDS+64*i))
-        self.consume(3, POWER, steps)
+        self.consume(3, self.power_packet, steps)
         for i in range(6):
             record = RECORDS+64*i
             node = TOKEN+12+12*i
-            self.call(0xfe34d5e7, (self.load(POWER+16+i*4),), record)
+            self.call(0xfe34d5e7, (self.load(self.power_packet+16+i*4),), record)
             v.require(self.load(record+28) == self.load(record+32) == node and
                       self.cpu.mem_read(node, 12) == words(record+28, record+28, TOKEN),
                       "missing subscriber link")

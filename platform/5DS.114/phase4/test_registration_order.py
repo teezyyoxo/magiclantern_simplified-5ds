@@ -7,7 +7,7 @@ import sys
 from unicorn import UC_HOOK_CODE
 from test_ownership_control import (EXECUTE, GUI, RegisteredLink, TOKEN, bundle, expected_pixels,
                                     neutral, snapshot, stock, v)
-from test_power_inbox import FREE, HANDLERS, LISTS, PM, POWER
+from test_power_inbox import FREE, HANDLERS, LISTS, PM
 from test_v10 import RW, words
 import verify_v29
 
@@ -60,9 +60,9 @@ class Factory:
     def consume(self, kind, packet, steps):
         if kind != 3:
             return super().consume(kind, packet, steps)
-        v.require(packet == POWER and self.load(STATE) == MACHINE, "wrong registration source")
+        v.require(packet == self.power_packet and self.load(STATE) == MACHINE, "wrong registration source")
         self.handler = kind
-        self.call(0x2339, (MACHINE, PM, 3, POWER, 40), MACHINE, *steps, (FREE, (POWER,), 0),
+        self.call(0x2339, (MACHINE, PM, 3, packet, 40), MACHINE, *steps, (FREE, (packet,), 0),
                   limit=6000)
         names = [row[0] for row in self.timeline]
         v.require(names == ["registration", "token", "link", "subscriber", "link", "link",
