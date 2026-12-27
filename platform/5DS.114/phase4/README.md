@@ -67,6 +67,36 @@ Across 20 normal request runs the active token was present before the GUI queue 
 > [!NOTE]
 > These images are from the quiet controls. The 20 request runs stop at the next startup wait before any display surface is allocated. There is no screenshot from that interval. The schedule is supplied by the test and does not establish physical task priorities or media safety.
 
+### Registration checks
+
+The 36 checks covered both entry modes. The manager had to match its original type word, parent, dispatch routine, action limit, state count and state. Changing any of those left the original action table in place. Changing the size, subscriber argument or one of the six keys passed the packet through to Canon without claiming its token. An unmatched packet leaves the temporary table waiting for the intended registration. The manager can also reclaim its own table first. A pending shutdown prevented the new callback from taking ownership.
+
+| Matching registration | Token allocation failed | Manager restored its table first | Different action limit |
+| --- | --- | --- | --- |
+| ![Matched](replay/v30-admission-valid.png) | ![No token](replay/v30-admission-allocation.png) | ![Table ownership changed](replay/v30-admission-raced.png) | ![Different machine shape](replay/v30-admission-limit.png) |
+
+These captures preserve the existing menu. No further shutdown was inferred from those pixels. Missing publication, another owner or a different dispatcher can leave the original registration in use. The existing late GUI check may still bind on a subsequent quiet event.
+
+### Kernel post, media and transfer
+
+With publication active, 128 normal runs covered the original request and three replacement orders, both display states, both entry modes and either a waiting receiver or a buffered post. They used the actual DryOS post and dispatch hold with modeled task switching.
+
+| Outcome after the accepted callback | Runs | Commands |
+| --- | ---: | ---: |
+| [No execute input](replay/v30-early-post-silent.png) | 32 | 0 |
+| [Media still busy](replay/v30-early-post-busy.png) | 32 | 0 |
+| [Media released and transfer completed](replay/v30-early-post-execute.png) | 32 | 1 each |
+| [Transfer interrupt lost](replay/v30-early-post-lost.png) | 32 | 1 each, no retry |
+
+Eight more runs retained the stock abort object and released the window once. They issued no normal request number.
+
+| Abort completed | Abort at lost-interrupt assertion |
+| --- | --- |
+| ![Abort with transfer completion](replay/v30-early-abort-done.png) | ![Abort at the assertion](replay/v30-early-abort-lost.png) |
+
+> [!WARNING]
+> All 36 lost-interrupt cases reproduced the existing assertion after submission, including four abort cases. Never infer success from unchanged pixels or repeat an ambiguous command. Media completion, interrupts and execute timing are simulated. Physical shutdown remains unverified.
+
 Codex assisted with the V30 implementation, tests, captures and documentation under owner direction.
 
 ## V29 ownership of normal shutdown callbacks

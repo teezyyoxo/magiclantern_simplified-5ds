@@ -577,3 +577,5 @@ prism-v30-test:
 	python3 -B phase4/test_early_owner.py "$(PRISM_V30_OUT)" "$(ROM)"
 	python3 -B phase4/test_first_owner.py "$(PRISM_V30_OUT)" "$(ROM)"
 	python3 -B phase4/test_inline_owner.py "$(PRISM_V30_OUT)" "$(ROM)"
+	python3 -B phase4/test_publication_limits.py "$(PRISM_V30_OUT)" "$(ROM)"
+	python3 -B phase4/test_first_transfer.py "$(PRISM_V30_OUT)" "$(ROM)"
