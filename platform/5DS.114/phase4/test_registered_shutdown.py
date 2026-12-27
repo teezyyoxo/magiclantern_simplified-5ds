@@ -59,7 +59,7 @@ class PowerEvent(Registered):
         return [(LOG, (0x24, 22), 0), *self.notify(0 if self.abort else 2)]
 
     def pause(self, steps, mask):
-        if self.active:
+        if self.active or mask != 0x80:
             return super().pause(steps, mask)
         # The file service invoked the callback inline. Preserve its posted
         # reply and task context before consuming the next stage.

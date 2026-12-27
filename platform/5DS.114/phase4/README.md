@@ -13,6 +13,17 @@ The [ordinary application](#application-compile-and-link-status) now links. Its 
 
 The [normal wake test](test_shutdown_wake.py) restores the GUI's saved registers and stack while preserving shared RAM and pending file state. It checks both entry modes, three display waits and three property arrival schedules. The simulator supplies the property owner, scheduling and interrupt outcomes. A reproduced late opening is a finding to investigate.
 
+### When an abort reaches the recovered GUI
+
+> [!WARNING]
+> **Blank first frame and stale Shoot pixels.** The first frame is dark because its reply is withheld. The last two images look identical. The abort event released the window before the last capture. The unchanged CPU surface cannot establish window ownership or physical scanout.
+
+| Paused during abort | Shoot opened before file reply | Window released, pixels retained |
+| --- | --- | --- |
+| ![Blank during abort](replay/v22-abort-wake-held.png) | ![Shoot opened after display wake](replay/v22-abort-wake-shoot.png) | ![Released window with unchanged surface](replay/v22-abort-wake-closed.png) |
+
+The [abort wake replay](test_abort_wake.py) checks the window and queue separately. A direct reply before wake left the late window open. When the GUI consumed a queued abort after waking, the window closed. The simulated idle controller could then respond. With no listener installed the notification returned and the stage remained pending at the observation stop. Timer expiry is outside this schedule.
+
 ## V21 power requests around registration
 
 **EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v21/5DS-114-v21-static-menu.BIN` is 245,280 bytes, SHA-256 `a9ddb0c5122f58b29ca3e460bb26516f1b23cfede92232e106859c4a14e170ce`. All eight files matched across four builds. The V21 application differs from V20 only in its version labels. The linker still reports read/write/execute segments.
