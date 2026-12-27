@@ -45,7 +45,7 @@ class Deferred(Recovery):
                   not self.cpu.reg_read(UC_ARM_REG_CPSR) & 128,
                   "wrong receive timeout, leaked record or interrupt mask")
 
-    def cycle(self, *, key=None, dispatch=False, cancel=False):
+    def cycle(self, *, key=None, dispatch=False, cancel=False, prior_writes=(), prior_fifo=()):
         self.check_wait(True)
         self.protect_ring(RW)
         following = []
@@ -76,7 +76,8 @@ class Deferred(Recovery):
             self.code.remove(pair)
         self.check_wait(not dispatch and not cancel)
         v.require(self.ring() == self.frozen and bool(self.delivered) == dispatch and
-                  not self.fifo and not self.writes, "spurious completion or display activity")
+                  tuple(self.fifo) == prior_fifo and tuple(self.writes) == prior_writes,
+                  "spurious completion or display activity")
 
     def start_hold(self, pixels, waits):
         self.display_back(pixels, "pending", waits)
