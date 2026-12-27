@@ -24,6 +24,7 @@ DONE_SEM = OWNER_SEM + 24
 
 
 class Guard(Power):
+    poll_expected = True
     use_timer = False
     race = None
     nested = None
@@ -161,7 +162,7 @@ class Guard(Power):
 
         for _ in range(self.at-1 if not i else 1):
             steps.append((0x1ba8, (EVENT >> 1, 1, 0, None, None), waiting))
-        if i == 1:
+        if i == 1 and self.poll_expected:
             steps += [(0x1b68, (QUEUE >> 1, None, 0, 0x8000cb1c), poll), *self.route]
 
     def change(self):

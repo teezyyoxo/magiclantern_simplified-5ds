@@ -15,6 +15,9 @@ class Replies(Scheduled):
     delivered = None
 
     def ctrl_service(self):
+        if not self.abort:
+            return super().ctrl_service()
+
         def enqueue(prop, zero, obj, size):
             v.require(self.delivered is None and self.load(obj) == 0xfe0f2a9d and
                       self.load(obj+4) == 0x8000, "wrong abort object")

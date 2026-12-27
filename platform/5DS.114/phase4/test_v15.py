@@ -176,7 +176,8 @@ class Scheduled(Guard):
         print("PASS: late timer unlinked before abort exit, CtrlSrv callback withheld")
 
 
-def main(out, rom_path, dest=None):
+def main(out, rom_path, dest=None, *, profile=profile, replay=Scheduled,
+         abort_cases=("media", "no-timer", "delayed", "wrap")):
     if dest:
         import test_static
         import test_v10
@@ -192,7 +193,7 @@ def main(out, rom_path, dest=None):
     pixels = expected_pixels(core, symbols)
 
     def new(case):
-        r = Scheduled(rom, core, symbols, packets)
+        r = replay(rom, core, symbols, packets)
         r.start(pixels)
         abort = case in ("delayed", "wrap", "timer", "media", "no-timer")
         r.prepare(rom, abort)
@@ -219,7 +220,7 @@ def main(out, rom_path, dest=None):
         r.stall(pixels, "sync" if case == "normal" else "timeout", case)
         r.finish(lost=case == "lost")
         print("LIMIT: sender termination requested" if case == "lost" else "PASS: sequencer exit", case)
-    for case in ("media", "no-timer", "delayed", "wrap", "nested", "generation",
+    for case in (*abort_cases, "nested", "generation",
                  "queued", "full", "senders", "cancel", "replacement", "mutex", "dialog",
                  "logging", "late-busy", "lost-ready", "foreign-irq", "invalid", "waiter", "stale"):
         r = new(case)
