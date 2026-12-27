@@ -39,6 +39,29 @@ The replay stops when the first callback finds no active request, or just after 
 
 The six captures look alike because the CPU frame survived window release. Queue depth, the callback owner, the pending mask and the stage post distinguish them. All 108 cases ran across ARM and Thumb entry, busy and idle display fixtures and the first, middle and last paint stores. No power command was submitted. We never synthesize a reply or send another command to resolve ambiguous completion.
 
+### Does the registered manager allow the overlap?
+
+**Yes at the receive handler, with a diagnostic.** If a second receive is supplied while the normal shutdown property is still active, the stock 1.1.4 handler logs the conflict and delivers the new value to its registered subscriber when logging returns. The earlier controller notification can then advance a replacement. This result is conditional on receipt. The peer, the receive queue and the timing of a physical power switch are still simulated.
+
+The earlier bridge fixture required an idle manager before each input. That was a test assumption. V25 keeps that control and separately supplies a second receive descriptor to the same installed handler. The replay leaves the active property, its subscriber count and the pending GUI event intact. Both power owners and all six subscriptions come from the startup replay.
+
+| Registered path | Runs | Observed result |
+| --- | ---: | --- |
+| [Controller reply withheld](replay/v25-manager-pending.png) | 12 | One property completion outstanding, no command |
+| [Cancel while the first stop is queued](replay/v25-manager-cancel.png) | 12 | The count went from one to two. Processing the one posted completion left one outstanding. The replay stopped at the ownerless callback. |
+| [Replace before GUI dispatch](replay/v25-manager-replace.png) | 12 | The first callback advanced the replacement. Two property completions remained outstanding and one GUI stop stayed queued. |
+| [Replace after GUI delivery](replay/v25-manager-in-flight.png) | 12 | Same outcome with the first notification already at the controller |
+| [Wait for each property completion](replay/v25-manager-serial.png) | 24 | Both GUI events completed in order. A separate execute input led to one simulated command and sequencer exit. |
+| [Same order with the transfer interrupt absent](replay/v25-manager-lost.png) | 24 | One submission reached Canon’s timeout assertion. The property acknowledgement alone cannot confirm the transfer. |
+
+| Serialized control | Replacement after GUI delivery |
+| --- | --- |
+| ![Shoot after both serialized requests](replay/v25-manager-serial.png) | ![Shoot with one GUI stop still queued](replay/v25-manager-in-flight.png) |
+
+All six captures show the same preserved CPU frame. Each run released the window once. The 48 pending or overlapping cases stopped before any command. The 48 serialized controls cover both inline and worker file completion. Each group spans both entry modes, idle and busy displays and three positions in the first paint.
+
+**Camera testing remains on hold.** The next offline question is whether the sender or receive queue serializes deliveries before the manager sees them. The two stop records contain the same data. Dropping a record based on its contents alone could discard a legitimate shutdown. V25 preserves queue order and leaves the camera code unchanged apart from version labels.
+
 ## V24 shutdown during painting and window retirement
 
 ### Pausing the first paint

@@ -104,6 +104,9 @@ class Bridge(Inbox):
                   "completion did not clear active state")
 
     def run_request_task(self, change=None):
+        self.complete_request()
+
+    def complete_request(self, *, number=1):
         def send(group, channel, length, buf):
             self.sent.append(bytes(self.cpu.mem_read(buf, length)))
             return 0
@@ -118,8 +121,8 @@ class Bridge(Inbox):
         self.acknowledge()
         v.require(self.cpu.mem_read(CHANGE, 16) == words(1, SHUTDOWN, 4, 2), "wrong change")
         self.consume(6, CHANGE, [(0xfe54b73c, (2, 11, 2, None), send)])
-        v.require(self.sent == [bytes((2, 0))] and not self.writes and not self.handoffs and
-                  len(self.routes) == 3 and not self.acks, "request became execute")
+        v.require(self.sent == [bytes((2, 0))]*number and not self.writes and not self.handoffs and
+                  len(self.routes) == 2*number+1 and not self.acks, "request became execute")
 
     def verify_case(self, case):
         if case in ("silent", "echo"):

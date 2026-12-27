@@ -62,7 +62,7 @@ class Controller(CancelPaint):
             if not owner:
                 raise NoOwner
 
-        self.cpu.hook_add(UC_HOOK_CODE, entering, begin=address, end=address)
+        hook = self.cpu.hook_add(UC_HOOK_CODE, entering, begin=address, end=address)
         # Exercise the normal idle route. The two service calls, like
         # display-off in the abort controls, are modeled as returning.
         self.code += [(0xfe6e2c44, 0xfe6e2c86)]
@@ -75,6 +75,8 @@ class Controller(CancelPaint):
         else:
             v.require(owner and list(self.fifo) == [0] and not self.load(owner+32),
                       "wrong normal stage")
+        finally:
+            self.cpu.hook_del(hook)
         v.require(len(seen) == 1, "missed controller callback")
 
     def check(self, pixels, case, allocation):
