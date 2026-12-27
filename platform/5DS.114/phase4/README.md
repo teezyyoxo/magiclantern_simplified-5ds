@@ -60,6 +60,12 @@ The [32 timing cases](test_guard_arrival.py) inject slot values in Unicorn. In 2
 | Peer response | [Silent](replay/v23-owner-silent.png) · [Execute](replay/v23-owner-execute.png) · [Echo](replay/v23-bridge-echo.png) · [Execute after registration](replay/v23-bridge-execute.png) |
 | Registration with the same GUI resuming | [First reply withheld](replay/v23-wake-held.png) · [Shoot after the reply](replay/v23-wake-shoot.png) |
 
+### Startup controls and build isolation
+
+The [GUI-only](replay/v23-gui-only.png), [ordered startup](replay/v23-ordered-shoot.png), [registered](replay/v23-registered.png) and [no-token](replay/v23-no-token.png) controls all reached Shoot. A menu in the no-token case gives no assurance that the camera will receive a shutdown request.
+
+The deferred wait check compiles only in V23. A V22 rebuild from this tree reproduced the pinned V22 application, package and replay record. Debug information in the ELF and map changes with the source layout. Use the original version's commit to reproduce its complete historical manifest.
+
 ## V22 display recovery during shutdown
 
 > [!WARNING]
