@@ -24,6 +24,13 @@ The [normal wake test](test_shutdown_wake.py) restores the GUI's saved registers
 
 The [abort wake replay](test_abort_wake.py) checks the window and queue separately. A direct reply before wake left the late window open. When the GUI consumed a queued abort after waking, the window closed. The simulated idle controller could then respond. With no listener installed the notification returned and the stage remained pending at the observation stop. Timer expiry is outside this schedule.
 
+### Canon power property callbacks
+
+The [property replay](test_power_bridge.py) runs the two owner registrations, both default callbacks, the receive dispatcher and the outgoing change callback. In this model a state 0 request led to an outgoing state 2. A separate incoming state 3 started execution. The external peer's decision remains unknown. The replay also checks acknowledgement handling and the separate abort route.
+
+> [!WARNING]
+> **Two blank frames with different results.** The GUI remained at the first display wait for both [state 2 echo](replay/v22-bridge-echo.png) and [state 3 execute](replay/v22-bridge-execute.png). Only the latter produced a transfer. Neither is evidence of successful menu rendering. See [the ready control](replay/v22-display-ready.png).
+
 ## V21 power requests around registration
 
 **EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v21/5DS-114-v21-static-menu.BIN` is 245,280 bytes, SHA-256 `a9ddb0c5122f58b29ca3e460bb26516f1b23cfede92232e106859c4a14e170ce`. All eight files matched across four builds. The V21 application differs from V20 only in its version labels. The linker still reports read/write/execute segments.
