@@ -18,20 +18,20 @@ PNG = "7ca4a26fcfd910bebab03e148de5c87356b38f68e97c6204a46bdf7012adf2a1"
 FILES = {*profile.OUTPUTS.values(), "replay.json", "SHA256SUMS"}
 
 
-def digests(folder):
-    v.require({p.name for p in folder.iterdir()} == FILES, "V17 bundle contents")
-    return {name: sha256((folder / name).read_bytes()).hexdigest() for name in FILES}
+def digests(folder, files=FILES):
+    v.require({p.name for p in folder.iterdir()} == files, "bundle contents: " + str(folder))
+    return {name: sha256((folder / name).read_bytes()).hexdigest() for name in files}
 
 
-def check_corruption(out, rom):
+def check_corruption(out, rom, profile=profile, files=FILES):
     # One damaged file at a time, entirely in a disposable copy.
     # This tests accidental mismatches, not authentication.
     with TemporaryDirectory() as temp:
         copy = Path(temp)
-        for name in FILES:
+        for name in files:
             shutil.copyfile(out / name, copy / name)
         bundle(copy, rom, profile)
-        for name in sorted(FILES):
+        for name in sorted(files):
             path = copy / name
             original = path.read_bytes()
             bad = bytearray(original)
