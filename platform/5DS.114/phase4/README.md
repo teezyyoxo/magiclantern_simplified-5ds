@@ -2,6 +2,19 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V24 shutdown during painting and window retirement
+
+### Pausing the first paint
+
+The [V23 control](test_paint_pause.py) stops after 240 of 480 menu rows, saves the GUI registers and stack and resumes the same dispatch. Both ARM and Thumb entry finished with one window and one paint. The screenshots show the simulator's CPU surface. Physical scanout is unknown.
+
+> [!WARNING]
+> **Partial frame on the left.** The lower half of the menu still contains the dark test background at the selected store. The right capture comes from the same run after painting resumed.
+
+| V23 at row 240 | V23 after the callback |
+| --- | --- |
+| ![Upper half of Shoot](replay/v23-paint-partial.png) | ![Completed Shoot](replay/v23-paint-complete.png) |
+
 ## V23 first menu attempt during shutdown
 
 ### Cancellation before the first display reply
