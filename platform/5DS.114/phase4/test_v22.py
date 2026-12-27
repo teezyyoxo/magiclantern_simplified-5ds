@@ -4,13 +4,15 @@ from pathlib import Path
 import sys
 
 import test_abort_wake
+import test_bridge_wake
+import test_power_bridge
 import test_shutdown_wake
 import test_v21
 import verify_v22
 
 
 def main(out, rom_path, dest=None):
-    for test in (test_shutdown_wake, test_abort_wake):
+    for test in (test_power_bridge, test_bridge_wake, test_shutdown_wake, test_abort_wake):
         print("RUN", test.__name__, flush=True)
         test.main(out, rom_path, dest)
     test_v21.main(out, rom_path, dest, profile=verify_v22)

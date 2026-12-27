@@ -11,6 +11,10 @@ VISIBLE = SHOOT | {"timer-held", "timer-released", "wake-shoot"}
 
 
 def reason(case):
+    if case.startswith("peer-"):
+        return "The registered power callbacks ran while the GUI awaited a frame. Check window state separately."
+    if case.startswith("bridge-"):
+        return "Property replies tested with the first frame held. No rendering was expected at this stop."
     if case == "media-held":
         return "First frame withheld while the file worker owed a normal shutdown reply."
     if case == "abort-wake-held":

@@ -3,10 +3,12 @@
 from test_v21_suite import HELD, VISIBLE, main, report
 import verify_v22
 
-DARK = HELD | {"media-held", "abort-wake-held"}
-SHOOT = VISIBLE | {"media-shoot", "media-exit", "abort-wake-shoot", "abort-wake-closed"}
+DARK = HELD | {"media-held", "abort-wake-held", "bridge-echo", "bridge-execute",
+               "peer-normal-held", "peer-abort-held"}
+SHOOT = VISIBLE | {"media-shoot", "media-exit", "abort-wake-shoot", "abort-wake-closed",
+                   "peer-normal-shoot", "peer-normal-exit", "peer-abort-shoot", "peer-abort-closed"}
 
 
 if __name__ == "__main__":
     root = main(profile=verify_v22, prior="v21", blank=DARK, shoot=SHOOT)
-    report(root, held=DARK, total=133, dark=55)
+    report(root, held=DARK, total=141, dark=59)

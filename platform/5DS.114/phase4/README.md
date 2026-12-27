@@ -31,6 +31,16 @@ The [property replay](test_power_bridge.py) runs the two owner registrations, bo
 > [!WARNING]
 > **Two blank frames with different results.** The GUI remained at the first display wait for both [state 2 echo](replay/v22-bridge-echo.png) and [state 3 execute](replay/v22-bridge-execute.png). Only the latter produced a transfer. Neither is evidence of successful menu rendering. See [the ready control](replay/v22-display-ready.png).
 
+### GUI wake with the registered owners
+
+> [!WARNING]
+> **Both held images are blank.** The simulator paused before the first display reply. The remaining images show the same CPU pixels even when the window has been released. The [combined test](test_bridge_wake.py) reads window ownership and the active property separately.
+
+| Route | First display held | Same GUI after wake | End of the worker case |
+| --- | --- | --- | --- |
+| Normal | [Blank](replay/v22-peer-normal-held.png) | [Shoot](replay/v22-peer-normal-shoot.png) | [Window open](replay/v22-peer-normal-exit.png) |
+| Abort | [Blank](replay/v22-peer-abort-held.png) | [Shoot](replay/v22-peer-abort-shoot.png) | [Window released](replay/v22-peer-abort-closed.png) |
+
 ## V21 power requests around registration
 
 **EOS 5DS 1.1.4 · Offline only.** The local package `build/prism-v21/5DS-114-v21-static-menu.BIN` is 245,280 bytes, SHA-256 `a9ddb0c5122f58b29ca3e460bb26516f1b23cfede92232e106859c4a14e170ce`. All eight files matched across four builds. The V21 application differs from V20 only in its version labels. The linker still reports read/write/execute segments.
