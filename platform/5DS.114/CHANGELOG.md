@@ -617,3 +617,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Compared 48 single and 16 forced duplicate stage-one dispatches. The same file manager kept its callbacks. Two registrations and both task messages repeated under a different pending mask.
 - Updated the [checklist](phase4/README.md#v43-camera-checklist) and added [20 simulator screenshots](phase4/replay/v43-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V44 file and property workers
+
+- Traced [FileMgr delivery and repeated registrations](phase4/README.md#v44-file-and-property-workers) in 96 starts. Checked both subscriber calls and the acknowledgements from two sampled properties.
+- Replayed 192 stage-two starts. ShootCapture delivered `0x400` in a worker and ShootBlack delivered `0x800` during construction. Checked both orders, held delivery and declined allocations.
+- Updated the [checklist](phase4/README.md#v44-camera-checklist) and added [8 simulator screenshots](phase4/replay/v44-display-observations.md). Natural timing and independent recovery remain open. The V33 package is unchanged.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

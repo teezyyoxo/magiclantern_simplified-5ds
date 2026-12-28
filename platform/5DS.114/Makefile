@@ -681,3 +681,9 @@ prism-v42-test:
 prism-v43-test:
 	python3 -B phase4/test_startup_calculation.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_stage_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V44 follows the file and property workers and stage-two callbacks on V33.
+.PHONY: prism-v44-test
+prism-v44-test:
+	python3 -B phase4/test_startup_clients.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_barrier.py "$(PRISM_V33_OUT)" "$(ROM)"

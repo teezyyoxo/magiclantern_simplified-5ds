@@ -2,6 +2,95 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V44 file and property workers
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v44-camera-checklist) · [8 simulator screenshots](replay/v44-display-observations.md)
+
+**FileMgr had one completion slot for two successive arguments.** The property worker could supply a message that used `0x80` before the prepare message installed `0x2000`. In the reverse order, preparation completed and the late property left `0x80` pending. The harness selected the order. Whether the late order occurs on the camera remains unknown.
+
+**The two parts of `0xc00` came from stage two.** ShootCapture supplied `0x400` through a queued worker. ShootBlack supplied `0x800` inside its constructor. Either could finish first. In the forced duplicate, the sequencer selected the stage-two mask while calling stage one again. Neither constructor ran in that sequence.
+
+### File messages and callback delivery
+
+V43 checked the submissions and supplied three completion arguments. V44 executes the FileMgr state machine and the property manager’s registration code. One of FileMgr’s 37 subscriptions is `0x02040008`, labeled `PROP_NUMBER_OF_CONTINUOUS_MODE` in the firmware. The test follows that default through its subscriber into a kind-1 file task message. The other kinds are 0 for initialization and 2 for preparation.
+
+To vary submission order, the harness either pauses the sequencer before the first file message, pauses between the two messages, or processes the property registrations after the pair. A modeled FIFO passes the captured arguments to the stock file task entry in submission order. The test supplies the property value, models the other default handlers and device services, and uses the branch where the drive readiness check succeeds.
+
+| FileMgr order | File completion calls | After the scheduled `0x480a` callback | Single starts |
+| --- | --- | --- | ---: |
+| Property, initialize, prepare | `0x80`, then `0x2000` | Stage two queued once | 16 |
+| Initialize, property, prepare | `0x80`, then `0x2000` | Stage two queued once | 16 |
+| Initialize, prepare, property | `0x2000` only | `0x80` pending, queue empty | 16 |
+
+When the property arrived before preparation, its handler called the constructor’s completion while the file machine was in state zero. It then cleared the pointer and argument. Initialization left the state at zero. Preparation stored its own pointer and argument, moved the machine to state two and invoked the new completion. The late property reached the handler in state two and skipped the earlier call.
+
+The final stage-one bit, `0x100000`, came from the callback associated with the startup request `0x480a`. The harness invoked that callback after file processing. Stage one had already set its shared flag, so the callback tried the completion. This establishes what the callback does when scheduled. It gives no peer response time.
+
+### Repeated registrations and acknowledgements
+
+The 48 forced duplicates used the same three property schedules. Both stage-one passes returned before file consumption. The second initialization and preparation messages reached file state two, where their table entries had no action. The task logged each unhandled input. Neither message reinstalled the original `0x80` callback. All file completions and the scheduled request callback left `0xc00` pending.
+
+The property worker consumed the 11- and four-entry packets a second time. The new registrations published fresh tokens while the old nodes remained linked. The 37-entry file registration and six-entry shutdown registration each occurred once. The tests checked the forward and backward links and owner of every node.
+
+| Property manager observation | Single dispatch | Forced duplicate |
+| --- | ---: | ---: |
+| Distinct property records | 52 | 52 |
+| Linked subscriber entries | 58 | 73 |
+| Calls for the sampled property | 1 | 2 |
+| Kind-5 acknowledgements for that property | 1 | 2 |
+
+Each run supplied one four-byte value to the notification routine for either `0x80040041` from the 11-entry registration or `0x80010005` from the four-entry registration. **Both callbacks ran in the duplicate cases, older node first.** Both read the current global token, so both acknowledgement messages named the newer subscriber. The manager counted down from two to one to zero and cleared the pending property after the second acknowledgement. The shutdown token and sequencer mask stayed unchanged. The tests cover those two properties and do not establish behavior for every subscriber.
+
+### Who clears the stage-two mask
+
+In 192 separate starts the first property arrived before preparation. The sequencer consumed word two and entered `startupPrepareCapture`. Both constructors received the same completion function with different arguments. ShootCapture queued the function and `0x400` for its initialization worker. ShootBlack called the function with `0x800` before submitting its own initialization message.
+
+| Controlled stage-two case | Pending mask sequence | Result | Starts |
+| --- | --- | --- | ---: |
+| Run ShootCapture before constructing ShootBlack | `0xc00 → 0x800 → 0` | Stage three queued once | 32 |
+| Run ShootCapture after the stage function returned | `0xc00 → 0x400 → 0` | Stage three queued once | 32 |
+| Hold the ShootCapture message | `0xc00 → 0x400` | Message submitted, worker withheld | 32 |
+| Decline the ShootCapture allocation | `0xc00 → 0x400` | No ShootCapture object | 32 |
+| Decline the ShootBlack allocation | `0xc00 → 0x800` | Only the worker completed | 32 |
+| Decline both allocations | `0xc00` | Neither object created | 32 |
+
+**A mask alone cannot identify the cause of a wait.** A held message and an absent ShootCapture object both left `0x400`. Declining both allocations produced the same result as the V43 duplicate, `0xc00`. The received words, constructor calls and submitted messages distinguish them. The 128 incomplete controls left the sequencer at its next receive. No permanent wait or hardware recovery can be inferred.
+
+### V44 simulator screenshots
+
+| ShootCapture completed first | ShootBlack completed first |
+| --- | --- |
+| ![Shoot after worker completion before ShootBlack](replay/v44-nested-early-before.png) | ![Shoot after worker completion following ShootBlack](replay/v44-fallback-between-after.png) |
+
+The [gallery](replay/v44-display-observations.md) covers both successful file orders, both completion orders and both heaps. All 64 successful runs verified the menu. Eight representative runs saved screenshots. The execution assertions establish the order and pending bits. No incomplete run is represented by a menu screenshot.
+
+### Reproduce V44
+
+Use Python 3, Unicorn 2.1.4, the verified V33 package and the private 5DS 1.1.4 ROM1. From `platform/5DS.114` in the Magic Lantern fork, choose a fresh capture directory. Windows validation used the individual commands.
+
+```sh
+make prism-v44-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_clients.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_barrier.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+The 96 worker starts covered 384 file messages, 160 file callback calls and 144 property acknowledgements. The 192 stage-two starts varied both successful file orders across six cases. Each test varied heap, entry mode, stage-zero bit order and serial order. All 288 cases produced matching logs on repeat. All eight PNGs matched. Missing, extra, renamed and substituted images failed validation.
+
+The V43 parent trees, 2,212 V34–V43 cases, 148 earlier screenshots and 52 inherited test groups matched the saved results. The eight V33 files matched three comparison builds. The existing package checks rejected each single-file corruption.
+
+### V44 camera checklist
+
+- [x] Reproduce V43, earlier startup and display results and the V33 package checks.
+- [x] Follow a property default into FileMgr, compare three message orders and verify the `0x80`, `0x2000` and scheduled `0x100000` completions.
+- [x] Consume the repeated registrations. Verify links, callback order, acknowledgement tokens and retirement for two sampled properties.
+- [x] Trace ShootCapture and ShootBlack through both completion orders, withheld delivery and allocation controls. Compare the forced duplicate.
+- [ ] **Next offline work.** Check the real task queues and priorities, the other FileMgr defaults, drive readiness and queue pressure. Determine whether preparation can naturally precede the property and whether a later event can complete `0x80`.
+- [ ] Seek independent evidence of a stage-two completion source after a duplicate, natural overlap, peer trigger, timing and retries. Check independent watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V44 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V43 resource calculation and callback ownership
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v43-camera-checklist) · [20 simulator screenshots](replay/v43-display-observations.md)
