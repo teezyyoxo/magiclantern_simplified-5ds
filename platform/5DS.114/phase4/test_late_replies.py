@@ -39,10 +39,13 @@ class Replies(Scheduled):
                       (0xfe6de078, 0xfe6de07a), (0xfe6de0ba, 0xfe6de0c4),
                       (0xfe6e2c86, 0xfe6e2cb0), (0xfe6e327c, 0xfe6e3286)]
         v.require(self.delivered is not None, "no CtrlSrv message")
-        self.call(0xfe61b1a3, self.delivered, 0, (0x1b48, (MUTEX >> 1, 0), 0),
+        self.dispatch_controller([(0x1b48, (MUTEX >> 1, 0), 0),
                   (0xfe48688c, (self.delivered[0],), 0), (LOG, (0x83, 3), 0),
                   (0xfe462600, (), 0), (0xfe6dd45c, (), 0),
-                  *steps, (0x1b40, (MUTEX >> 1,), 0))
+                  *steps, (0x1b40, (MUTEX >> 1,), 0)])
+
+    def dispatch_controller(self, services):
+        self.call(0xfe61b1a3, self.delivered, 0, *services)
 
     def late_read(self, participant):
         v.require(self.load(0x4910) == self.seq and len(self.writes) == 2,

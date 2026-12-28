@@ -14,11 +14,39 @@ V33 keeps V32 application behavior. The build has its own version label and veri
 | --- | --- |
 | ![First completion](replay/v33-stage0-current-first.png) | ![Late completion](replay/v33-stage0-current-last.png) |
 
+### What the local controller accepts
+
+A second normal input by itself left the original stop pending. A **cancel followed by a new normal input** changed the result. The original notification reached the new request while its own GUI event was still waiting. One controller record produced one stage-zero post on the replacement. No final power command was submitted.
+
+The test uses a working manager and deliberately removes the startup mask at the V32 ownership check. It restores the mask after that decision. Canon retains the original subscriber. This isolates an untracked path and does not establish that an actual constructor failure gets this far.
+
+The earlier replay supplied a controller call directly. Here the GUI runs the 1.1.4 producer at `FE513238`. It stores the three words of the message in the record provided by the pool. The separate DryOS simulator executes the queue post and poll on that **same pointer**. Canon’s consumer at `FE512EDC` reads the record, checks the filter, copies the words, then calls `FE61B1A2` at `FE5130EA`. The idle handler calls the stock completion with the GUI bit. The test checks which request owns that bit at entry, which stage is posted and whether the record returns to its pool.
+
+| Supplied inputs | Delayed notification | Result |
+| --- | --- | --- |
+| Normal | Controller queue | Original request advanced |
+| Normal, normal | Controller queue | Same request, no second GUI stop |
+| Normal, cancel | Controller queue | No owner at callback entry. Replay stops there |
+| Normal, cancel, normal | Original still in GUI | Replacement advanced early |
+| Normal, cancel, normal | Original already in controller queue | Replacement advanced early |
+
+The 144 schedules vary ARM and Thumb entry, queue position 0 or 511, the initial and registered filters, and the incoming completion flags. The controller uses its stock 512-entry queue size. No other task is waiting in the kernel fixture. Message allocation, handles, wake flags, pool counts, GUI receive, device services, the stage post service and task scheduling remain modeled. The controller runs in the idle state with a free pool. The replay supplies serial edges and input words.
+
+> [!WARNING]
+> **All five controller captures are anomalous dark surfaces.** With tracking declined, ML did not open a window. The simulator preserves the dark CPU background and does not render Canon’s own screen. These images cannot distinguish a late callback from a live one. Use the queue and stage checks for that distinction. Compare the separate [successful startup](replay/v33-stage0-current-first.png).
+
+| Original waiting in the GUI | Original waiting in the controller |
+| --- | --- |
+| ![Dark GUI delay](replay/v33-controller-gui.png) | ![Dark controller delay](replay/v33-controller-controller.png) |
+
+The other dark captures show [one request](replay/v33-controller-single.png), [a duplicate](replay/v33-controller-repeat.png) and [cancel without replacement](replay/v33-controller-canceled.png).
+
 ### V33 camera checklist
 
-- [x] Build V33 and rerun both successful startup controls.
-- [ ] Follow the untracked stop through the controller queue and compare different peer waits.
-- [ ] Check sender evidence, startup failures, missing events, media activity, lost transfers and hardware assumptions before considering a trial.
+- [x] Rebuild and capture both successful startup orders.
+- [x] Compare single, repeated, canceled and replaced requests through the controller queue.
+- [ ] Measure the sender’s actual replies, including a replacement that waits for cancellation acknowledgment.
+- [ ] Confirm the peer policy and resolve startup, event, transfer and media risks before a trial.
 
 Codex assisted with V33 under owner direction, including simulator work, testing, captures and documentation.
 
