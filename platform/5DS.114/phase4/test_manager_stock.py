@@ -95,10 +95,10 @@ class Emergency(StockOnly, Urgent):
     prepare = Abort.prepare
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v32):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v32)
+    data = bundle(out, rom, profile)
     packets = stock(data[0])
     for condition, thumb, before, case in product(BAD, FLAGS, FLAGS, (*OUTCOMES, "abort", "abort-lost", "replacement")):
         if dest and (condition != "no-mask" or thumb or not before):
@@ -114,7 +114,7 @@ def main(out, rom, dest=None):
         r.is_abort = abort
         r.stop(before, case)
         if dest:
-            snapshot(r, test_v10.BACKGROUND, dest, "stock-only-"+case, "v32")
+            snapshot(r, test_v10.BACKGROUND, dest, "stock-only-"+case, profile.TAG)
         print("OBSERVED: stock only", condition, thumb, before, case)
     print("LIMIT: the manager and its notification worked. A damaged startup word is a test input.")
 

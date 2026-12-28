@@ -609,3 +609,12 @@ prism-v32-test:
 	python3 -B phase4/test_manager_power.py "$(PRISM_V32_OUT)" "$(ROM)"
 	python3 -B phase4/test_manager_passive.py "$(PRISM_V32_OUT)" "$(ROM)"
 	python3 -B phase4/test_manager_stock.py "$(PRISM_V32_OUT)" "$(ROM)"
+
+PRISM_V33_OUT ?= $(CURDIR)/build/prism-v33
+.PHONY: prism-v33 prism-v33-validate prism-v33-test
+prism-v33:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v33.py "$(PRISM_V33_OUT)" "$(ROM)"
+prism-v33-validate:
+	python3 -B phase4/verify_v33.py "$(PRISM_V33_OUT)" "$(ROM)"
+prism-v33-test:
+	python3 -B phase4/test_v33.py "$(PRISM_V33_OUT)" "$(ROM)"

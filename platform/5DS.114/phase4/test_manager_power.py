@@ -29,10 +29,10 @@ class Urgent(Completion, Abort):
         return super().call(name, args, expected, *steps, **opts)
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v32):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v32)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     for thumb, other, kind, busy in product(FLAGS, FLAGS, (0, 14), FLAGS):
         if dest and (thumb or not other or not busy or kind):
@@ -63,7 +63,7 @@ def main(out, rom, dest=None):
                       r.load(TOKEN+4) == r.s["observe_power"] and r.releases == 1 and
                       r.ring() == r.frozen and not r.fifo, "manager, queue or window state")
             if dest:
-                snapshot(r, pixels, dest, "power-"+case, "v32")
+                snapshot(r, pixels, dest, "power-"+case, profile.TAG)
             print("OBSERVED: startup through", case, thumb, other, kind, busy)
     print("LIMIT: media and transfer timing are modeled. Lost completion still asserts.")
 

@@ -2,6 +2,26 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V33 shutdown requests without callback tracking
+
+**Camera testing remains on hold.** The local 1.1.4 ROM covers the camera-side serial handlers, property manager and controller. The available files contain no matching other-processor program or captured power conversation. The camera-side sender transmits replies. A simulated peer still chooses which requests to send and when.
+
+### Startup controls
+
+V33 keeps V32 application behavior. The build has its own version label and verification hashes. Both startup orders below completed the simulated registration and replacement checks. The images show the same CPU-rendered menu. They cannot establish sender timing, controller ownership or physical display output.
+
+| 0x10 completed first | 0x10 completed last |
+| --- | --- |
+| ![First completion](replay/v33-stage0-current-first.png) | ![Late completion](replay/v33-stage0-current-last.png) |
+
+### V33 camera checklist
+
+- [x] Build V33 and rerun both successful startup controls.
+- [ ] Follow the untracked stop through the controller queue and compare different peer waits.
+- [ ] Check sender evidence, startup failures, missing events, media activity, lost transfers and hardware assumptions before considering a trial.
+
+Codex assisted with V33 under owner direction, including simulator work, testing, captures and documentation.
+
 ## V32 incomplete manager startup and shutdown
 
 **Keep camera testing on hold.** Failed starts reached a Canon assertion or waited for a missing completion. Single shutdowns completed only with a working manager and modeled service replies. With tracking unavailable, an older callback still advanced a replacement in the forced overlap controls. See the [camera checklist](#camera-test-checklist) and [screenshot index](replay/v32-display-observations.md).

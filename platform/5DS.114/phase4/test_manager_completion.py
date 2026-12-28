@@ -69,10 +69,10 @@ class Completion(Beyond):
         self.startup.pop()
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v32):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v32)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     if not dest:
         for point, thumb, ten in product((None, "task", "buffer"), FLAGS, FLAGS):
@@ -103,7 +103,7 @@ def main(out, rom, dest=None):
         v.require(r.load(r.s["manager_start"]) == 1, "constructor evidence rejected")
         if dest:
             suffix = "last" if other else "first"
-            snapshot(r, pixels, dest, f"completion-{kind}-{suffix}", "v32")
+            snapshot(r, pixels, dest, f"completion-{kind}-{suffix}", profile.TAG)
         print("PASS: manager completion", thumb, ten, other, kind, before)
     print("LIMIT: callback inputs, other clients and the task send results are modeled.")
 

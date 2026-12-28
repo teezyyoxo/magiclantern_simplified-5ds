@@ -88,10 +88,10 @@ class Forced(Beyond):
             self.check_idle()
 
 
-def main(out, rom, dest=None, *, legacy=False):
+def main(out, rom, dest=None, *, legacy=False, profile=verify_v32):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v31 if legacy else verify_v32)
+    data = bundle(out, rom, verify_v31 if legacy else profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     for name, thumb, ten, restore in product(CASES, FLAGS, FLAGS, FLAGS):
         for param in ((0x15,) if legacy else (0x15, 0x20)):
@@ -112,7 +112,7 @@ def main(out, rom, dest=None, *, legacy=False):
                 r.forward(param)
                 label = "passive-"
             if dest:
-                snapshot(r, pixels if legacy else test_v10.BACKGROUND, dest, label+name, "v32")
+                snapshot(r, pixels if legacy else test_v10.BACKGROUND, dest, label+name, profile.TAG)
             print("CONTROL: forced", label+name, thumb, ten, restore, hex(param))
     print("LIMIT: synthetic success for every startup send and completion. No physical reachability claim.")
 

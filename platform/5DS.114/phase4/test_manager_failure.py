@@ -134,7 +134,8 @@ def main(out, rom, dest=None, *, profile=verify_v31):
         r.exercise("queued", True, 0, 0)
         if dest:
             which = "prior" if profile is verify_v31 else "current"
-            snapshot(r, pixels, dest, f"stage0-{which}-"+("first" if ten else "last"), "v32")
+            snapshot(r, pixels, dest, f"stage0-{which}-"+("first" if ten else "last"),
+                     "v32" if profile is verify_v31 else profile.TAG)
         print("PASS: stage zero through owned callback", ten, thumb, before)
     print("LIMIT: no camera, scheduler or real task errors. Failed startups stop before GUI creation.")
 
