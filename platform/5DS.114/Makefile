@@ -595,3 +595,4 @@ prism-v31-test:
 	python3 -B phase4/test_gui_poll.py "$(PRISM_V31_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_order.py "$(PRISM_V31_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_factory.py "$(PRISM_V31_OUT)" "$(ROM)"
+	python3 -B phase4/test_gui_slots.py "$(PRISM_V31_OUT)" "$(ROM)"

@@ -79,8 +79,24 @@ The 48 constructor runs varied both bit orders, the six service permutations, AR
 > [!WARNING]
 > The final row forces the service handle to be usable before the machine exists. The successful stock constructor did not produce this order. In the last column the first request arrived before fallback binding. The old event advanced its replacement despite the retained menu. This remains a useful negative control. Allocation failure, other startup entries, scheduling, the external 0x10 signal and device services remain outside the successful-path finding.
 
-- [x] Check construction and stage ordering against the successful stock caller.
-- [ ] Check ambiguous producer slots and early GUI consumption.
+### Receiving during the post and crossing the ring boundary
+
+The simulator paused the replacement’s producer at the first instruction after a successful queue post and again in a separate run after the GUI count update. While the subscriber still held its pending number, the original GUI task received the replacement, then the simulator resumed the producer. Both schedules preserved the number and completed exactly once.
+
+| One condition per four runs | Checked outcome |
+| --- | --- |
+| [After post](replay/v31-slot-posted.png) or [after count](replay/v31-slot-counted.png) | The GUI identified the event before the producer returned |
+| [Last ring slot](replay/v31-slot-wrap.png) or [64 observed slots](replay/v31-slot-span64.png) | Unique stop identified, replacement completed |
+| [Reuse of a tagged slot](replay/v31-slot-reuse.png), [65 observed slots](replay/v31-slot-span65.png) or [two matching stops](replay/v31-slot-ambiguous.png) | No controller callback, replacement remained pending |
+
+| Delivered inside the producer | Same slot as a previous stop |
+| --- | --- |
+| ![Menu preserved during GUI preemption](replay/v31-slot-posted.png) | ![Menu preserved with ambiguous slot ownership](replay/v31-slot-reuse.png) |
+
+The 28 runs vary ARM and Thumb entry and the display state. The harness moves the cursor to model reuse and injects intervening records to check the scan bound. This assumes a serialized power subscriber, a single GUI consumer and less than a complete 1,025-slot lap during observation. Cursor values alone cannot detect a complete extra lap. The simulated pause checks the resulting execution order. It does not establish where DryOS permits a task switch on hardware.
+
+- [x] Check publication, reuse and bounded observation.
+- [ ] Verify the final package and document each incomplete frame before review.
 
 Codex assisted with the V31 implementation, tests, captures and documentation under owner direction.
 
