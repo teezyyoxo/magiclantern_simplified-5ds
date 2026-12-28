@@ -591,3 +591,5 @@ prism-v31-validate:
 prism-v31-test:
 	python3 -B phase4/test_v31.py "$(PRISM_V31_OUT)" "$(ROM)"
 	python3 -B phase4/test_gui_delivery.py "$(PRISM_V31_OUT)" "$(ROM)"
+	python3 -B phase4/test_gui_kernel.py "$(PRISM_V31_OUT)" "$(ROM)"
+	python3 -B phase4/test_gui_poll.py "$(PRISM_V31_OUT)" "$(ROM)"

@@ -44,8 +44,20 @@ The same menu is visible in both simulator captures because the CPU surface is r
 > [!WARNING]
 > A lost current event still blocks shutdown. A slot previously labeled for a stop cannot safely be reassigned within the boot. A missing, ambiguous or oversized producer span also cannot justify a completion. No retry or fabricated success is introduced.
 
-- [x] Repeat the delivery comparison on the V31 application.
-- [ ] Check the actual queue operations and vary startup ordering before considering hardware.
+### What the queue actually preserves
+
+The normal GUI producer reserves one of 1,025 records, writes four words, then posts the pointer. The reservation lock ends before the write and post. The queue test moves the two V31 pointers through separate stock DryOS post and receive calls in a synthetic 1,024-entry queue with no waiting task. It then supplies the actual returned pointers to the GUI. Across 32 runs, both receive paths, both CPU entry modes, ordinary and wrapping indices, the queue preserved successful post order. Reversing the **input posts** deliberately reversed the output. No queue-induced reordering was observed.
+
+| Stock queue at wrap | Deliberately reversed posts |
+| --- | --- |
+| ![Retained menu after FIFO delivery](replay/v31-kernel-fifo.png) | ![Retained menu after reverse post control](replay/v31-kernel-reverse.png) |
+
+At capacity, the next post returned 13. The GUI producer reserved the last ring slot and reached its assertion at line 0x2b9 before incrementing the GUI count. The harness stopped at that assertion and independently drained the original 1,024 pointers in order. How a camera responds to that assertion remains open.
+
+Inside the cooperative display wait, 48 cases repeated the [FIFO](replay/v31-poll-fifo.png), [reversed](replay/v31-poll-reverse.png), [lost old](replay/v31-poll-lost-old.png), [lost current](replay/v31-poll-lost-new.png), [duplicate old](replay/v31-poll-duplicate.png) and [duplicate current](replay/v31-poll-duplicate-current.png) schedules. Results matched the main GUI path, with zero window releases or further painting in the suspended task. The test stops inside that wait.
+
+- [x] Verify successful post order, the full queue and both GUI receive paths.
+- [ ] Test when the manager has to exist for ownership to precede first delivery.
 
 Codex assisted with the V31 implementation, tests, captures and documentation under owner direction.
 
