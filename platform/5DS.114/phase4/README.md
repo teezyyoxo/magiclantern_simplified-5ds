@@ -2,6 +2,95 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V45 task queues and FileMgr readiness
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v45-camera-checklist) · [12 simulator screenshots](replay/v45-display-observations.md)
+
+**The late property did not arise in either waiting-worker replay.** In 32 starts the property manager woke on each registration and finished it before the sequencer’s send returned. The first FileMgr default that could clear `0x80` reached the file queue before preparation in all 32. Holding property work until both file sends were already queued reproduced V44’s wait. Whether stock camera timing can cause that delay remains unknown.
+
+**Drive readiness released a different wait.** When a present drive delayed preparation, FileMgr had already installed `0x2000` in its one completion slot. A later drive event completed that bit. A valid property that arrived in state one or two did not restore the old `0x80` argument.
+
+### Queues and priorities
+
+The sequencer caller supplied priority 25, stack size `0x2800` and six stages. The replay captured four property registrations with 11, 37, 4 and 6 keys, followed by file initialization and preparation. It replayed those six sends in that order through the task wrappers, DryOS queues and registered workers. The 37-key registration produced 22 additional file messages.
+
+| Task | Requested priority | Queue capacity | Observed work |
+| --- | ---: | ---: | --- |
+| Property manager | 20 | 512 | Each waiting receive took a direct handoff. The worker completed a registration and blocked again before the sender resumed. |
+| Startup sequencer | 25 | 10 | After the four registrations it sent file kinds 0 and 2. In the two-waiter case it then blocked for the next stage. |
+| FileMgr | 25 | 2,000 | When already waiting it received one default directly and buffered 23 messages. It ran when the sequencer blocked. With no waiting file receiver all 24 buffered. |
+
+With both workers waiting, the sequencer resumed ahead of the equally ranked file task after each property registration. The first direct file handoff was for `0x02010000`. The property of interest was 18th among the 22 queued defaults. All 24 file messages reached the handler in order. The harness scheduled the separate `0x100000` callback. Its stage-two word reached the sequencer’s waiting receive, and the sequencer resumed when FileMgr blocked again.
+
+| Property receiver at the first send | File delivery order | Starts | Outcome |
+| --- | --- | ---: | --- |
+| Waiting, FileMgr also waiting | Defaults, initialize, prepare | 16 | Menu |
+| Waiting, FileMgr initially unscheduled | Defaults, initialize, prepare | 16 | Menu |
+| Four registrations buffered, worker run before file sends | Defaults, initialize, prepare | 16 | Menu |
+| Four buffered, worker run between file sends | Initialize, defaults, prepare | 16 | Menu |
+| Four buffered, worker run after file sends | Initialize, prepare, defaults | 16 | `0x80` pending |
+
+The last three rows deliberately schedule worker entry. In all rows the harness supplies task creation results, initial ready lists, storage, envelope allocation and service returns. It reconstructs the sends after the sequencer has allocated its packets. The original caller does not run continuously through worker creation, allocation and delivery. The two waiting cases exercise real preemption within the replayed posts. These tests do not establish the initial runnable set, contention, interrupt timing, a full queue or a delay on a camera.
+
+### File defaults and the original completion
+
+The registration delivered all 23 defaults for keys below `0x80000000` in table order. Fourteen other keys received no automatic default. The subscriber passed `0x02070004` directly to a modeled service. It submitted the other 22 as kind 1. The test supplies zero words, varying the count only at the selected handler.
+
+For `0x02040008`, the stock handler accepts the unsigned count through 9,999. In state zero with a callback installed, it calls the saved function with `0x80`. The sequencer clears the bit and FileMgr zeros both callback fields. A repeated valid value produced no second call. At 10,000 the handler requested a write of zero and skipped the callback. The harness separately delivered a corrected value. Only the delivery before preparation cleared `0x80`. The write request alone does not establish that a corrected notification will arrive.
+
+### Drive events and outstanding bits
+
+Preparation enters state one and saves the function and `0x2000` before checking the drives. The readiness test examines three records. An enabled, present drive holds the wait when both completion flags are zero. In the fixture two slots were enabled and neither was initially present. The ordinary path requested zero status for both and entered state two.
+
+For the first drive the harness invoked the callback with event 1 to supply initial presence before draining FileMgr. This is an input assumption, since preparation registers the callback later. With that drive pending, preparation requested drive work. Supplied event 15 then posted kind 6. The action set the drive flag, published status 1 through a modeled write, rechecked readiness and completed `0x2000`. The drive service, media operations and source of the events remain modeled.
+
+| FileMgr comparison | Starts | After the scheduled final stage-one callback |
+| --- | ---: | --- |
+| Defaults before initialization or between the file sends | 32 | Menu |
+| Defaults after preparation | 16 | `0x80` |
+| Count 9,999 or repeated zero | 32 | Menu |
+| Count 10,000 with correction before preparation | 16 | Menu |
+| Count 10,000 with correction after preparation | 16 | `0x80` |
+| Present drive, early defaults, no later event | 16 | `0x2000` |
+| Present drive, early defaults, event 15 | 16 | Menu |
+| Present drive, late defaults, no later event | 16 | `0x2080` |
+| Present drive, late defaults, event 15 | 16 | `0x80` |
+
+### Screenshots and validation
+
+| Corrected before preparation, nested pool | Drive event after preparation, default pool |
+| --- | --- |
+| ![Shoot after a corrected count](replay/v45-nested-corrected.png) | ![Shoot after drive readiness](replay/v45-fallback-released.png) |
+
+The [gallery](replay/v45-display-observations.md) covers the six successful FileMgr scenarios on both heaps. The 160 completed replays checked the final menu pixels. The remaining 96 stopped at verified waits. Queue order, completion arguments and pending bits come from execution checks.
+
+### Reproduce V45
+
+Use Python 3, Unicorn 2.1.4, the verified V33 package and the private 5DS 1.1.4 ROM1. Run from `platform/5DS.114` in the Magic Lantern fork. Choose a fresh capture directory. Windows validation used the two Python commands.
+
+```sh
+make prism-v45-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_tasks.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_defaults.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+The 80 queue starts and 176 FileMgr starts varied heap, entry mode, stage-zero bit order and serial order. Both runs of the 256 cases produced matching logs and 12 identical captures. Additional host checks rejected altered send order, priority, direct handoff history, default coverage, callback history and drive decisions. The gallery check rejected missing, extra, renamed and substituted images.
+
+The V44 parent trees, 2,500 V34–V44 cases, 156 earlier screenshots and 52 inherited test groups matched. Eight V33 files matched three comparison builds. Each single-file corruption failed the package checks.
+
+### V45 camera checklist
+
+- [x] Reproduce V44 and the earlier startup, display and V33 package checks.
+- [x] Verify the three priority requests and queue capacities. Run the waiting receivers and compare three controlled registration schedules.
+- [x] Follow all 23 FileMgr defaults, the count limit, repeat and correction. Check which delivery clears `0x80`.
+- [x] Separate readiness from property delivery. Follow a pending drive through event 15, kind 6 and `0x2000` in replay.
+- [ ] **Next offline work.** Establish when the workers first block relative to the original sends. Check real value lookup, earlier work, queue pressure and correction delivery. Identify the sources of drive presence and completion, and check whether another caller can retire a late `0x80`.
+- [ ] Resolve natural overlap, peer timing and retries, independent `0xc00` delivery after a duplicate, watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V45 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V44 file and property workers
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v44-camera-checklist) · [8 simulator screenshots](replay/v44-display-observations.md)

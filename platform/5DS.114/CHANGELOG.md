@@ -624,3 +624,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Replayed 192 stage-two starts. ShootCapture delivered `0x400` in a worker and ShootBlack delivered `0x800` during construction. Checked both orders, held delivery and declined allocations.
 - Updated the [checklist](phase4/README.md#v44-camera-checklist) and added [8 simulator screenshots](phase4/replay/v44-display-observations.md). Natural timing and independent recovery remain open. The V33 package is unchanged.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V45 task queues and FileMgr readiness
+
+- Checked [priorities and worker dispatch](phase4/README.md#queues-and-priorities) in 80 starts. The waiting property worker completed all four registrations before the file pair. Only the deliberately delayed schedule left `0x80` pending in this comparison.
+- Traced [23 defaults](phase4/README.md#file-defaults-and-the-original-completion), counts 9,999 and 10,000, corrected delivery and [drive events](phase4/README.md#drive-events-and-outstanding-bits) in 176 starts.
+- Updated the [checklist](phase4/README.md#v45-camera-checklist) and added [12 simulator screenshots](phase4/replay/v45-display-observations.md). Physical timing and independent recovery remain open. V33 is unchanged.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

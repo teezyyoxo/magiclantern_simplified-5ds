@@ -687,3 +687,9 @@ prism-v43-test:
 prism-v44-test:
 	python3 -B phase4/test_startup_clients.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_barrier.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V45 replays the property and file queues, defaults and drive events on V33.
+.PHONY: prism-v45-test
+prism-v45-test:
+	python3 -B phase4/test_startup_tasks.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_defaults.py "$(PRISM_V33_OUT)" "$(ROM)"
