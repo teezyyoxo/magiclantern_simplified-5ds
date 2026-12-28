@@ -663,3 +663,9 @@ prism-v39-test:
 prism-v40-test:
 	python3 -B phase4/test_startup_request.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_transfer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V41 checks isolated resource notifications and the installed receiver.
+.PHONY: prism-v41-test
+prism-v41-test:
+	python3 -B phase4/test_startup_inventory.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_notification.py "$(PRISM_V33_OUT)" "$(ROM)"

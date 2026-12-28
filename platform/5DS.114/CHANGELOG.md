@@ -596,3 +596,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Traced 32 transfer completions. The resource callback remained pending until a separate notification arrived. Natural peer timing and retries remain open.
 - Added the [updated checklist](phase4/README.md#v40-camera-checklist) and [16 simulator screenshots](phase4/replay/v40-display-observations.md). The V33 package is unchanged and camera tests remain on hold.
 - Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V41 resource notifications
+
+- Exercised two inactive [notification paths](phase4/README.md#v41-resource-notifications) in 16 isolated fixtures. A change in the number of free slots prompted a send in one. Repeated direct calls to the other produced identical messages.
+- Passed captured words into 256 primary startup replays. The final word determined whether the handler was registered and which event arrived first. The replay supplies all arrivals and repeats.
+- Updated the [checklist](phase4/README.md#v41-camera-checklist) and added [16 simulator screenshots](phase4/replay/v41-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline analysis, tests, validation, screenshots and documentation for the personal fork.

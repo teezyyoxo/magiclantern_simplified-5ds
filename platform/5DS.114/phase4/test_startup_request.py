@@ -219,25 +219,33 @@ class Request(Resources):
         v.require(self.load(SEM+8) == int(not after) and self.depth() == before, "send completion")
 
     def incoming(self, index, resume=None, positions=range(4)):
+        packet = (0x2000000 | KEY, 0x4000004, 0x8001234, 0x8000000)
+        self.receive_words(packet, 0x1234, index, resume, positions)
+
+    def receive_words(self, packet, expected, index, resume, positions, *, registered=True):
         # These words and their arrival times are external inputs. Only the
         # last interrupt may route the assembled four-byte control message.
         calls, self.pending = self.pending, deque()
         if positions.start == 0:
             self.store(PEER-4, PEER-16)
             self.store(PEER, 0xffffffff)
-        packet = (0x2000000 | KEY, 0x4000004, 0x8001234, 0x8000000)
-        old = self.depth()
+        old, previous = self.depth(), self.load(SLOT+28)
+        finish = [(0x80006fc4, (0x3e,), 0), INFO, DEBUG]
+        if not registered:
+            finish.append((0x8000702c, (0x40, 6), 0))
+        finish.append((0x1284, (PEER-16,), 0))
+        if registered:
+            finish.append((0x10ea, (16,), MSG+16*index))
         with self.allow(*RECEIVE), self.ticking():
             for n in positions:
                 self.store(PORT+0x48, packet[n])
-                services = ([HOLD], [(ALLOC, (4,), PEER), DRIVER], [],
-                            [(0x80006fc4, (0x3e,), 0), INFO, DEBUG,
-                             (0x1284, (PEER-16,), 0), (0x10ea, (16,), MSG+16*index)])[n]
+                services = ([HOLD], [(ALLOC, (4,), PEER), DRIVER], [], finish)[n]
                 SerialStartup.irq(self, RX, DRIVER, DRIVER, *services, interrupted=resume)
-                v.require(self.depth() == old+int(n == 3), "incomplete input dispatched")
+                v.require(self.depth() == old+int(n == 3 and registered), "receive order")
         self.pending = calls
         if positions.stop == 4:
-            v.require(self.load(SLOT+28) == 4 and self.load(PEER) == 0x1234
+            v.require(self.load(SLOT+28) == (expected & 15 if registered else previous)
+                      and self.load(PEER) == expected
                       and not self.load(LINK) and not self.load(LINK+32), "receive state")
         else:
             v.require(self.load(LINK) == ((4 << 16) | KEY) and self.load(LINK+36) == 1

@@ -2,6 +2,85 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V41 resource notifications
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v41-camera-checklist) · [16 simulator screenshots](replay/v41-display-observations.md)
+
+**A change in the number of free resource slots is a plausible trigger for `0x201c`.** One routine in the primary image sent when that count changed. Another packed two supplied fields on every direct call. Primary startup branches around both routines. The available 5DS 1.1.4 material contains no independent secondary image or timestamped peer trace, so the real trigger and retry policy remain open.
+
+**The receiver can accept a notification before it requests the ring.** The decisive point in these tests was when the fourth word arrived. The handler was already installed by the time startup issued `0x4802`. An independently generated update could therefore arrive first. A reply caused by this particular request would have to arrive later. V40 also showed that completing the transfer left the resource callback waiting. None of these observations measures how long the peer takes or establishes a request–reply relationship.
+
+### What caused a send in isolation
+
+We called the two skipped routines in a separate emulator instance, without changing the branch conditions. We then passed their four captured port writes per message into the startup receiver. The harness chose when to call the senders and when to deliver each word. The two instances share no running clock.
+
+| Test | Observed behavior |
+| --- | --- |
+| Initial inventory | A constructor loop built six free slots. The saved count started at zero. Calling the first routine sent `0x36` with six free slots and a supplied upper field of three. |
+| Unchanged count | A second call with six free slots sent nothing. Changing only the upper field from three to four also produced no send. |
+| Checkout and return | After a checkout, the next call sent `0x45`. Returning the slot restored six. The tests also walked the full range down to zero and back. The slot operations and the calls to the sender were separate steps. |
+| Declined allocation | A send attempt with five free slots returned status 5 and wrote no words. The routine still cached five. Another call at five did nothing. A change back to six prompted a fresh send. |
+| Other packing site | Two direct calls with the same fields each sent `0x43`. This site can repeat a value when invoked again. The test supplied both invocations. |
+
+Across 16 isolated fixtures the routines made 304 attempts. The simulated port emitted 288 messages and 16 allocations were declined. Neither test established an automatic retry on the peer.
+
+### When the receiver accepted the message
+
+Each row covers 32 combinations of heap, entry state, stage-zero bit order, serial order and client completion order. Local event 28 sets readiness. An accepted `0x201c` queues event 29. The event column shows the first two worker visits, including any later input needed for the second visit.
+
+| Delivery schedule | Events | Observation |
+| --- | --- | --- |
+| Before registration | 28, 29 | The first message finished before registration and produced no event. After 110 quiet ticks a changed value completed the work. |
+| Across registration | 29, 28 | Three words preceded registration. The last arrived just after it, before the ring request. A later change completed the work. |
+| After registration | 29, 28 | All four words arrived before the ring request. A later change completed the work. |
+| During send | 29, 28 | The first message finished after the descriptor writes and before the sender waited. A later change completed the work. |
+| Across the local post | 28, 29 | Only the last word followed event 28. One message sufficed. |
+| At send return | 29, 28 | Two identical values arrived, one before the local post and one after. A timer visit finished the deferred work. |
+| Sender blocked | 29, 28 | The first message finished before the local post while the sender waited. A later change completed the work. |
+| After the local post | 28, 29 | The sender blocked, startup posted 28 and the send completed. One subsequent message sufficed. |
+
+**Of 448 supplied messages, 416 reached the registered callback.** The other 32 completed too soon. The dispatcher released each buffer and registration did not replay it. After 1.1 modeled seconds of quiet following the local post, these runs still needed a new message.
+
+In 160 starts event 29 ran before readiness and returned early. In 128 of those starts the first timer expiry brought no new event. Supplying `0x45` after `0x36` allowed progress. In the other 32, a second `0x43` arrived before expiry. The local timer revisited the pending work after 110 modeled milliseconds. That timer acted on an input already received. It supplies no evidence that the peer sent a retry.
+
+### How the worker used the value
+
+The receiving callback saved the low four bits. With three local entries and six free slots, the worker read peer values 3, 5 and 6. The corresponding intermediate results were 3, 7 and 8. Each start reached the calculation once and delivered stage one once. Both local send sites stayed inactive throughout the tested startup paths.
+
+The replay covers the count calculation with a supplied list, configuration and service results. It resumes the existing completion path after that calculation, skipping later resource work. The intermediate results do not establish a remaining-photo count. Task state, port inputs, interrupts and storage are modeled. These schedules demonstrate possible receiver orderings without establishing their frequency on a camera.
+
+### V41 simulator screenshots
+
+| Across registration, then a changed value | Two identical inputs and a timer visit |
+| --- | --- |
+| ![Shoot after the final word crossed registration](replay/v41-nested-crossing.png) | ![Shoot after a repeated value and a timer visit](replay/v41-fallback-repeat.png) |
+
+The [gallery](replay/v41-display-observations.md) indexes both heaps for each schedule. All 16 final displays match. The execution checks establish event order.
+
+### Reproduce V41
+
+From `platform/5DS.114` in the Magic Lantern fork, use the verified V33 package, private 5DS 1.1.4 ROM1, Python 3 and Unicorn 2.1.4. Use a fresh capture directory for each run. Windows validation used the individual commands.
+
+```sh
+make prism-v41-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_inventory.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_notification.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+The 256 starts covered 1,792 incoming words, 704 worker visits and 8,096 clock ticks. Both V41 logs and all 16 captures matched on repeat. The 1,492 V34–V40 cases and 88 earlier captures matched their saved results. We repeated V40 after sharing its word receiver. All 52 inherited test groups passed. The eight V33 files matched three comparison builds. The package checks rejected each single-file corruption. The screenshot checks rejected missing, extra, renamed and substituted files.
+
+### V41 camera checklist
+
+- [x] Reproduce V40, earlier startup and display results, and the V33 package checks.
+- [x] Check both primary send sites, free-slot changes, unchanged values, allocation failure and repeated direct calls.
+- [x] Trace registration, split messages, the local readiness event, deferred work and the first calculation that consumes the received count.
+- [ ] **Next, distinguish a peer inventory update from a reply to the ring request.** Seek independent 5DS 1.1.4 peer evidence tying a count change or request to a send, its arrival relative to registration and event 28, and any retransmission without a new change.
+- [ ] Follow the remaining resource work and callback ownership across repeated stages and queue pressure. Check independent watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V41 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V40 startup request and peer timing
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v40-camera-checklist) · [16 simulator screenshots](replay/v40-display-observations.md)
