@@ -639,3 +639,9 @@ prism-v35-test:
 prism-v36-test:
 	python3 -B phase4/test_startup_serial.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V37 reuses the verified V33 package in two offline replays.
+.PHONY: prism-v37-test
+prism-v37-test:
+	python3 -B phase4/test_startup_sources.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_reset.py "$(PRISM_V33_OUT)" "$(ROM)"

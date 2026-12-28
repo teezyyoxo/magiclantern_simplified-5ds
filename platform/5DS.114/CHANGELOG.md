@@ -568,3 +568,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Followed 20 nested assertions beyond a forced resume. Four reached a missing manager and 16 suspended twice more with the modeled send failure still present.
 - Added [12 simulator screenshots](phase4/replay/v36-display-observations.md) and an [updated checklist](phase4/README.md#v36-camera-checklist). The V33 application is unchanged. Camera testing remains on hold.
 - Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V37 alternate notifications and recovery
+
+- Extended the [host replay](phase4/README.md#v37-alternate-notifications-and-recovery) to interrupt the second client and resume its saved context. All 160 schedules posted stage one once, including 80 with active interrupt logging.
+- Checked 60 reboot and exception cases and eight registered error controls. The tested paths left the sequencer suspended. A hardware watchdog remains unverified.
+- Documented the [updated checklist](phase4/README.md#v37-camera-checklist) and [ten simulator screenshots](phase4/replay/v37-display-observations.md). The V33 package and hardware milestone remain unchanged.
+- Codex assisted with the host tests, analysis, validation, captures and documentation for the personal fork.

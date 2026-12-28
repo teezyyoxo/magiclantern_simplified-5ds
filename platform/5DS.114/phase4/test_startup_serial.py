@@ -81,7 +81,7 @@ class SerialStartup(NativeQueue):
                     self.raised = True
         super().step(cpu, pc, size, data)
 
-    def irq(self, line, *services):
+    def irq(self, line, *services, interrupted=None):
         cpu = self.cpu
         v.require(self.line is None and not self.load(0x44d0) and not self.load(CURRENT+4)
                   and not self.pending, "previous IRQ or service still active")
@@ -92,16 +92,21 @@ class SerialStartup(NativeQueue):
         self.line = line
         # Supply exception entry state and interrupt ID. Let the vector
         # save/restore the interrupted SVC context and select the handler.
-        cpu.reg_write(UC_ARM_REG_CPSR, 0x73)
-        cpu.reg_write(UC_ARM_REG_SP, STACK)
+        if interrupted is None:
+            cpu.reg_write(UC_ARM_REG_CPSR, 0x73)
+            cpu.reg_write(UC_ARM_REG_SP, STACK)
+        resume = STOP if interrupted is None else interrupted
+        psr, sp = cpu.reg_read(UC_ARM_REG_CPSR), cpu.reg_read(UC_ARM_REG_SP)
+        v.require(psr & 0xbf == 0x33 and (interrupted is None or cpu.reg_read(UC_ARM_REG_PC) == resume),
+                  "expected an interruptible Thumb supervisor context")
         cpu.reg_write(UC_ARM_REG_CPSR, 0xd2)
-        cpu.reg_write(UC_ARM_REG_SPSR, 0x73)
-        cpu.reg_write(UC_ARM_REG_LR, STOP+4)
+        cpu.reg_write(UC_ARM_REG_SPSR, psr)
+        cpu.reg_write(UC_ARM_REG_LR, resume+4)
         with self.allow(*DISPATCH, *RECEIVER, *MASK):
-            cpu.emu_start(0x19, STOP, count=2500)
+            cpu.emu_start(0x19, resume, count=2500)
         self.line = None
-        v.require(cpu.reg_read(UC_ARM_REG_PC) == STOP and cpu.reg_read(UC_ARM_REG_CPSR) == 0x73
-                  and cpu.reg_read(UC_ARM_REG_SP) == STACK and not self.pending
+        v.require(cpu.reg_read(UC_ARM_REG_PC) == resume and cpu.reg_read(UC_ARM_REG_CPSR) == psr
+                  and cpu.reg_read(UC_ARM_REG_SP) == sp and not self.pending
                   and self.load(LINE+16) == line and not self.load(0x44d0)
                   and not self.load(CURRENT+4), "IRQ return")
 
@@ -160,6 +165,12 @@ class SerialStartup(NativeQueue):
                   (service, (pm, addr+8, 0), 0), *LOCK)
         v.require(self.load(pm+24) == 1-slot, "pending notice")
 
+    def other_completion(self):
+        Ordered.signal(self, 0x200)
+
+    def serial_posts(self):
+        return self.notice_order != "first"
+
     def notify_manager(self):
         cpu = self.cpu
         for line, handler in ((REQUEST, MREQ), (WORD, SIO3)):
@@ -176,7 +187,7 @@ class SerialStartup(NativeQueue):
         cpu.mem_protect(0x80000000, 4096, RW | UC_PROT_EXEC)
         first = self.notice_order == "first"
         if not first:
-            Ordered.signal(self, 0x200)
+            self.other_completion()
         if self.priority is not None:
             self.wait_for_stage()
         self.message(0, self.event_kind)
@@ -187,7 +198,7 @@ class SerialStartup(NativeQueue):
         # handler once by vector and once inline after the callback returns.
         word = [SIO3-1, 0xfe323b46]
         busy = [MREQ-1] if self.timing == "busy" else []
-        post = [] if first else [0xfe0fd062]
+        post = [0xfe0fd062] if self.serial_posts() else []
         v.require(self.trace == [MREQ-1, *word, *word, *busy, SIO3-1, 0xfe465d3e,
                                  0xfe0fd02e, 0xfe0fd044, 0xfe0fd04e, *post, 0xfe465d7c,
                                  0xfe323b46, MREQ-1, *word, *word, SIO3-1, 0xfe465d3e,
@@ -197,7 +208,7 @@ class SerialStartup(NativeQueue):
         self.drain_notice(14-self.event_kind, 1)
         v.require(cpu.mem_read(0x80000800, 2048) == kernel, "IRQ stack escaped")
         if first:
-            Ordered.signal(self, 0x200)
+            self.other_completion()
         v.require(self.posts == [1] and self.sent == [0, 1] and not self.load(SEQ+32)
                   and self.startup[-2:] == [0xfe0f15bc]*2, "wrong notification count")
         self.startup.pop()

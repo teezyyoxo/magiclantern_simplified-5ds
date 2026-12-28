@@ -2,6 +2,78 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V37 alternate notifications and recovery
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v37-camera-checklist) · [10 simulator screenshots](replay/v37-display-observations.md)
+
+**The two startup callbacks can overlap in replay and still deliver stage one exactly once.** One client clears `0x200` and the serial receiver clears `0x8`. At V35’s critical timing, the serial interrupt left `0x200` pending. The interrupted client resumed, cleared that bit and made the only post. V35’s duplicate needed two callers clearing the same bit.
+
+**No independent restart was observed.** A GUI reboot request used the failed property manager. In separate tests the task exception led to an idle wait and the interrupt exception led to a panic loop. Physical watchdog behavior remains unknown.
+
+### Which source completes startup
+
+We reviewed nine Thumb loads of the shared startup callback from three aligned pointer locations. Only the manager setup paired the callback with `0x8`. The second stage-zero client registered `0x200`. The remaining seven sites supplied other masks. Computed addresses, other processors and live substitutions remain outside this review.
+
+The replay runs the second client’s argument forwarding, registration stores, selector and callback tail. It supplies the object and skips unrelated initialization and client work. The registered serial receiver handles a pair of group-2 messages with a request pending while busy. Three schedules interrupt the other client on its own stack. On exception return the test compares registers, status and the active stack before letting the client continue.
+
+| Timing of the serial completion | Runs | Pending mask after first store | Stage-one poster |
+| --- | ---: | --- | --- |
+| After the client returned | 32 | `0x8` | Serial IRQ |
+| Before the client read the mask | 32 | `0x200` | Client |
+| After matching the bit, before masking IRQs | 32 | `0x200` | Client |
+| Immediately after restoring IRQs | 32 | `0x8` | Serial IRQ |
+| Both messages before client entry | 32 | `0x200` | Client |
+
+All 160 runs made two protected mask stores and one stage-one post. The worker received stages 0 through 4 in order and retained the six-key subscriber. The client cleared its callback pointer on return. An immediate repeat, a simulated timer expiry and a further client visit did not post another completion. The expiry sent a client message. It supplied no evidence of a system watchdog.
+
+Each row covers both entry modes, heap setups, stage-zero completion orders, message orders and logger settings. In 80 active controls the serial callback wrote two ring records with IRQs masked. The formatter, clock inputs, storage, message services and timer scheduling are modeled. We supplied the interrupt timing. Neither the frequency of these overlaps on hardware nor simultaneous access by two callers of the same client is established.
+
+### Recovery while the sequencer is suspended
+
+Each row starts from a fresh replay of the 20 V36 constructor failures. The original task remained suspended with its saved stack unchanged, the assertion guard set and mask `0x208` pending. We explicitly supplied the following events on a separate task. None was observed to arise automatically.
+
+| Event | Cases | Result |
+| --- | ---: | --- |
+| GUI reboot request | 20 | Four reached a missing manager. Sixteen encountered the continuing send refusal. The second task asserted and suspended, leaving the modeled idle task runnable. |
+| Exception in task context | 20 | The installed exception callback saw the existing guard, skipped a second diagnostic and suspended the second task. DryOS selected idle. |
+| Exception in interrupt context | 20 | The callback returned without suspending the second task. With the panic hook empty, DryOS printed through the modeled output service and entered a self-loop. |
+
+The idle controls reached the stock wait-for-interrupt instruction. Resuming just after it with no new work led back to the same wait. This is a bounded control flow check. It provides no elapsed-time or hardware watchdog evidence. The explicit watchdog text located in the image was beside radio test settings. We found no link from it to startup supervision.
+
+**When registration succeeds**, the startup error callback can translate diagnostic value 29 into an abort request. Eight controls used the installed owner, checked the two-byte action and verified that a second value left the first error intact. In the failed starts the diagnostic occurs before that owner is registered. The successful controls stop at a modeled send and establish no shutdown or reset.
+
+### V37 simulator screenshots
+
+| IRQ after the client matches its bit | IRQ after the client restores interrupts |
+| --- | --- |
+| ![Shoot after the client posted stage one](replay/v37-nested-match.png) | ![Shoot after the interrupt posted stage one](replay/v37-nested-release.png) |
+
+The [gallery](replay/v37-display-observations.md) pairs all five timings with the two heap setups. The 68 recovery and registration controls stopped before the GUI. Their evidence comes from task state, callback arguments and execution traces.
+
+### Reproduce V37
+
+Use the private EOS 5DS 1.1.4 ROM1 and verified V33 package in the Magic Lantern fork. From `platform/5DS.114`, use Python 3 and Unicorn 2.1.4. We used the individual commands on Windows. The optional capture directory must be new.
+
+```sh
+make prism-v37-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_sources.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_reset.py build/prism-v33 "$ROM"
+```
+
+All 228 V37 cases reproduced both logs and all ten screenshots on repeat. The 508 V34 through V36 cases matched their saved logs and 36 captures. We repeated V36 after extending the shared interrupt fixture. The 52 inherited groups passed. All eight V33 files matched across three comparison builds, each single-file corruption was rejected and the 268 V33 images matched their pinned checks.
+
+### V37 camera checklist
+
+- [x] Review V36, reproduce the earlier startup cases and rerun the inherited checks.
+- [x] Compare the two startup sources at five timings, including active interrupt logging and a deferred client visit.
+- [x] Trace reboot, exception, idle and panic behavior while startup is suspended. Check error translation with a registered owner.
+- [ ] **Next, establish who can enter the second client concurrently.** Trace its worker, message delivery and timer ordering. Check whether callback ownership survives a repeated stage and whether ordinary traffic can fill the queue.
+- [ ] Seek independent evidence for watchdog configuration, reset cause and any alternate panic handler. Follow the abort request through actual delivery and peer cancellation.
+- [ ] Resolve lost events, reused GUI records, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and establish independent recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V37 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V36 serial notifications and recovery
 
 **December 28, 2026 · Offline only · Camera testing remains on hold.** [Updated checklist](#v36-camera-checklist) · [12 simulator screenshots](replay/v36-display-observations.md)
