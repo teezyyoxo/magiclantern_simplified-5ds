@@ -618,3 +618,5 @@ prism-v33-validate:
 	python3 -B phase4/verify_v33.py "$(PRISM_V33_OUT)" "$(ROM)"
 prism-v33-test:
 	python3 -B phase4/test_v33.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_controller_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_controller_sender.py "$(PRISM_V33_OUT)" "$(ROM)"

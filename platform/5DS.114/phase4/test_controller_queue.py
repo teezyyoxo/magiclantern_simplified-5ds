@@ -7,13 +7,14 @@ import sys
 from unicorn import UC_HOOK_CODE
 from unicorn.arm_const import UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2
 
-from test_cancel_controller import BEGIN, INFO, power_state
+from test_cancel_controller import BEGIN, FREE, INFO, WIN, power_state
 import test_gui_kernel as kernel
 import test_v10
 from test_manager_stock import (Boot, EXECUTE, FLAGS, GUI, QUEUE, REQUEST, Regular,
                                 STOP_EVENT, bundle, neutral, snapshot, stock, v)
 from test_ownership import LOG
 from test_peer_reply import PeerWait
+from test_registration_order import MACHINE, TABLE
 from test_sender_defaults import HANDLERS, PM, SHUTDOWN, words
 import verify_v33
 
@@ -30,12 +31,14 @@ class Waiting(Exception):
 
 class QueuePath:
     ten_first, other_first, event_kind = True, True, 14
+    via_table = False
     point = "no-mask"
     drain = PeerWait.drain
     link_ready = PeerWait.link_ready
 
     def __init__(self, *args):
         self.seen = []
+        self.routed = []
         super().__init__(*args)
         self.is_abort = False
 
@@ -46,6 +49,14 @@ class QueuePath:
             steps = tuple((LOG, (1, *params[1:]), result)
                           if pc == LOG and len(params) == 4 and params[0] == 0 else
                           (pc, params, result) for pc, params, result in steps)
+        if self.via_table and args[:1] == (PM,):
+            for kind, size in ((10, 20), (5, None), (6, 16)):
+                if name == self.load(HANDLERS+kind*8):
+                    v.require(self.load(MACHINE+16) == TABLE and self.published, "stock table required")
+                    self.routed.append(kind)
+                    args = (MACHINE, PM, kind, args[1], size if size else args[2])
+                    name, expected = 0x2339, MACHINE
+                    break
         return super().call(name, args, expected, *steps, **opts)
 
     def open_controller(self, position, registered):
@@ -81,7 +92,12 @@ class QueuePath:
         self.store(dst, {kernel.HANDLE: self.queued_count(), EMPTY: 30, OTHER: 0}[handle])
         return 0
 
-    def forward(self, ptr):
+    def forward(self, ptr, number=None):
+        if self.returned:
+            v.require(self.returned == [self.msg] and not self.queued_count(), "record still pending")
+            self.position = (self.position+1) % 512
+            self.returned.clear()
+            self.forwarded.clear()
         depth = self.load(GUI+12)
 
         def receive(q, dst, timeout):
@@ -94,19 +110,33 @@ class QueuePath:
 
         def send(handle, record):
             self.delivered = tuple(self.load(record+i) for i in (0, 4, 8))
-            v.require(self.delivered == (PROP, 0, OBJ) and
-                      self.cpu.mem_read(OBJ, 12) == words(CALLBACK, 0x8000, 1), "stop object")
+            v.require(self.delivered[:2] == (PROP, 0), "stop property")
+            obj = self.delivered[2]
+            if number is None:
+                v.require(obj == OBJ and self.cpu.mem_read(obj, 12) == words(CALLBACK, 0x8000, 1),
+                          "stock stop object")
+            else:
+                v.require(self.base+20 <= obj < self.base+20+32*12 and
+                          (obj-self.base-20) % 12 == 0 and
+                          self.cpu.mem_read(obj, 12) == words(self.s["stop_reply"], number, 1),
+                          "tracked stop object")
+                self.messages[number] = self.delivered
             self.k.call(POST, (handle, record), 0)
             return 0
 
-        self.drive(None, STOP_EVENT, [
-            (STOP_EVENT, (QUEUE, None, 0), receive), (LOG, (0x84, 1), 0),
+        release = [(FREE, (WIN,), 0)] if number and not self.releases else []
+        calls = [
+            (STOP_EVENT, (QUEUE, None, 0), receive), *release, (LOG, (0x84, 1), 0),
             (0xfe2bd754, (1,), 0), (0xfe3f44e0, (SEM, 0), 0),
             (POLL, (POOL, None), allocate), (POST, (kernel.HANDLE, self.msg), send),
             (DEPTH, (kernel.HANDLE, None), self.depth_call), (SET, (EVENTS, 1), 0),
-            (0xfe3f4480, (SEM,), 0), (0xfe2bd754, (0,), 0)])
+            (0xfe3f4480, (SEM,), 0), (0xfe2bd754, (0,), 0)]
+        self.run_gui(self.allocator(calls) if number else calls)
         v.require(self.queued_count() == 1 and self.load(GUI+12) == depth-1 and not self.fifo,
                   "controller enqueue or early callback")
+
+    def run_gui(self, calls):
+        self.drive(None, STOP_EVENT, calls)
 
     def dispatch_controller(self, services):
         def poll(handle, dst):

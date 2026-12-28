@@ -41,12 +41,37 @@ The 144 schedules vary ARM and Thumb entry, queue position 0 or 511, the initial
 
 The other dark captures show [one request](replay/v33-controller-single.png), [a duplicate](replay/v33-controller-repeat.png) and [cancel without replacement](replay/v33-controller-canceled.png).
 
+### What the camera-side sender actually emits
+
+**Waiting for a cancellation acknowledgment can still leave the previous callback in the controller queue.** A peer that waits for the original response before canceling faces a different sequence. In the two single-request controls the camera-side sender offered no reply while the controller record waited. A peer enforcing that rule would still be waiting. No experiment here establishes which rule the other processor uses.
+
+The comparison uses the same simulated startup and three paths. The first runs Canon’s original GUI task at `FE12B1F0` for the stop, including the handler table lookup. The comparison isolates stock GUI dispatch within the V33 setup. The second goes through V33 with tracking unavailable. The third retains tracking from a successful startup. All three dispatch incoming messages, completions and state changes through the stock manager table, then run the local serial handlers. The peer provides words and clock completions. Tracked replacements use the same controller queue twice.
+
+| Peer behavior | Camera-side observation |
+| --- | --- |
+| Wait for original, flag 0 or 1 | State 2 or acknowledgment only after the original controller callback |
+| Cancel with both flags 0, or both 1, then wait | No reply at the sampled wait. No replacement supplied |
+| Cancel and replace immediately, flags 0, 0, 0 or 0, 0, 1 | State 2 or an acknowledgment was transmitted |
+| Original flag 0, cancel flag 1, wait for the complete reply, then replace with flag 0 | Cancellation acknowledgment transmitted. Sender remained disabled for the subsequent state change |
+| Original flag 1, cancel and replace with flag 0 | State 2 transmitted with one completion still outstanding |
+
+With the original GUI task or the passive wrapper, the older callback advanced the replacement in all four replacement schedules. With tracking, the older callback left the replacement waiting for its own GUI event and only that event’s callback advanced it. The same output bytes appeared on all three paths. A matching reply alone cannot establish ownership. In the immediate all-zero schedule the untracked request even sent state 2 with its own GUI event still pending. No test injects the external execute command here.
+
+A harness correction separates the simulated 32-byte manager object from the 16-byte state-change packet. Both previously used the same test address. Earlier isolated tests could return without dispatching through the table again. Continuing through the table exposed the collision. The new test checks for separate addresses and verifies the manager bytes across the exchange. This changes no firmware allocation.
+
+> [!WARNING]
+> **The first two captures below are anomalous dark frames.** The stock and passive paths have no ML window. The third image is the retained CPU surface from the tracked comparison. Physical display behavior and request timing cannot be read from these pixels.
+
+| Original GUI task | Passive V33 | Tracked V33 |
+| --- | --- | --- |
+| ![Stock GUI, dark](replay/v33-wire-stock-wait-cancel.png) | ![Passive GUI, dark](replay/v33-wire-passive-wait-cancel.png) | ![Tracked surface](replay/v33-wire-tracked-wait-cancel.png) |
+
 ### V33 camera checklist
 
-- [x] Rebuild and capture both successful startup orders.
-- [x] Compare single, repeated, canceled and replaced requests through the controller queue.
-- [ ] Measure the sender’s actual replies, including a replacement that waits for cancellation acknowledgment.
-- [ ] Confirm the peer policy and resolve startup, event, transfer and media risks before a trial.
+- [x] Compare stock GUI, passive and tracked callbacks through the queue.
+- [x] Follow the local replies through serial output, including acknowledgment before replacement.
+- [ ] Verify the complete package, regression results and screenshot index.
+- [ ] Establish the real peer’s policy and resolve startup, event, transfer and media risks before a trial.
 
 Codex assisted with V33 under owner direction, including simulator work, testing, captures and documentation.
 

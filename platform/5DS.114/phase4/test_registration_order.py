@@ -11,7 +11,8 @@ from test_power_inbox import FREE, HANDLERS, LISTS, PM
 from test_v10 import RW, words
 import verify_v29
 
-MACHINE = PM + 0xb00
+# Keep this 32-byte fixture allocation clear of the state-change packet at PM+0xb00.
+MACHINE = PM + 0xb40
 TABLE = HANDLERS - 4
 STATE = 0xa2c8
 STAGE = 0x45a4
