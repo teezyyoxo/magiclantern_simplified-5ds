@@ -34,7 +34,7 @@ class Forced(Beyond):
         return calls
 
     def advance(self, index, services):
-        if index == 0 and self.failure:
+        if index == 0:
             services = self.initial_steps(accepted=True)
         if index == 1:
             # The harness explicitly supplied both bits, including 8.

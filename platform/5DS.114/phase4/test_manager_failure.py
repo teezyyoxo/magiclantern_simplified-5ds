@@ -24,6 +24,14 @@ class Beyond(Constructed):
     outcome = None
 
     def signal(self, mask):
+        if mask == 0x110:
+            # Check the 5DS.114 cold-start image, independently of the
+            # simulator's zero-filled pages. Ordered seeded 0x511c only.
+            src, lo, hi = (self.load(0xfe0a0120+i) for i in (0, 4, 8))
+            v.require((src, lo, hi) == (0xfeeaa720, 0x4000, 0x1a770) and
+                      self.cpu.mem_read(src+0x5118-lo, 32) == bytes(32) and
+                      not self.load(HEADER) and not self.load(HEADER+4),
+                      "unexpected cold manager completion words")
         try:
             super().signal(mask)
         except GateReached:

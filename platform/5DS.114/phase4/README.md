@@ -93,8 +93,31 @@ V31 attempted to display Shoot in all 48 comparisons. In the failed buffer case 
 | --- | --- |
 | ![Dark background after rejected initialization](replay/v32-passive-buffer.png) | ![V31 control drew a menu despite cleanup](replay/v32-unguarded-buffer.png) |
 
-- [x] Verify pass-through of ordinary input, normal stop and abort after rejected initialization.
-- [ ] Check a valid Canon subscriber with ML disabled separately from a genuinely failed task.
+### Can Canon finish shutdown with ML disabled?
+
+**A functioning manager can complete a single modeled shutdown. A failed manager has no demonstrated safe path.** These 112 controls used a functioning constructor and manager notification. To keep ML out of the path, the simulator deliberately changed one of the two completion words at stage one. It restored the pair after rejection and delivered the real six-key registration either before or after GUI startup. Ordinary input did not replace the stock subscriber. Both entry modes and all four word changes were exercised.
+
+Each of the following 16-run groups checks the actual stock callback, GUI queue and power handoff independently of the surface. The simulated controller and transfer services remain external inputs.
+
+| Condition | Outcome | Dark frame | Separate menu control |
+| --- | --- | --- | --- |
+| No execute | No submission | [Stock only](replay/v32-stock-only-silent.png) | [Shoot](replay/v32-power-silent.png) |
+| Media busy | No submission | [Stock only](replay/v32-stock-only-busy.png) | [Shoot](replay/v32-power-busy.png) |
+| Execute | One handoff, completion delivered | [Stock only](replay/v32-stock-only-execute.png) | [Shoot](replay/v32-power-execute.png) |
+| Normal interrupt lost | One handoff, assertion | [Stock only](replay/v32-stock-only-lost.png) | [Shoot](replay/v32-power-lost.png) |
+| Abort | One handoff, completion delivered | [Stock only](replay/v32-stock-only-abort.png) | [Shoot](replay/v32-power-abort.png) |
+| Abort interrupt lost | One handoff, assertion | [Stock only](replay/v32-stock-only-abort-lost.png) | [Shoot](replay/v32-power-abort-lost.png) |
+| Old stop after cancellation and replacement | Older callback advanced replacement | [Stock only](replay/v32-stock-only-replacement.png) | [Tracked control](replay/v32-stage0-current-first.png) |
+
+> [!WARNING]
+> **All seven dark frames are flagged.** The successful notification is followed by a deliberately missing mask in the captured runs. ML declined to paint, leaving the dark fixture background. The same frame appears after success, a media wait and an assertion. It cannot establish the shutdown result.
+
+In the 16 replacement controls, the older GUI event reached the original controller callback while the replacement’s event was still queued. The replacement’s wait cleared and one stage was posted. The test stopped before any transfer. The harness schedules this overlap. Its frequency and reachability on the physical camera are unknown. The managed V32 controls retained the replacement until its own callback.
+
+The cold-start checks independently verify eight zero words beginning at 0x5118 in the stock initialized RAM image. This does not establish the contents after a warm restart or reuse of the manager. The continuation groups execute the stage-zero handler in both the accepted-send and failed-send controls.
+
+- [x] Separate a missing manager from a working subscriber with ML disabled.
+- [ ] Resolve the untracked replacement case and verify the final package and capture index.
 
 Codex assisted with V32 under owner direction, including implementation, testing, screenshots and documentation.
 
