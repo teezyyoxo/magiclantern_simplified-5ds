@@ -2,6 +2,34 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V32 incomplete manager startup and shutdown
+
+### The first manager message after stage zero is posted
+
+**A posted startup stage cannot establish a safe shutdown path.** The service created here is Canon’s property manager. The shutdown subscriber registers through it later. V31 stopped its failed starts at the stage-zero post. This comparison continues the same CPU state through the stage-zero handler, including the first property-manager send. No shutdown request or successful callback is supplied on a failed start.
+
+| Injected failure | Runs on V31 | Observed next boundary |
+| --- | ---: | --- |
+| Manager allocation | 4 | The stock caller found no manager and reached assertion 0x2da |
+| Task creation | 8 | No task was created. A modeled send error reached assertion 0x38 |
+| Buffer allocation | 8 | Task and manager cleanup had been requested. A modeled send error reached assertion 0x38 |
+
+The latter two groups check both an unchanged and a cleared task word after the release service. The task service return is a fixture input. The null check, message kind 14, error checks and assertion calls execute Canon instructions. No run reached the six-key registration, GUI queue or a tracked shutdown. The replay stops at the assertion. Physical assertion behavior remains unknown.
+
+Eight successful controls ran the remainder of stage zero, including its second manager message, then the existing registration, cancellation and replacement callback checks. ARM and Thumb entry, both orders of the 0x10 completion and both registration timings were covered. Other startup services and task scheduling remain modeled.
+
+> [!NOTE]
+> Both images are actual simulator captures from **successful V31 comparison starts**. The failures stop before a GUI surface exists. Neither image represents a failed startup or evidence of LCD output.
+
+| 0x10 arrived first | 0x10 arrived last |
+| --- | --- |
+| ![Successful earlier signal](replay/v32-stage0-prior-first.png) | ![Successful later signal](replay/v32-stage0-prior-last.png) |
+
+- [x] Continue the three failed starts into the first stock manager message.
+- [ ] Check whether startup can advance without a working subscriber and prevent ML from relying on an incomplete manager.
+
+Codex assisted with V32 under owner direction, including implementation, testing, screenshots and documentation.
+
 ## V31 startup and GUI delivery order
 
 **Camera testing stays on hold.** On the successful startup path the manager was ready in time. Once bound, V31 retained callback ownership through the tested missing, repeated and out-of-order deliveries. A missing current event can still block shutdown. A startup milestone can also arrive after a failed service. See the [checklist](#camera-test-checklist) and [screenshot index](replay/v31-display-observations.md).
