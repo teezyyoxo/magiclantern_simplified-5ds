@@ -2,6 +2,12 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V48 incoming properties and dual drives
+
+[V48](phase4/README.md#v48-incoming-properties-and-dual-drives) traced synthetic IPC and serial inputs into FileMgr. Both enabled, present drives had to reply. The second drive could release the startup wait with an error. A full queue blocked the count retry until one dequeue. The ordinary replay had 17 of 2,000 slots occupied.
+
+[Updated checklist](phase4/README.md#v48-camera-checklist) · [8 simulator screenshots](phase4/replay/v48-display-observations.md) · **Camera tests remain on hold.**
+
 ## V47 property selection and drive startup
 
 [V47](phase4/README.md#v47-property-selection-and-drive-startup) followed the selector to one record in the captured image, traced the two key 2 callbacks and replayed drive presence before FileMgr registration. The device table selects types 3 and 1 in that order. Only a supplied dispatch hold across both sends left the count pending in the scheduling comparison.

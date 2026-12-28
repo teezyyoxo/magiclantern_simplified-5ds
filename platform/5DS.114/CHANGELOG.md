@@ -647,3 +647,11 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Compared [interrupt masking and dispatch holds](phase4/README.md#dispatch-timing) across 80 starts. The earlier startup hold ended before sequencer creation.
 - Updated the [checklist](phase4/README.md#v47-camera-checklist) and added [8 simulator screenshots](phase4/replay/v47-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V48 incoming properties and dual drives
+
+- Traced [incoming IPC records](phase4/README.md#incoming-property-records) through both group-zero callbacks and the deferred manager job across 96 starts.
+- Ran [serial presence and drive completion](phase4/README.md#serial-presence-and-drive-completion) across 80 starts. FileMgr waited for both present drives, including a second drive returning an error.
+- Tested [registration waits and retry](phase4/README.md#registration-waits-and-retry) across 80 starts. A supplied full queue caused a blocking retry. The ordinary replay had spare capacity.
+- Updated the [checklist](phase4/README.md#v48-camera-checklist) and added [8 simulator screenshots](phase4/replay/v48-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

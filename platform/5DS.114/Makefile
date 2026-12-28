@@ -707,3 +707,10 @@ prism-v47-test:
 	python3 -B phase4/test_startup_selection.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_presence.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V48 checks incoming records, dual-drive completion and registration waits.
+.PHONY: prism-v48-test
+prism-v48-test:
+	python3 -B phase4/test_startup_incoming.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_dual.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_registration.py "$(PRISM_V33_OUT)" "$(ROM)"

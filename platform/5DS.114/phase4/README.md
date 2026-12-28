@@ -2,6 +2,92 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V48 incoming properties and dual drives
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v48-camera-checklist) · [8 simulator screenshots](replay/v48-display-observations.md)
+
+**FileMgr waited for both enabled, present drives.** The first reply alone left `0x2000` pending. A successful second reply and an error reply both released it, with different status values. A completed startup does not establish that either drive mounted on a camera.
+
+**Two separate input paths reached FileMgr.** The IPC word receiver delivered synthetic property records. The serial receiver delivered a presence notice before FileMgr subscribed. Both tests start on the receiving processor. The external senders, live values and relative arrival times remain unknown.
+
+**A full queue can block a registration callback.** The count arrived with 17 of 2,000 FileMgr slots used in the ordinary replay. Filling the remaining slots forced a retry that slept until one dequeue. The earlier one-second wait finished before FileMgr construction in every tested schedule. No ordinary delay tested here left the count pending.
+
+### Incoming property records
+
+The V40 receive configuration and V47 registry supply the context for a small-message test. The replay runs the vector installer and the word receiver. It clears the destination before each delivery and supplies the identifier, byte count and data as individual interrupts. No callback ran on a partial record. The last word reached the registered Thumb callback with interrupts masked, and the receiver cleared its assembly state on return.
+
+| Identifier | Observed action | Where the replay stops following it |
+| --- | --- | --- |
+| `0x4006` | Appended a group-zero provider and called the startup signal with `0x10`. | The test checks the signal arguments. The existing stage-zero fixture controls completion order. |
+| `0x4007` | Appended a provider and posted a four-byte job as property-manager message 26. | After interrupt return the test dispatches that job, checks both downstream calls and observes the job release. The two services and release are modeled. |
+
+With two 72-byte records the receiver handled 76 interrupts. Reversing their order reversed the winning provider for key 2. With a 28-byte empty first record and a 72-byte second record it handled 54 interrupts and selected the second provider. Each data record supplies a synthetic 36-byte value. The FileMgr check reads its word at byte offset 32. The live format and meaning of that word remain open.
+
+A bounded check of direct Thumb immediate loads found the two registrations in startup. A separate callback registered during stage one sends `0x4807` with a length of `0x5C0`. The code examined does not connect it to either inbound identifier. An immediate-value search cannot exclude indirect sends, larger transfers or code on another processor.
+
+### Serial presence and drive completion
+
+The serial replay runs the registered request handler and 22 word interrupts for a synthetic 44-byte frame. Group 2, kind 13 produced a 40-byte body in a manager message of kind 10. The three presence bytes at offsets 3–5 reached the registered owners for `0x8000001D` through `0x8000001F`. The unrelated fields are isolated. This notice left the one-shot startup flag clear. Registration later delivered all three stored values, including zeroes.
+
+With two drives present, both command-8 requests used the same packet. At the second semaphore take, the test schedules the worker to copy the first command and slot into registers and release the lock. The second send then reuses the buffer. The first handler resumes with the original slot, followed by the second handler. The test checks the handoff and both event histories. The schedule, lower device calls, queue services and lock returns are supplied.
+
+| Presence and simulated service result | FileMgr observation | Final drive wait |
+| --- | --- | --- |
+| Second only, ready | First status 0, second status 1 | Cleared |
+| Both ready | First event 15 left the wait pending. The second cleared it. Both statuses were 1. | Cleared |
+| First ready, second failed | Second event 15 carried result 1. Second status was 2. | Cleared |
+| All three presence values set | Enable flags stayed 1, 1, 0. Only two commands ran. | Cleared |
+| Both present, second command held | Only the first drive reported completion. | `0x2000` |
+
+### Registration waits and retry
+
+Stage zero requests a binary semaphore with no token and a priority-17 task. The task calls the same initialization entry used by the type-3 handler, then signals the semaphore. Stage one posts the first property registration and takes this semaphore with timeout 1,000. The kernel converted that value to one second. A preexisting token and a signal during the wait both returned zero. Calling the timer handler at the supplied deadline woke the waiter with status −2, which the wrapper translated to 9. The caller logged the timeout and deleted the semaphore. All three paths continued to the 37-key FileMgr registration, initialization and prepare.
+
+The worker test uses the V46 task and queue reconstruction with supplied defaults. It runs the string copy for `0x02070004` synchronously. The count `0x02040008` was the eighteenth queued default. In the dispatch-hold control, two earlier file messages brought the depth to 19 and the late count left `0x80` pending. The semaphore deadline itself did not reproduce this order.
+
+For the capacity control the test adds 1,983 occupied slots just before the count send. The first post passes a pointer to two zero timeout words and returns 13. The subscriber logs the error and tries again. The second path turns a zero argument into a null timeout pointer and queues the property worker as a waiting sender. A single supplied read moved the retry into the freed slot, woke the sender and returned zero to the callback. The queue was still full. This run ends at the retry return, before the count is consumed or the stage completes. It gives no evidence of spontaneous saturation or independent recovery of `0x80`.
+
+### V48 validation and screenshots
+
+| Test | Starts | Verified menus | Pending `0x80` | Pending `0x2000` | Stopped at retry |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Incoming properties | 96 | 48 | 48 | 0 | 0 |
+| Serial presence and drives | 80 | 64 | 0 | 16 | 0 |
+| Registration | 80 | 48 | 16 | 0 | 16 |
+| **Total** | **256** | **160** | **64** | **16** | **16** |
+
+Each scenario covers both heap configurations, ARM and Thumb entry, two stage-zero completion orders and two earlier startup notice variants. The three tests isolate different paths. The property test explicitly schedules early and late registration. The drive test uses early registration. The registration test reconstructs task queues with supplied clock, task changes, allocation results and device services.
+
+| Both ready | Second drive error |
+| --- | --- |
+| ![Menu after both drive replies](replay/v48-nested-both.png) | ![Menu after the second drive reported an error](replay/v48-nested-error.png) |
+
+The [eight simulator screenshots](replay/v48-display-observations.md) have identical pixels. Event, status and wait checks distinguish these results. Two runs matched by log and screenshot bytes. Review checked both V47 parent trees, 3,364 V34–V47 starts, 182 earlier screenshots and 52 inherited test groups. All eight V33 files matched three previous builds and each single-file corruption was rejected. Twelve altered observations and missing, extra, renamed or substituted screenshot files failed validation.
+
+### Reproduce V48
+
+Use Python 3, Unicorn 2.1.4, the verified V33 package and the private 5DS 1.1.4 ROM1. Run from `platform/5DS.114` in the Magic Lantern fork. Choose a fresh capture directory. Windows validation used the individual commands.
+
+```sh
+make prism-v48-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_incoming.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_dual.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_registration.py build/prism-v33 "$ROM"
+```
+
+### V48 camera checklist
+
+- [x] Revalidate V47 and the earlier startup, display and package checks.
+- [x] Follow both IPC identifiers from the receive vector through provider selection and the message-26 job.
+- [x] Trace serial kind 13 through the three owners. Check the second drive, both drives, a disabled third slot, failure and withheld completion.
+- [x] Exercise the startup semaphore, timeout and registration send retry. Verify the count position and the effect of a single dequeue.
+- [ ] **Next offline work.** Identify the external producers, request relationships and arrival order of the two records and the presence notice. Determine the live key 2 format. Trace the initialization poll and later worker traffic, including whether real pressure can delay the count through prepare and whether `0x80` can complete independently.
+- [ ] Resolve natural overlap, peer timing and retries, independent `0xC00` delivery after a duplicate, watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V48 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V47 property selection and drive startup
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v47-camera-checklist) · [8 simulator screenshots](replay/v47-display-observations.md)
