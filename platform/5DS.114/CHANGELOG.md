@@ -533,3 +533,11 @@ Codex assisted with the V30 implementation, builds, tests, screenshots and docum
 The successful stock caller published the property manager before stage zero in all 48 constructor schedules. Twelve additional failure controls still posted that stage. Later behavior on those paths remains open. The simulator exercised 336 V31 schedules plus 80 V30 comparisons. The [219 screenshots and anomaly index](phase4/replay/v31-display-observations.md) include 33 dark and five partial CPU frames. Camera and SD testing remain on hold.
 
 Codex assisted with V31 implementation, builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V32 incomplete manager startup and shutdown
+
+[V32](phase4/README.md#v32-incomplete-manager-startup-and-shutdown) checks the constructor’s completion callback and mask before drawing or taking callback ownership. It leaves events with the original handlers when startup evidence is incomplete. Manager allocation failure reached the stock assertion. Task and buffer failures reached a send assertion or waited for a missing completion in the modeled runs.
+
+A working stock subscriber finished individual shutdown sequences when completion was supplied. In 16 deliberately overlapping control cases an old callback advanced the replacement with its own GUI record still queued. Hardware reachability remains unknown. The [capture index](phase4/replay/v32-display-observations.md) explains all 46 dark and five partial observations among 247 images. The offline investigation covered 384 new V32 schedules and 76 V31 comparisons. No camera or SD testing took place.
+
+Codex assisted with the V32 implementation, builds, tests, screenshots and documentation under owner direction.

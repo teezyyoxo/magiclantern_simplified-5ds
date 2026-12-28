@@ -4,6 +4,8 @@ The [ordinary application](#application-compile-and-link-status) now links. Its 
 
 ## V32 incomplete manager startup and shutdown
 
+**Keep camera testing on hold.** Failed starts reached a Canon assertion or waited for a missing completion. Single shutdowns completed only with a working manager and modeled service replies. With tracking unavailable, an older callback still advanced a replacement in the forced overlap controls. See the [camera checklist](#camera-test-checklist) and [screenshot index](replay/v32-display-observations.md).
+
 ### The first manager message after stage zero is posted
 
 **A posted startup stage cannot establish a safe shutdown path.** The service created here is Canon’s property manager. The shutdown subscriber registers through it later. V31 stopped its failed starts at the stage-zero post. This comparison continues the same CPU state through the stage-zero handler, including the first property-manager send. No shutdown request or successful callback is supplied on a failed start.
@@ -35,7 +37,7 @@ V32 checks the callback and mask before adopting the property action table or en
 | --- | --- |
 | ![First completion control](replay/v32-stage0-current-first.png) | ![Last completion control](replay/v32-stage0-current-last.png) |
 
-All 20 V32 failure comparisons reached the same assertion boundaries as V31. All eight successful V32 controls reached the intended replacement callback. The failed paths stop **before** the new check could affect registration. The tests below must separately establish what the check does when execution reaches it.
+All 20 V32 failure comparisons reached the same assertion boundaries as V31. All eight successful V32 controls reached the intended replacement callback. The failed paths stop **before** the new check could affect registration. The forced controls below exercise the new check separately.
 
 The constructor tests start with the completion words unset. Older isolated GUI and registration replays that omit the constructor now supply its successful pair explicitly for the V32 package. Those replays cannot establish that the factory actually ran.
 
@@ -116,8 +118,57 @@ In the 16 replacement controls, the older GUI event reached the original control
 
 The cold-start checks independently verify eight zero words beginning at 0x5118 in the stock initialized RAM image. This does not establish the contents after a warm restart or reuse of the manager. The continuation groups execute the stage-zero handler in both the accepted-send and failed-send controls.
 
-- [x] Separate a missing manager from a working subscriber with ML disabled.
-- [ ] Resolve the untracked replacement case and verify the final package and capture index.
+### Package and test coverage
+
+The ignored Magic Lantern directory `platform/5DS.114/build/prism-v32/` contains all eight files, including `5DS-114-v32-static-menu.BIN`. The package is 248,928 bytes and its core is 245,120 bytes. Package SHA-256 is `f5d7a782e22760494baf300a9be83bdfcdd46a63aa70c519d7821ad3b2c6a023`. The eight files matched across four builds of this revision, including an archive of [the committed code](https://github.com/teezyyoxo/magiclantern_simplified-5ds/commit/0811f6e589f01e94513dc7133ff4eb50532c7c90). The verifier rejected single-file damage to each of the eight package files.
+
+| New schedules | V32 | V31 comparison |
+| --- | ---: | ---: |
+| First stage and constructor failures | 28 | 28 |
+| Missing and delivered notifications | 52 | — |
+| Managed shutdown through transfer | 96 | — |
+| Forced GUI startup | 96 | 48 |
+| Working stock subscriber with ML disabled | 112 | — |
+| **Total** | **384** | **76** |
+
+The application and comparison groups ran offline, including the inherited replay cases on V32. The 1,205 older screenshots were rechecked against the prior V31 suite output. The combined command and report logic was checked using saved group results. An observed assertion, stall or early advance counts as a reproduced result, never as a successful power-off.
+
+From `platform/5DS.114` use the local Arm GNU 13.3, Ghidra 12.2, Python and Unicorn environment. Set `ROM` to the private 1.1.4 ROM1 and `PRISM_TREE` to the Prism checkout. Keep prior packages in `build` and choose fresh destinations for `REBUILD` and `CAPTURES`.
+
+```sh
+make prism-v32 prism-v32-validate ROM="$ROM"
+make prism-v32-test ROM="$ROM"
+python3 -B phase4/build_v32.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v32_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD" --jobs 4
+```
+
+By default, the last command runs the historical versions too. Append `--history "$V31_CAPTURES"` to verify and reuse the previous V31 suite root while running the new V31 comparisons and V32 cases.
+
+### Screenshot review
+
+> [!WARNING]
+> **All 46 blank and five partial frames are flagged for review.** Twenty-one stopped before the first display reply. Eleven reached readiness with the menu suppressed, one shows the restored background and 13 show V32 declining to draw. The five partial frames show painting, redrawing or restoration in progress. See the [index of dark and partial frames with rendered comparisons](replay/v32-display-observations.md). No failure before GUI creation has a screenshot.
+
+| First display reply withheld | Same GUI after the reply |
+| --- | --- |
+| ![Dark frame waiting for display](replay/v32-cancel-held.png) | ![Display recovered](replay/v32-cancel-shoot.png) |
+| **First paint paused** | **First paint returned** |
+| ![Partially drawn surface](replay/v32-paint-normal-partial.png) | ![Completed Shoot surface](replay/v32-paint-normal-returned.png) |
+
+The 247 V32-labeled images matched on repeat. Eight are V31 controls. The 196 completed surfaces include retained menus from stalled or failed runs. The checks rejected all 247 wrong-frame substitutions, a missing file and an extra file. The combined V14–V32 report covers 1,452 images. None of these observations establishes physical LCD scanout.
+
+### Camera test checklist
+
+**Hold camera testing.** V8b’s worker marker remains the last physical evidence. No camera or SD operations were performed.
+
+- [x] Render static Shoot in simulation, including startup, active paint and window retirement cases.
+- [x] Follow three constructor failures past the first stage post. Distinguish a send error, a missing completion and a successful notification.
+- [x] Check V32’s decision to leave the GUI and callbacks with Canon, and repeat normal, abort, busy-media and lost-interrupt cases.
+- [x] Verify the local package. Include the screenshot index in both repositories.
+- [ ] **Next, check whether an untracked cancellation and replacement can actually overlap on the sender and controller paths.** Compare against stock handling and investigate the missing notification and assertion recovery paths.
+- [ ] Resolve missing current events, queue saturation, slot reuse, callback capacity and physical scheduling assumptions.
+- [ ] Account for outstanding media writes and a lost completion after submission. Never infer success or resend an ambiguous command.
+- [ ] Review startup waits, timing, stack, cache and display lifetime. Define stop conditions and a recovery plan before a limited hardware trial.
 
 Codex assisted with V32 under owner direction, including implementation, testing, screenshots and documentation.
 
