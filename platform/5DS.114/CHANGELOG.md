@@ -663,3 +663,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Separated the [later FileMgr wait and shutdown callbacks](phase4/README.md#which-wait-receives-0x80) from the earlier count. Across 432 starts, 336 reached verified menus and 96 retained the expected wait.
 - Updated the [checklist](phase4/README.md#v49-camera-checklist) and added [8 simulator screenshots](phase4/replay/v49-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V50 worker deadline and FileMgr delivery
+
+- Traced [worker returns](phase4/README.md#worker-return-and-cleanup) on both sides of timeout and semaphore deletion. The test stops at the diagnostic entry.
+- Checked [repeated publications](phase4/README.md#registration-and-repeated-publications), [eleven kind-13 fields](phase4/README.md#kind-13-and-queue-depth) and [the stage-three owner](phase4/README.md#the-last-property-owner).
+- Verified 400 starts per run with 336 menus, 32 expected waits and 32 diagnostic stops. Updated the [checklist](phase4/README.md#v50-camera-checklist) and added [8 simulator screenshots](phase4/replay/v50-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

@@ -723,3 +723,11 @@ prism-v49-test:
 	python3 -B phase4/test_startup_poll.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_volume.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_later.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V50 follows the deadline and delivery of subscribed properties.
+.PHONY: prism-v50-test
+prism-v50-test:
+	python3 -B phase4/test_startup_deadline.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_owners.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_fields.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_deferred.py "$(PRISM_V33_OUT)" "$(ROM)"

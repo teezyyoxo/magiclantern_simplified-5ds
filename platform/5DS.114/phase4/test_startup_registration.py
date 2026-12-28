@@ -34,6 +34,7 @@ class Pressure(Exception):
 class Registration(Dispatch):
     scenario = "ready"
     pause = None
+    count_at_delete = 0
 
     def step(self, cpu, pc, size, data):
         if pc == self.pause:
@@ -119,9 +120,9 @@ class Registration(Dispatch):
                 self.run_to(0xfe0f0969, 0xfe0f0972)
                 v.require(not cpu.reg_read(UC_ARM_REG_R0), "initial take")
                 self.run_to(0xfe0f0973, 0xfe0f0988)
-            v.require(cpu.reg_read(UC_ARM_REG_PC) == 0xfe0f0988 and not self.pending and not self.load(SLOT+8)
-                      and self.load(0x5d3c) == SLOT and not self.load(0x468c) and self.load(CURRENT) == OWNER
-                      and len(self.capture) == 1, "semaphore deletion")
+            v.require(cpu.reg_read(UC_ARM_REG_PC) == 0xfe0f0988 and not self.pending
+                      and self.load(SLOT+8) == self.count_at_delete and self.load(0x5d3c) == SLOT
+                      and not self.load(0x468c) and self.load(CURRENT) == OWNER and len(self.capture) == 1, "semaphore deletion")
             self.pending = tail
         super().run_stage(0xfe0f0989)
 

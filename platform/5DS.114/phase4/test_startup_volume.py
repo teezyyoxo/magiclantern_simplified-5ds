@@ -21,6 +21,7 @@ ROWS = {21: 0x80040002, 23: 0x8000001d, 24: 0x8000001e, 25: 0x8000001f, 26: 0x80
 
 class Volume(Dispatch):
     queued_defaults = 22+len(ROWS)
+    count_position = 25
 
     def initial_messages(self):
         super().initial_messages()
@@ -82,22 +83,28 @@ class Volume(Dispatch):
             self.depths.append(self.load(FQUEUE+16) >> 16)
         super().step(cpu, pc, size, data)
 
-    def check_file(self):
+    def extra_steps(self, key, pos):
+        level = 2 if key in (ROWS[23], ROWS[24]) else 3
+        steps = [(LOG, (0x24, level), 0)]
+        if key == ROWS[21] and pos == 2:
+            steps.extend([(0xfe3fb3d8, (), 0), (LOG, (0x24, 5), 0), (0xfe3fb3f6, (), 0)])
+        return steps
+
+    def expected_batch(self):
         keys = [self.load(0xfe745478+4*i) for i in range(37)]
-        batch = [(FM, 1, k, self.extra.get(k, VALUE)) for k in keys
-                 if (k < 0x80000000 or k in self.extra) and k != SYNC]
+        return [(FM, 1, k, self.extra.get(k, VALUE)) for k in keys
+                if (k < 0x80000000 or k in self.extra) and k != SYNC]
+
+    def check_file(self):
+        batch = self.expected_batch()
         pair = [(FM, 0, 0, 0), (FM, 2, COMPLETE, 0x2000)]
         pos = self.cut or 0
-        v.require(list(self.file_queue) == pair[:pos]+batch+pair[pos:] and batch[25][2] == KEY
-                  and self.depths == list(range(pos, pos+30)), "burst order")
+        v.require(list(self.file_queue) == pair[:pos]+batch+pair[pos:] and batch[self.count_position][2] == KEY
+                  and self.depths == list(range(pos, pos+self.queued_defaults)), "burst order")
         while self.file_queue:
             _, kind, key, _ = self.file_queue[0]
             if kind == 1 and key in self.extra:
-                level = 2 if key in (ROWS[23], ROWS[24]) else 3
-                steps = [TAKE, (LOG, (0x24, level), 0)]
-                if key == ROWS[21] and pos == 2:
-                    steps.extend([(0xfe3fb3d8, (), 0), (LOG, (0x24, 5), 0), (0xfe3fb3f6, (), 0)])
-                self.call(0xfe5a7dc7, self.file_queue.popleft(), self.file, *steps, GIVE)
+                self.call(0xfe5a7dc7, self.file_queue.popleft(), self.file, TAKE, *self.extra_steps(key, pos), GIVE)
             else:
                 self.dispatch_file()
         self.remaining = 0x80 if pos == 2 else 0
@@ -126,7 +133,7 @@ def main(out, rom):
                 v.require(name != "after", "unexpected completion")
                 r.finish_start(pixels)
                 complete += 1
-        print("PASS:", name, "16 starts, 40 worker entries, depth before count", r.depths[25])
+        print("PASS:", name, "16 starts, 40 worker entries, depth before count", r.depths[r.count_position])
     v.require((complete, held) == (64, 16), "traffic coverage")
     print("PASS: 80 starts, 64 verified menus and 16 pending 0x80")
     print("LIMIT: reconstructed task pool, captured sends, supplied traffic and explicit dispatch controls.")

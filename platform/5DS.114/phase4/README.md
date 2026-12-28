@@ -2,6 +2,98 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V50 worker deadline and FileMgr delivery
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v50-camera-checklist) · [8 simulator screenshots](replay/v50-display-observations.md)
+
+**When the device worker returned after semaphore deletion, the replay reached a diagnostic.** We stopped at its entry veneer. That leaves the real disposition, including any recovery, unknown. A return after timeout but before deletion preserved the timeout result and still reached the simulated menu.
+
+**The busiest tested FileMgr queue used 59 of 2,000 slots.** Two extra kind-13 messages added 22 entries behind the count. A deliberate dispatch hold through prepare was still required to leave the earlier `0x80` pending in these worker tests. The last property owner registered in stage three, after the earlier wait had already cleared.
+
+### Worker return and cleanup
+
+The tests use the priority-17 device worker and the outer 1,000 ms startup wait. We scheduled the worker at three points and supplied two device outcomes at each. A ready bit on sample 20,001 set the initialization flag. Remaining clear for 40,000 samples left it clear. Both paths requested a delay at sample 20,000. The conversion produced zero seconds and 100,000,000 nanoseconds. The clock and the service return were simulated.
+
+| Worker gives the semaphore | Wait result | Observed endpoint |
+| --- | --- | --- |
+| While the task waits | 0 | The waiter became runnable. Startup deleted the semaphore and reached the menu. |
+| After timeout, before deletion | 9 | The give succeeded and left one token. Startup logged the timeout, deleted the semaphore and reached the menu. |
+| Immediately after deletion | 9 | The same handle still occupied the startup field. The slot was free. The lower give returned −1 and the wrapper entered the diagnostic path. |
+
+The final case stopped with mask `0x106080`, one captured manager send and no FileMgr completion. This is earlier than the isolated `0x80` wait. The fixture supplies task switches, device register values, other service results and expiry. The small window before deletion is a controlled schedule. No elapsed device time, natural overlap, reset or camera behavior was measured.
+
+### Registration and repeated publications
+
+We followed five more group-three owners. Three start at 1 and leave the per-drive skip flags clear. The other two start at zero. One consumes an initialized flag on the first delivery and the other updates a FileMgr flag from bit 2. The code now accounts for all 37 subscription keys in the following schedule.
+
+- At registration, 36 keys have values. One synchronous copy leaves 35 queued defaults. Initialization and prepare bring the queue to 37. The test starts with no prefill.
+- The remaining key, `0x80030015`, has a subscription but no value or owner at this point.
+- For `0x80030028`, we separately supplied zero to three updates after registration. Each update posted a message, even for repeated 4s. With 4 followed by 0 before drain, every queued delivery including the initial one read 0 from the same address. With 4, 0, 4 they all read 4. A queue entry preserves the pointer. It does not preserve a separate copy of each intermediate value.
+
+### Kind 13 and queue depth
+
+The 5DS group-2 kind-13 decoder maps **11 of its 26 fields** to the file owners tested here. These include three presence bytes, three two-byte status fields, two other group-one values and three group-three drive values. We executed lookup, update, publication and worker delivery for those fields. The other 15 lookups and unrelated subscribers were bounded. The test supplied one body before registration, then repeated the same values after subscription and before the file worker drained.
+
+| Additional bodies | Dispatch | Depth before count | Peak depth | Stage-one count |
+| ---: | --- | ---: | ---: | --- |
+| 0 | Ordinary | 28 | 37 | Completed |
+| 1 | Ordinary | 28 | 48 | Completed |
+| 2 | Ordinary | 28 | 59 | Completed |
+| 2 | Held until after initialization | 29 | 59 | Completed |
+| 2 | Held through prepare | 30 | 59 | Pending |
+
+Before subscription the decoder issued no FileMgr posts. After subscription each body produced eleven, even with the same values. In the last control, reselecting drive index 2 returned early inside the selection helper. The queue still received the repeated requests. The 59 entries describe the tested schedule. They provide no upper bound on live traffic.
+
+The 32 descriptors for kind 0 and the 60 for kind 14 contained none of these eleven group and code pairs. This narrows what either notice can supply directly. The adjacent IPC registrations for `0x2048` and `0x2049` lead to separate manager messages 20 and 21. The inspected setup calls install handlers and set table values. We found no evidence there of a request for `0x4006` or `0x4007`. The V48 receiver and V49 sender checks still use synthetic input. The external processor, live key 2 contents, arrival order and retry behavior remain unknown.
+
+### The last property owner
+
+Stage three constructs the service for `0x80030015` and posts a 32-byte registration. The manager fills the existing record with a four-byte 1, posts a FileMgr update and returns the owner token via the registered callback. We ran this delivery immediately after construction and separately after FileMgr message 3 completed. In both schedules the update left the file state, completion history and startup mask unchanged. The masks were `0x4080` before the two later completions and zero afterward. Only message 3 supplied the later FileMgr `0x80`. This service cannot release the earlier stage-one wait along the observed startup path.
+
+### V50 validation and screenshots
+
+| Test | Starts | Verified menus | Pending `0x80` | Diagnostic stops |
+| --- | ---: | ---: | ---: | ---: |
+| Worker deadline | 96 | 64 | 0 | 32 |
+| Owners and direct publications | 96 | 80 | 16 | 0 |
+| Kind-13 delivery | 80 | 64 | 16 | 0 |
+| Stage-three owner | 128 | 128 | 0 | 0 |
+| **Total per run** | **400** | **336** | **32** | **32** |
+
+Each schedule covers both heaps, ARM and Thumb entry, two earlier completion orders and startup notice kinds 0 and 14. These are four separate tests. The two pending groups deliberately hold dispatch through prepare.
+
+| Worker wakes the waiter, device ready | Worker returns before deletion, poll limit reached |
+| --- | --- |
+| ![Shoot menu after wake](replay/v50-nested-wake-ready.png) | ![Shoot menu after timeout and before deletion](replay/v50-nested-before-limit.png) |
+
+The [eight simulator captures](replay/v50-display-observations.md) have identical pixels, even when the initialization flag stayed clear. We compared the logs and PNG bytes across two runs. Review checked both V49 parent trees, 4,052 earlier V34–V49 starts, 198 prior captures and 52 inherited test groups. Eight V33 files matched three earlier builds. All eight single-file corruptions, 12 changed test observations and missing, extra, renamed or substituted screenshots were rejected.
+
+### Reproduce V50
+
+Use Python 3, Unicorn 2.1.4, the verified V33 package and private EOS 5DS 1.1.4 ROM1. Run from `platform/5DS.114` in the Magic Lantern fork. Windows validation used the individual commands with a fresh capture directory per run.
+
+```sh
+make prism-v50-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_deadline.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_owners.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_fields.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_deferred.py build/prism-v33 "$ROM"
+```
+
+### V50 camera checklist
+
+- [x] Revalidate V49, earlier startup tests, V33 identity and display evidence.
+- [x] Compare worker return before expiry, after timeout and after deletion. Stop at the diagnostic boundary.
+- [x] Account for the remaining six FileMgr owners. Test repeated values, queued pointers and the stage-three callback.
+- [x] Check kind-13 delivery before and after subscription. Compare the kind-0 and kind-14 tables and review adjacent IPC handlers.
+- [ ] **Next offline work.** Check normal priority and timer scheduling at the deadline. Identify what the diagnostic handler reports and whether any independent recovery is documented. Test kind-13 changes during registration and drain, including drive flags and partial updates.
+- [ ] Establish 5DS peer behavior for `0x4006`, `0x4007`, key 2 and kind 13. Check actual arrival order, retries, a natural delay through prepare and independent stage-one `0x80` completion.
+- [ ] Resolve natural overlap, peer timing, independent `0xC00` delivery after a duplicate, watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V50 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V49 startup requests and completion
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v49-camera-checklist) · [8 simulator screenshots](replay/v49-display-observations.md)
