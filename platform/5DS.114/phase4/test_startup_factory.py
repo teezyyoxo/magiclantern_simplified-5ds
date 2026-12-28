@@ -16,7 +16,12 @@ from test_v13 import PM_TASK
 import verify_v31
 
 
+class GateReached(Exception):
+    """Stop the failed startup before a fixture can supply any further services."""
+
+
 class Constructed(Timing):
+    failure = None
     point = "factory"
 
     def signal(self, mask):
@@ -42,6 +47,9 @@ class Constructed(Timing):
             return 0
 
         def ready(*args):
+            if self.failure:
+                v.require(not self.posts and self.load(SEQ+32) & 0x100, "early startup signal")
+                return 0
             v.require(self.load(0x511c) == PM and self.load(PM+4) == PM_TASK and
                       self.load(PM+8) == self.load(STATE) == MACHINE and
                       self.load(MACHINE) == self.load(0x35b4) and
@@ -50,14 +58,26 @@ class Constructed(Timing):
                       "machine unavailable before startup bit")
             return 0
 
-        self.pending = deque([
+        create = [
             (0xfe464784, (1, 32), PM),
             (0xfe3f4428, (None, 0x14, 0, 512, 0xfe465ab9), PM_TASK),
             (0x10ea, (32,), MACHINE),
             (0xfe2e129c, (), 0), (0xfe2e1320, (), 0), (0xfe3074e4, (), 0),
             (0xfe464784, (1, 1600), PM+0x100),
             (0xfe54b804, (), 0), (0xfe46c150, (), 0),
-            *[(0xfe46587a, (), 0)]*5,
+            *[(0xfe46587a, (), 0)]*5]
+        if self.failure:
+            # The failed allocation, task or buffer return comes from the
+            # external service. Keep the stock error checks and cleanup.
+            index = {"manager": 0, "task": 1, "buffer": 6}[self.failure]
+            addr, args, _ = create[index]
+            create = create[:index] + [(addr, args, 5 if index == 1 else 0)]
+            if index == 6:
+                create.append((0xfe3f4410, (PM_TASK,), 0))
+            if index:
+                create.append((0xfe3f4520, (PM,), 0))
+            create.append((LOG, (0x8b, 6, None, 5), 0))
+        self.pending = deque([*create,
             (0xfe2537ee, (1, 0x14, 0, 0), ready),
             (0xfe2af748, (0xf1, 13, 1, 7, 248), 0),
             (0xfe0f6918, (), 0), (0xfe5e0efc, (), 0),
@@ -68,7 +88,7 @@ class Constructed(Timing):
         self.stop_at = 0xfe0efcca
         cpu.emu_start(0xfe0efc5d, STOP, count=8000)
         v.require(cpu.reg_read(UC_ARM_REG_PC) == self.stop_at and not self.pending and
-                  cpu.reg_read(UC_ARM_REG_SP) == STACK and self.load(STATE) == MACHINE and
+                  cpu.reg_read(UC_ARM_REG_SP) == STACK and
                   self.load(SEQ+32) == (0 if self.ten_first else 0x10), "startup completion order")
         self.stop_at = None
         self.lists = bytes(cpu.mem_read(LISTS, 624))
@@ -77,6 +97,13 @@ class Constructed(Timing):
             v.require(not self.posts, "stage zero posted early")
             super().signal(0x10)
         v.require(self.posts == [0], "missing stage zero")
+        if self.failure:
+            v.require(self.load(0x511c) == (0 if self.failure == "manager" else PM) and
+                      self.load(STATE) == (MACHINE if self.failure == "buffer" else 0) and
+                      not self.load(0x4914) and not self.load(self.s["lifecycle"]),
+                      "unexpected state at failed startup boundary")
+            raise GateReached
+        v.require(self.load(STATE) == MACHINE, "missing property machine")
 
 
 def main(out, rom, dest=None):
@@ -104,7 +131,19 @@ def main(out, rom, dest=None):
         if dest:
             snapshot(r, pixels, dest, f"factory-{label}-{point}", "v31")
         print("PASS: stock factory", label, point, timing, thumb)
-    print("LIMIT: successful allocation, external services, task scheduling and bit 0x10 are modeled.")
+    if not dest:
+        for failure_point, ten, thumb in product(("manager", "task", "buffer"), flags, flags):
+            class Failed(Constructed):
+                failure, ten_first = failure_point, ten
+
+            try:
+                Failed(data, packets, thumb, 0, True)
+            except GateReached:
+                print("OBSERVED: stage zero posted after", failure_point, "failure", ten, thumb)
+            else:
+                raise AssertionError("missing startup boundary")
+    print("LIMIT: service returns, task scheduling and bit 0x10 are modeled.")
+    print("LIMIT: failed starts stop at stage-zero post before GUI or subscriber creation.")
 
 
 if __name__ == "__main__":

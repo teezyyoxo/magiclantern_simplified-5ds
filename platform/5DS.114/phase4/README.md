@@ -95,8 +95,27 @@ The simulator paused the replacement’s producer at the first instruction after
 
 The 28 runs vary ARM and Thumb entry and the display state. The harness moves the cursor to model reuse and injects intervening records to check the scan bound. This assumes a serialized power subscriber, a single GUI consumer and less than a complete 1,025-slot lap during observation. Cursor values alone cannot detect a complete extra lap. The simulated pause checks the resulting execution order. It does not establish where DryOS permits a task switch on hardware.
 
-- [x] Check publication, reuse and bounded observation.
-- [ ] Verify the final package and document each incomplete frame before review.
+### Stage zero can still post after a failed service
+
+**The stage-zero post alone cannot establish readiness.** In a separate set of 12 runs, the simulator returned an error at one service at a time. Both CPU entry modes and both 0x10 schedules reached the error log and still posted stage zero when the remaining services were allowed to return. The replay stopped there.
+
+| Failed service | State at the post |
+| --- | --- |
+| Manager allocation | No manager or property machine |
+| Manager task creation | Cleanup requested for the manager, machine absent |
+| Manager buffer allocation | Cleanup requested for the task and manager, machine pointer still present |
+
+The last two controls retain the manager pointer at this boundary. Cleanup and subsequent task behavior are modeled. Later registration, recovery and power-off have not been established for these starts.
+
+> [!NOTE]
+> No GUI surface exists at this failure boundary. The two screenshots below are **separate successful controls** using the five startup registrations. They show the menu after registration before GUI dispatch or during paint. There is no screenshot of a failed startup.
+
+| Earlier registration | Registration during paint |
+| --- | --- |
+| ![Successful registration control](replay/v31-stream-before.png) | ![Successful first-paint control](replay/v31-stream-during.png) |
+
+- [x] Verify the successful constructor and test three startup service failures.
+- [ ] Determine whether failure handling can reach registration or a shutdown request with incomplete state.
 
 Codex assisted with the V31 implementation, tests, captures and documentation under owner direction.
 
