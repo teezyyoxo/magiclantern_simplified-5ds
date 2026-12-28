@@ -25,6 +25,28 @@ The five comparison captures use the V30 package. Each shows retained CPU pixels
 > [!WARNING]
 > These results show the effect of an imposed delivery fault. They do not establish that a stock 5DS queue drops or reverses successful posts. No camera or SD operations were performed.
 
+### Track the producer’s GUI record
+
+V31 observes the GUI ring cursor around the normal power subscriber. It labels the matching slot with the issuing request number, leaving Canon’s event bytes alone. Both the main GUI receive and the cooperative display wait look up that label. A later request can complete even if the older record never arrived. The last received number rejects repeats. It cannot assign ownership to a record.
+
+| GUI delivery on V31 | Runs | Result |
+| --- | ---: | --- |
+| [In order](replay/v31-delivery-fifo.png) or [reversed](replay/v31-delivery-reverse.png) | 32 | One replacement completion on its own record |
+| [Old event lost](replay/v31-delivery-lost-old.png) or [current received twice](replay/v31-delivery-duplicate-current.png) | 32 | One replacement completion |
+| [Current event lost](replay/v31-delivery-lost-new.png) or [only stale copies](replay/v31-delivery-duplicate.png) | 32 | Zero completions, replacement pending |
+
+| Reversed, current completes | Only stale copies, still pending |
+| --- | --- |
+| ![Retained menu after current completion](replay/v31-delivery-reverse.png) | ![Retained menu while blocked](replay/v31-delivery-duplicate.png) |
+
+The same menu is visible in both simulator captures because the CPU surface is retained after drawing stops. The assertions check the slot labels, callback number, one window release, pending bit and sequencer queue separately.
+
+> [!WARNING]
+> A lost current event still blocks shutdown. A slot previously labeled for a stop cannot safely be reassigned within the boot. A missing, ambiguous or oversized producer span also cannot justify a completion. No retry or fabricated success is introduced.
+
+- [x] Repeat the delivery comparison on the V31 application.
+- [ ] Check the actual queue operations and vary startup ordering before considering hardware.
+
 Codex assisted with the V31 implementation, tests, captures and documentation under owner direction.
 
 ## V30 ownership at registration

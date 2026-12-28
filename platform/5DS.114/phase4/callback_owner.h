@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later
  * V29, EOS 5DS 1.1.4 only. The normal stop record has no request ID.
  * The serialized property subscriber issues one number per normal GUI
- * stop. The single GUI consumer takes those numbers in FIFO order.
+ * stop. V29 and V30 consume them in FIFO order. V31 checks record identity.
  * A queued controller message owns its copy until its callback runs.
  */
 enum { NORMAL_KEY = 0x80010001u, STOCK_SUBSCRIBER = 0xfe0f2c7b,
@@ -27,8 +27,15 @@ static int current_delivery(void)
     return !lifecycle.token || owns_stop(lifecycle.consumed);
 }
 
+#ifdef PRISM_5DS_V31
+#include "stop_records.h"
+#endif
+
 static int observe_power(u32 key, u32 arg, const u32 *value, u32 bytes)
 {
+#ifdef PRISM_5DS_V31
+    u32 pending = 0;
+#endif
     if (key == NORMAL_KEY && bytes == 4 && value) {
         u32 input = *value;
         if (input == 4) {
@@ -43,10 +50,23 @@ static int observe_power(u32 key, u32 arg, const u32 *value, u32 bytes)
             else {
                 lifecycle.issued = next;
                 lifecycle.active = next;
+#ifdef PRISM_5DS_V31
+                pending = next;
+                stop_records.start = WORD(0x4ba8);
+                __asm__ volatile ("dmb sy" ::: "memory");
+                stop_records.publishing = next;
+#endif
             }
         }
     }
-    return ((power_subscriber)STOCK_SUBSCRIBER)(key, arg, value, bytes);
+    int result = ((power_subscriber)STOCK_SUBSCRIBER)(key, arg, value, bytes);
+#ifdef PRISM_5DS_V31
+    if (pending) {
+        record_stop(pending);
+        stop_records.publishing = 0;
+    }
+#endif
+    return result;
 }
 
 /* Only a complete, untouched 1.1.4 registration at a quiet GUI boundary.
@@ -97,11 +117,16 @@ static int stop_reply(u32 number, u32 zero, u32 context)
     return rc;
 }
 
-static u32 next_stop(void)
+static u32 next_stop(u32 address)
 {
+#ifdef PRISM_5DS_V31
+    return receive_stop(address);
+#else
+    (void)address;
     if (lifecycle.consumed == lifecycle.issued) return 0;
     u32 number = ++lifecycle.consumed;
     return owns_stop(number) ? number : 0;
+#endif
 }
 
 static void forward_stop(const struct gui_record *event, handler stock, u32 number)

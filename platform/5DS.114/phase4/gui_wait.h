@@ -118,7 +118,7 @@ static void service_shutdown(void)
             stop_pending = 1;
 #ifdef PRISM_5DS_V29
             if (e.param == 0x15 && lifecycle.token) {
-                u32 number = next_stop();
+                u32 number = next_stop((u32)p);
                 if (!number) {
                     if (watch.record == (u32)p) watch.record = 0;
                     break;

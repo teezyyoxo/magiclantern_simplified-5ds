@@ -581,3 +581,13 @@ prism-v30-test:
 	python3 -B phase4/test_first_transfer.py "$(PRISM_V30_OUT)" "$(ROM)"
 	python3 -B phase4/test_restored_dispatch.py "$(PRISM_V30_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_stream.py "$(PRISM_V30_OUT)" "$(ROM)"
+
+PRISM_V31_OUT ?= $(CURDIR)/build/prism-v31
+.PHONY: prism-v31 prism-v31-validate prism-v31-test
+prism-v31:
+	GMAKE="$(MAKE_COMMAND)" python3 -B phase4/build_v31.py "$(PRISM_V31_OUT)" "$(ROM)"
+prism-v31-validate:
+	python3 -B phase4/verify_v31.py "$(PRISM_V31_OUT)" "$(ROM)"
+prism-v31-test:
+	python3 -B phase4/test_v31.py "$(PRISM_V31_OUT)" "$(ROM)"
+	python3 -B phase4/test_gui_delivery.py "$(PRISM_V31_OUT)" "$(ROM)"

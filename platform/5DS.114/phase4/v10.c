@@ -229,7 +229,7 @@ void v10_event(int type, int param, handler stock, struct event *event)
     const int stopping = type == 3 && (param == 0x15 || param == 0x20);
 #ifdef PRISM_5DS_V29
     int managed = stopping && param == 0x15 && lifecycle.token;
-    u32 number = managed ? next_stop() : 0;
+    u32 number = managed ? next_stop((u32)event) : 0;
 #endif
 #ifdef PRISM_5DS_V14
     if (stopping && retired_event((u32)event, param)) return;
