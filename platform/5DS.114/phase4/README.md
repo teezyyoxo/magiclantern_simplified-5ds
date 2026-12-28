@@ -2,6 +2,107 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V47 property selection and drive startup
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v47-camera-checklist) · [8 simulator screenshots](replay/v47-display-observations.md)
+
+**The captured image selects one record.** The stock startup scan selected `0xFDF9E000`, mirrored at `0xFFF9E000`. It supplied 22 low-key FileMgr defaults. Key 2 comes through a separate provider list.
+
+**The first drive uses type 3.** The device table reverses the two types supplied for the V46 comparison. The type-3 handler can report a timeout and still release the startup wait. Earlier kind-13 traffic can supply the presence flags before FileMgr subscribes.
+
+**Natural late delivery remains unconfirmed.** The early dispatch hold ended before sequencer creation. The property worker ran with ordinary scheduling and with CPU interrupts masked. A deliberately extended task dispatch hold reproduced the late count.
+
+### Record selection and key 2
+
+The test maps the captured property area read-only at its startup address, supplies an empty provider list, allocation results and the transfer service, and runs the descriptor constructor and scan. The two 128 KiB regions starting at `0xFDF60000` contain 32 positions at an 8 KiB stride. The scan looked for header word `0x0000FFFF` and selected the final position. It requested a copy of `0x1264` bytes into emulator RAM. The next available position was the start of the first region. The result applies to this dump and the memory-mapped path. A later camera boot may select a different record.
+
+The group `0x02000000` lookup served the stored count and 21 other defaults. A direct lookup of key 2 missed. The startup registration code installed two group-zero handlers in a supplied empty registry. The test then invoked the registered handlers with synthetic records in controlled orders.
+
+| Group-zero inputs | FileMgr result |
+| --- | --- |
+| Both contain key 2, `0x4006` first | The first provider supplied the value. |
+| First lacks key 2, `0x4007` contains it | Lookup continued to the second provider. |
+| Both contain key 2, `0x4007` first | Reversing callback delivery reversed the selected provider. |
+| Neither callback delivered | The manager logged a miss and skipped this default. The stored count still completed on the early schedule. |
+
+FileMgr reads a word at **payload offset 32** and stores it at FileMgr offset `0x1FC`. The synthetic records have 36 payload bytes with a zero first word and distinct values at offset 32. This corrects a limitation of the earlier shared scratch value. The actual payload length, field meaning and order of incoming callbacks are unknown. On the early schedule the stage-two lookup also returned the selected pointer, or left the empty destination unchanged on a miss. Other stage-two reads and the outgoing callback services remain modeled.
+
+### Drive presence and device types
+
+The manager constructor calls the owner setup path. The test isolates three consecutive class-1 registrations from its table. They initialize four-byte values to zero. The earlier group-2 kind-13 handler uses a 26-entry table. It consumes a three-byte leading field, then takes the three presence bytes at offsets 3, 4 and 5. The corresponding class-1 identifiers are `0x20`, `0x21` and `0x22`, mapped to `0x8000001D` through `0x8000001F`. Those identifiers differ from the low bytes of the property keys.
+
+The test supplies the earlier notice and its data. It runs resolution, updates and notification for these three fields and bounds the unrelated fields at service calls. The values were stored before subscribers existed. Registration then delivered all three to FileMgr and the first to the power subscriber. FileMgr had 25 queued property messages plus initialize and prepare. The origin and arrival of that notice on the camera remain open.
+
+The slot lookup returned **3 for index 0 and 1 for index 1**. The first handler ran request 8 with supplied device services. The second handler was selected and registered. Its constructor result was supplied. The presence comparisons keep the second and third values zero.
+
+| Schedule or supplied service result | Observed result | Pending after stage one |
+| --- | --- | --- |
+| No drive present | No request 8, both status requests zero | None |
+| First poll ready | Event 15 with result 0 and argument `0x1000`, then event 8. Status 1. | None |
+| Ready at the start of attempt three | Two groups of 500 delays, then the same success events | None |
+| No poll ready | Three groups of 500 delays, then event 15 with result 1. Status 2. | None |
+| Request left queued | No bridge event | `0x2000` |
+| Registration after both file sends | Preparation saw no presence. The later value reached FileMgr after that decision. | `0x80` |
+
+The type-3 polling routine requests a delay of 10 after each unsuccessful poll. The host supplies each return immediately. The ready cases use the handler’s 512-byte fallback with modeled lower-level success. The event argument `0x1000` differs from the sequencer bit `0x2000`. Both a successful drive result and a timeout retired that bit.
+
+### Dispatch timing
+
+The earlier startup block took a dispatch hold and released it after timer setup. The test replays this block separately with one runnable task and supplied configuration and timer services. All six later sends captured from the startup code had zero task nesting, zero interrupt-context flag and the CPU interrupt mask clear.
+
+The task comparison replays the captured sends through the V46 queues. Each start checks eight property and 24 file worker entries. The allocator and critical sections use the actual interrupt mask and restore routines. These comparisons use the earlier queue fixture independently of the drive and lookup tests.
+
+| Dispatch comparison | Count delivery | Pending |
+| --- | --- | --- |
+| Ordinary priority-20 worker and priority-25 sender | Before initialize | None |
+| CPU interrupts masked across the FileMgr registration send | Worker ran before the sender returned | None |
+| Two nested holds, outer release before initialize | Before initialize | None |
+| Outer release between initialize and prepare | Before prepare | None |
+| Outer release after both file sends | After prepare | `0x80` |
+
+The inner release left one hold. The outer release let the higher-priority worker run. The test chooses where to call these holds and releases. No examined ordinary caller spanned both file sends. The interrupt handler separately sets the interrupt-context flag at outer entry and clears it at outer return in the inspected code. A full interrupt schedule, intervening tasks and blocking service calls remain unmeasured.
+
+### Screenshots and validation
+
+| Ready after two retries | Timeout |
+| --- | --- |
+| ![Shoot after the third attempt](replay/v47-nested-retry.png) | ![Shoot after the timeout](replay/v47-nested-error.png) |
+
+The [eight captures](replay/v47-display-observations.md) show the four completed drive comparisons on both heaps. The identical menus cannot distinguish the drive results. Pending cases stop before display verification.
+
+| Test | Starts | Verified menus | Pending `0x80` | Pending `0x2000` |
+| --- | ---: | ---: | ---: | ---: |
+| Property selection | 128 | 64 | 64 | 0 |
+| Drive presence | 96 | 64 | 16 | 16 |
+| Dispatch | 80 | 64 | 16 | 0 |
+| **Total** | **304** | **192** | **96** | **16** |
+
+Each comparison covers both heaps, ARM and Thumb entry, two stage-zero completion orders and two earlier notification variants. Two runs matched by log and screenshot bytes. Review also checked the V46 parent trees, 3,060 V34–V46 cases, 174 previous screenshots and 52 inherited test groups. The eight V33 files matched three comparison builds. The package checks rejected each single-file corruption. Twelve additional host checks rejected changed observations. Missing, renamed, extra and substituted screenshots failed validation.
+
+### Reproduce V47
+
+Use Python 3, Unicorn 2.1.4, the verified V33 package and the private 5DS 1.1.4 ROM1. Run from `platform/5DS.114` in the Magic Lantern fork. Choose a fresh capture directory. Windows validation used the individual commands.
+
+```sh
+make prism-v47-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_selection.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_presence.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_dispatch.py build/prism-v33 "$ROM"
+```
+
+### V47 camera checklist
+
+- [x] Reproduce the V46 baseline and earlier startup, display and package checks.
+- [x] Run the stock record selector. Verify the two group-zero registrations, key 2 lookup order, missing case and FileMgr field.
+- [x] Trace the three presence fields into registration. Check the slot types, first drive polling, timeout and pending bits.
+- [x] Locate the early dispatch release and compare CPU masking with nested task holds.
+- [ ] **Next offline work.** Trace the producers and order of `0x4006`, `0x4007` and kind 13. Check key 2 length and field meaning, second-slot and dual-drive behavior, and blocking services between registration and preparation. Find independent evidence for late `0x80` recovery.
+- [ ] Resolve natural overlap, peer timing and retries, independent `0xC00` delivery after a duplicate, watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V47 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V46 worker startup and property delivery
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v46-camera-checklist) · [6 simulator screenshots](replay/v46-display-observations.md)

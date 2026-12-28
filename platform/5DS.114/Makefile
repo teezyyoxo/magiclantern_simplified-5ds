@@ -700,3 +700,10 @@ prism-v46-test:
 	python3 -B phase4/test_startup_traffic.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_lookup.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_drives.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V47 selects a property record and checks drive presence and scheduling.
+.PHONY: prism-v47-test
+prism-v47-test:
+	python3 -B phase4/test_startup_selection.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_presence.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
