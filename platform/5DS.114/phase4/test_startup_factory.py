@@ -84,7 +84,7 @@ class Constructed(Timing):
             (0xfe2af748, (0xf1, 13, 1, 7, 248), 0),
             (0xfe0f6918, (), 0), (0xfe5e0efc, (), 0),
             (LOG, (0, 2), 0), (LOG, (0, 3), 0), *LOCK,
-            *([(POST, (INBOX, 0), post)] if self.ten_first else [])])
+            *(self.queue_steps(POST, (INBOX, 0), post) if self.ten_first else [])])
         cpu.reg_write(UC_ARM_REG_R4, 0x451c)
         cpu.reg_write(UC_ARM_REG_SP, STACK)
         self.stop_at = 0xfe0efcca

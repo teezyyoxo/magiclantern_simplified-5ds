@@ -47,6 +47,7 @@ class StartupHeap(Beyond):
     hold = None
     open_window = Passive.open_window
     sent_late = False
+    rejection = 5
 
     def __init__(self, data, packets, thumb, pool, ten, kind, order, late=False):
         self.late = late
@@ -153,6 +154,21 @@ class StartupHeap(Beyond):
         if index == 0:
             self.initial_messages()
 
+    def run_notifier(self):
+        self.cpu.emu_start(0xfe465d3f, 0xfe465d7a, count=1000)
+
+    def preempt_notifier(self):
+        cpu = self.cpu
+        context = cpu.context_save()
+        saved = bytes(cpu.mem_read(STACK-4096, 4100))
+        self.advance(1, self.file_setup())
+        v.require(not self.load(0x5118) and self.load(0x4934) == 1, "preemption boundary")
+        self.sent_late = True
+        self.check_subscription()
+        self.register_subscriber()
+        cpu.context_restore(context)
+        cpu.mem_write(STACK-4096, saved)
+
     def notify_manager(self):
         # Stop the notifier immediately after its callback, before its sent flag.
         pm, cpu = self.manager_addr, self.cpu
@@ -175,29 +191,23 @@ class StartupHeap(Beyond):
 
         self.pending = deque([(LOG, (0, 2), 0), (LOG, (0, 3), 0), *LOCK])
         if lost:
-            self.pending.extend([(POST, (INBOX, 1), 5), (LOG, (0, 22, None, 5), 0)])
+            self.pending.extend(self.queue_steps(POST, (INBOX, 1), self.rejection))
+            self.pending.append((LOG, (0, 22, None, self.rejection), 0))
         elif not other:
-            self.pending.append((POST, (INBOX, 1), post))
+            self.pending.extend(self.queue_steps(POST, (INBOX, 1), post))
         cpu.reg_write(UC_ARM_REG_SP, STACK)
         cpu.reg_write(UC_ARM_REG_LR, STOP | 1)
         for reg, val in zip((UC_ARM_REG_R0, UC_ARM_REG_R1, UC_ARM_REG_R2, UC_ARM_REG_R3),
                             (2, self.event_kind, 0, 0)):
             cpu.reg_write(reg, val)
         self.store(STACK, 0)
-        cpu.emu_start(0xfe465d3f, 0xfe465d7a, count=1000)
+        self.run_notifier()
+        expected_mask = 0x102080 if self.sent_late else 0x200 if other else 0
         v.require(cpu.reg_read(UC_ARM_REG_PC) == 0xfe465d7a and not self.pending and
-                  not self.load(0x5118) and self.posts == ([] if other or lost else [1]) and
-                  self.load(SEQ+32) == (0x200 if other else 0), "unexpected post")
+                  not self.load(0x5118) and self.posts == ([] if other or lost or self.sent_late else [1])
+                  and self.load(SEQ+32) == expected_mask, "unexpected post")
         if self.notice_order == "preempt":
-            context = cpu.context_save()
-            saved = bytes(cpu.mem_read(STACK-4096, 4100))
-            self.advance(1, self.file_setup())
-            v.require(not self.load(0x5118) and self.load(0x4934) == 1, "preemption boundary")
-            self.sent_late = True
-            self.check_subscription()
-            self.register_subscriber()
-            cpu.context_restore(context)
-            cpu.mem_write(STACK-4096, saved)
+            self.preempt_notifier()
         self.pending = deque([(STAGE, (PM_TASK, pm, 10, self.buffer+20, 20), 0)])
         cpu.emu_start(0xfe465d7b, STOP, count=1000)
         v.require(cpu.reg_read(UC_ARM_REG_PC) == STOP and cpu.reg_read(UC_ARM_REG_SP) == STACK

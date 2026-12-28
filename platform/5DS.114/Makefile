@@ -626,3 +626,10 @@ prism-v33-test:
 prism-v34-test:
 	python3 -B phase4/test_startup_heap.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_assert.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V35 advances both V34 boundaries without rebuilding the camera package.
+.PHONY: prism-v35-test
+prism-v35-test:
+	python3 -B phase4/test_startup_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_overlap.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_suspend.py "$(PRISM_V33_OUT)" "$(ROM)"

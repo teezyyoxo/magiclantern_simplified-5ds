@@ -2,6 +2,83 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V35 startup queue and task suspension
+
+**December 28, 2026 · Offline only · Camera testing remains on hold.** [Updated checklist](#v35-camera-checklist) · [14 simulator screenshots](replay/v35-display-observations.md)
+
+The stock startup queue held **ten words**. With the completion order used in V34, occupancy peaked at **one**. A full queue returned **13**. V34's injected 5 tested the caller's failure handling. It did not identify the queue's return code.
+
+A separate timing test found that two overlapping notifications could queue stage one twice. The worker then selected the stage-one handler with the stage-three mask already installed. **The overlap was forced.** We still need to establish whether the source of these notifications permits concurrent calls on the 5DS.
+
+### V34 review
+
+Both local V34 trees matched the installation manifest. Replaying all 116 cases reproduced the two saved logs and the ten Shoot captures byte for byte. All 52 inherited groups passed, including V19 on the full tree. The V33 package matched all eight files in each of three comparison builds. All eight single-file corruption checks passed and the 268 V33 screenshots matched their pinned digests. After changing the shared fixtures we repeated V34 and the 16 startup, controller and ownership regression groups.
+
+### Queue creation, delivery and pressure
+
+The tests execute the 1.1.4 queue constructor, post, receive and ready-list instructions with the same emulated memory as the startup worker. The fixture supplies a free object, 40 bytes of storage, task records and scheduling inputs. DryOS creates the handle and updates the counters. Each successful start checks stages 0 through 4, then the six-key subscriber and the Shoot surface. Later startup stages remain outside this measurement.
+
+| Schedule | Runs | Observation |
+| --- | ---: | --- |
+| Buffered, five V34 orders | 80 | Each stage posted once to an empty queue. Each receive took the corresponding word. |
+| Receiver waiting, sender priority `0x14` | 16 | DryOS wrote directly to the receiver's stack. The sender returned from the post before the worker ran. |
+| Receiver waiting, sender priority `0x1A` | 16 | DryOS selected the priority-`0x19` sequencer inside the post. We scheduled registration before the sender returned. |
+| Nine extra words | 16 | Stage one took the last slot. Draining all ten words preserved their order across wraparound. |
+| Ten extra words | 16 | The callback returned 13. All ten older words survived. After draining them, two more qualifying notifications produced no retry. |
+
+All 112 successful runs retained tracking. The sender priorities are comparisons. The actual notifying task and the time available before it resumes remain unknown. The test models the stack swaps for direct delivery. The pressure controls insert extra words with the stock post and remove them through a separate receive. The worker never executes those words. No ordinary start produced the test backlog.
+
+### Two notices before the sent flag
+
+Both orders of group-2 kinds 0 and 14 ran on separate stacks with bit 8 outstanding. We paused the first call, ran the other to completion and resumed the first. The test executes the interrupt mask and restore instructions and checks that each mask store occurs with IRQs disabled. The first test of the pending bit occurs **before** that protected update.
+
+| First call paused | Trials | Words read by the worker after stage zero |
+| --- | ---: | --- |
+| Before reading the pending mask | 16 | `1` |
+| After matching bit 8, before disabling interrupts | 16 | `1, 1` |
+| After restoring interrupts, before posting | 16 | `1` |
+| After the callback, before setting the sent flag | 16 | `1` |
+
+In the double-post case the second caller cleared 8 and posted. The resumed caller read zero inside the protected region, stored zero and posted again. The first receive installed mask `0x102080`. Without another completion the next receive advanced the counter to 3 and installed `0xC00`, while the queued word selected the original stage-one function again. The test stops before that second call. It does not establish repeated initialization, a lost subscription or a camera failure.
+
+### Where the second assertion leads
+
+In the 20 V34 constructor failure cases DryOS removed the sequencer from its ready list, set its state to `0x02`, saved its stack and switched to the second modeled runnable task. The startup mask remained `0x208`. As a separate control we invoked the corresponding resume routine in each case. The saved stack returned to the nested assertion handler with its guard still set. This establishes suspension under those inputs. No automatic resume, watchdog action or safe shutdown was observed.
+
+### Simulator screenshots
+
+| Sender continued | Sequencer selected during the post |
+| --- | --- |
+| ![Shoot after sender-first delivery](replay/v35-nested-sender-first.png) | ![Shoot after receiver-first delivery](replay/v35-nested-receiver-first.png) |
+
+The [complete gallery](replay/v35-display-observations.md) shows the same retained Shoot frame in each successful schedule. The traces distinguish the order. No pre-GUI failure or overlap case produced a screen.
+
+### Reproduce V35
+
+Use the private EOS 5DS 1.1.4 ROM1 and verified `build/prism-v33` directory from the Magic Lantern fork. Run from `platform/5DS.114` with Python 3 and Unicorn 2.1.4. The direct commands below were used on Windows. The queue test accepts an optional fresh capture directory.
+
+```sh
+make prism-v35-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_queue.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_overlap.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_suspend.py build/prism-v33 "$ROM"
+```
+
+The 228 cases comprise 144 queue cases, 64 overlaps and 20 suspensions. Each forced resume continues its existing suspension case. Repeating the tests reproduced all three logs and 14 PNGs. The V33 executable, camera and SD card were untouched. Startup failures, task availability, service replies, message sources and relative timing remain model inputs.
+
+### V35 camera checklist
+
+- [x] Reproduce V34 and verify both trees, package checks, inherited regressions and screenshots.
+- [x] Check the startup queue's size, delivery to a waiting task, pressure, wraparound and retry after capacity returns.
+- [x] Compare four notification timings and check the worker's next selection after duplicate delivery.
+- [x] Follow nested assertions through task suspension and distinguish a forced resume from automatic recovery.
+- [ ] **Next, identify who delivers group-2 kinds 0 and 14.** Check task priorities and serialization before treating overlap as reachable. Determine how a repeated stage would affect registration and whether ordinary producers can fill the queue.
+- [ ] Identify any independent resume or recovery path. Recheck lost events, reused GUI records, callback limits and peer cancellation and execute timing.
+- [ ] Resolve outstanding media writes, ambiguous transfers, live memory, cache and LCD lifetime. Review the V7b incident and agree on independent abort and recovery criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with the V35 host tests, analysis, screenshots and documentation for the personal forks. No upstream submission or camera test was performed.
+
 ## V34 startup ownership and recovery
 
 **December 28, 2026 · Offline only · Camera testing stays on hold.** All 40 successful starts with both Canon heaps retained callback tracking. Another 40 controls skipped the secondary pool and also tracked the subscriber. None of these runs required changing the startup callback or its mask. The V33 untracked comparison still depends on a forced condition.

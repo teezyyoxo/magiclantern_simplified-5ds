@@ -31,9 +31,15 @@ class Parked(Exception):
 
 class Ordered(Early):
     manager_addr = PM
+    stage_top = STACK
+    stage_resume = RECV
     power_packet = POWER
     order = (0x80, 0x2000, 0x100000)
     missing = None
+
+    def queue_steps(self, service, args, result):
+        """Service boundaries for the startup sequencer only."""
+        return [(service, args, result)]
 
     def call(self, name, args, expected, *calls, **options):
         if name != 0xfe12b23d:
@@ -94,10 +100,10 @@ class Ordered(Early):
             self.posts.append(word)
             return 0
 
-        calls = [(POST, (INBOX, index), post)] if mask == pending else []
+        calls = self.queue_steps(POST, (INBOX, index), post) if mask == pending else []
         self.call(COMPLETE, (mask,), 0, (LOG, (0, 2), 0), (LOG, (0, 3), 0), *LOCK, *calls)
         v.require(self.load(SEQ+32) == pending ^ mask and
-                  self.posts == ([index] if calls else []), "premature startup post")
+                  self.posts == ([index] if mask == pending else []), "premature startup post")
 
     def advance(self, index, services):
         def receive(q, dest, wait):
@@ -105,15 +111,15 @@ class Ordered(Early):
             self.store(dest, self.posts.pop())
             return 0
 
-        self.pending = deque([(RECV, (INBOX, None, 0), receive), (LOG, (0, 5), 0),
+        self.pending = deque([*self.queue_steps(RECV, (INBOX, None, 0), receive), (LOG, (0, 5), 0),
                               *LOCK, *services])
         cpu = self.cpu
         if index:
             cpu.context_restore(self.stage_context)
-            cpu.mem_write(STACK-4096, self.stage_stack)
-            start = RECV
+            cpu.mem_write(self.stage_top-4096, self.stage_stack)
+            start = self.stage_resume
         else:
-            cpu.reg_write(UC_ARM_REG_SP, STACK)
+            cpu.reg_write(UC_ARM_REG_SP, self.stage_top)
             cpu.reg_write(UC_ARM_REG_R0, SEQ)
             cpu.reg_write(UC_ARM_REG_LR, STOP | 1)
             start = 0xfe0fce89
@@ -123,7 +129,7 @@ class Ordered(Early):
         v.require(cpu.reg_read(UC_ARM_REG_PC) == RECV and not self.pending and
                   self.load(SEQ+28) == index+1, "startup did not block at receive")
         self.stage_context = cpu.context_save()
-        self.stage_stack = bytes(cpu.mem_read(STACK-4096, 4096))
+        self.stage_stack = bytes(cpu.mem_read(self.stage_top-4096, 4096))
 
     def check_subscription(self):
         v.require(not self.load(0x4914), "unexpected inline subscriber")
@@ -150,7 +156,7 @@ class Ordered(Early):
         title = self.load(0xfe741e48)
         self.call(0xfe0fcf2d, (0x19, 0x2800, title, TABLE, 6), SEQ,
                   (LOG, (0, 3), 0), (ALLOC, (36,), SEQ),
-                  (0xfe3f4460, (title, 10), INBOX),
+                  *self.queue_steps(0xfe3f4460, (title, 10), INBOX),
                   (0xfe3f4478, (title, 0x19, 0x2800, 0xfe0fce89, SEQ), 0x140))
         self.store(0x4520, SEQ)
         self.signal(0x110)

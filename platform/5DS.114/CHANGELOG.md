@@ -555,3 +555,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Extended the [host tests](phase4/README.md#v34-startup-ownership-and-recovery) to execute the stock heap constructors, allocator, manager worker, registration callbacks and linked V33 tracking logic. Existing constructor fixtures now require a cold manager slot.
 - Checked 80 completed starts, 16 refused stage posts and 20 nested assertions. Ten [CPU captures](phase4/replay/v34-display-observations.md) matched the known Shoot frame. No firmware code, bootable package or camera milestone changed.
 - Codex assisted with the host-side implementation, analysis, testing, images and documentation for this personal fork.
+
+## 2026-12-28 · V35 startup queue and task suspension
+
+- Reproduced the V34 results and extended the [startup tests](phase4/README.md#v35-startup-queue-and-task-suspension) through stock queue creation, direct delivery, queue pressure and task switching. A full queue returned 13. A duplicate stage appeared only in a forced notification overlap.
+- Checked 144 queue cases, 64 notification overlaps and 20 suspensions. All [14 screenshots](phase4/replay/v35-display-observations.md) matched on repeat. No camera trial or firmware change.
+- Codex assisted with the offline tests, analysis, screenshots and documentation for the personal fork.
