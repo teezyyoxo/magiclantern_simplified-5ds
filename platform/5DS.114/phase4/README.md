@@ -4,6 +4,8 @@ The [ordinary application](#application-compile-and-link-status) now links. Its 
 
 ## V31 startup and GUI delivery order
 
+**Camera testing stays on hold.** On the successful startup path the manager was ready in time. Once bound, V31 retained callback ownership through the tested missing, repeated and out-of-order deliveries. A missing current event can still block shutdown. A startup milestone can also arrive after a failed service. See the [checklist](#camera-test-checklist) and [screenshot index](replay/v31-display-observations.md).
+
 ### V30 comparison
 
 **Counting stop events does not establish which request produced one.** The V30 comparison produces two records through the registered power subscriber, with cancellation in between. The records occupy different GUI slots but contain identical words. Only the delivery order or omission changes at the receive boundary.
@@ -114,8 +116,49 @@ The last two controls retain the manager pointer at this boundary. Cleanup and s
 | --- | --- |
 | ![Successful registration control](replay/v31-stream-before.png) | ![Successful first-paint control](replay/v31-stream-during.png) |
 
-- [x] Verify the successful constructor and test three startup service failures.
-- [ ] Determine whether failure handling can reach registration or a shutdown request with incomplete state.
+### Package and repeatability
+
+The local package is `platform/5DS.114/build/prism-v31/5DS-114-v31-static-menu.BIN` in the Magic Lantern repository. The ignored directory contains eight files. The package is 248,672 bytes and the core is 244,864 bytes. Package SHA-256 is `115f5dcce0eca6e9d5b0e929aeff614579c05085d92b32e285772aee91f363f8`.
+
+All eight files matched across four offline builds, including a rebuild from a Git archive. The verifier rejected a damaged copy of each file. Neither private ROM data nor build products are included in the commits.
+
+The new test groups covered **336 V31 schedules and 80 V30 comparisons**. The V31 total includes 144 GUI delivery schedules, 32 queue schedules, 28 slot schedules, 72 independently ordered starts, 48 successful constructor schedules and 12 service failures. The full-queue assertion was checked separately. Some cases deliberately reproduce a stalled or untracked request. A passing test means that the recorded outcome matched the expectation.
+
+Run from `platform/5DS.114` in the Magic Lantern tree. Set `ROM` to the private 1.1.4 ROM1 file and `PRISM_TREE` to the Prism checkout. Use the local Arm GNU 13.3, Ghidra 12.2 and Python environment with Unicorn. Choose new output paths for `REBUILD` and `CAPTURES`.
+
+```sh
+make prism-v31 prism-v31-validate ROM="$ROM"
+make prism-v31-test ROM="$ROM"
+python3 -B phase4/build_v31.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v31_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD" --jobs 4
+```
+
+The default suite reruns the historical packages in `build/prism-v14` through `build/prism-v30`. For a shorter run, append `--history "$V30_CAPTURES"` with the previous V30 suite root. This checks all 986 historical filenames and image bytes against the replay directory and still runs the V30 fault comparisons and the V31 package. For this review the current groups ran separately, including the inherited V31 replays. The 986 historical captures were revalidated from the V30 run. The combined runner was checked using those saved results.
+
+### Screenshot review
+
+> [!WARNING]
+> **Every black or partial frame is an anomaly to review.** Of the 219 V31-labeled captures, 21 stopped before the first display reply, 11 reached readiness with the menu suppressed and one shows the restored dark background after dismissal. Five more stopped during painting, redraw or restoration. The [display index](replay/v31-display-observations.md) pairs each with a rendered comparison and explains the stopping point. An unexplained blank fails verification.
+
+| Display reply withheld | Same GUI after the reply |
+| --- | --- |
+| ![Dark frame while the display reply is pending](replay/v31-cancel-held.png) | ![Menu after the display reply](replay/v31-cancel-shoot.png) |
+| **First paint interrupted** | **After returning from paint** |
+| ![Halfway through paint](replay/v31-paint-normal-partial.png) | ![Finished CPU frame](replay/v31-paint-normal-returned.png) |
+
+All 219 captures matched on repeat. Five are V30 controls. The 181 completed surfaces include retained menus from blocked runs. Changing any image to the wrong frame class, removing one or adding an extra file failed the checks. The combined V14–V31 index covers 1,205 captures, including 341 dark and 40 partial observations. These are simulator CPU surfaces. Physical LCD presentation and power-off are unverified.
+
+### Camera test checklist
+
+**Hold camera testing.** V8b’s worker marker remains the last evidence from the camera. No camera or SD operations were performed.
+
+- [x] Render static Shoot offline in both entry modes and replay shutdown during paint and window retirement.
+- [x] Trace successful manager construction, startup ordering and the first registered callback. Check the original GUI queue, duplicate, lost and reordered deliveries and two interruptions during publication.
+- [x] Rebuild the versioned package and verify the captures, including every incomplete frame.
+- [ ] **Next, follow the three failed starts beyond stage zero.** Determine whether registration or shutdown can proceed with missing or partially released state. Check alternate startup paths and failed binding.
+- [ ] Address missing current events, queue saturation, slot reuse and the 32-outstanding-callback limit. Verify task switching and the bounds on producer activity.
+- [ ] Resolve missing transfer completion, sender timing and media writes in progress. Never infer success or resend a command with an ambiguous outcome.
+- [ ] Review startup waits, stack margins, display lifetime and cache visibility. Define stop conditions and a recovery plan before any limited hardware trial.
 
 Codex assisted with the V31 implementation, tests, captures and documentation under owner direction.
 

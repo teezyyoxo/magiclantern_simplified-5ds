@@ -525,3 +525,11 @@ Codex assisted with the V29 implementation, builds, tests, screenshots and docum
 All 256 early replacement schedules kept the replacement waiting for its own callback. The offline review covered 660 new V30 cases, 16 V29 comparisons and [185 V30 screenshots](phase4/replay/v30-display-observations.md). Unmatched startup state can still leave a request untracked. Queue delivery, physical scheduling, callback capacity, transfer loss, media activity, LCD presentation and power-off need more evidence. No camera or SD operations were performed.
 
 Codex assisted with the V30 implementation, builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V31 startup and GUI delivery order
+
+[V31](phase4/README.md#v31-startup-and-gui-delivery-order) identifies normal shutdown events by their original GUI record. An old, repeated or reordered event cannot supply a later event’s identity in the tracked cases. A missing current event, ambiguous record or previously tagged slot can leave shutdown waiting.
+
+The successful stock caller published the property manager before stage zero in all 48 constructor schedules. Twelve additional failure controls still posted that stage. Later behavior on those paths remains open. The simulator exercised 336 V31 schedules plus 80 V30 comparisons. The [219 screenshots and anomaly index](phase4/replay/v31-display-observations.md) include 33 dark and five partial CPU frames. Camera and SD testing remain on hold.
+
+Codex assisted with V31 implementation, builds, tests, screenshots and documentation under owner direction.
