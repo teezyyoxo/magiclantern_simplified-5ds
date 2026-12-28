@@ -633,3 +633,9 @@ prism-v35-test:
 	python3 -B phase4/test_startup_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_overlap.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_suspend.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V36 uses the same V33 application for serial delivery and recovery.
+.PHONY: prism-v36-test
+prism-v36-test:
+	python3 -B phase4/test_startup_serial.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"

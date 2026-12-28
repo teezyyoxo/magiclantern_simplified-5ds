@@ -150,6 +150,10 @@ class StartupHeap(Beyond):
                       self.load(self.machine_addr+16) == (TABLE if self.sent_late else self.s["actions"]),
                       "manager not tracked")
             return
+        if index == 0:
+            # Stage zero also owns the serial descriptor tables below LISTS.
+            self.cpu.mem_map(0x30000, 4096, RW)
+            self.cpu.mem_write(LISTS, self.lists)
         super().advance(index, services)
         if index == 0:
             self.initial_messages()
@@ -248,9 +252,7 @@ class StartupHeap(Beyond):
         # Retain the declared startup owner. Its packet allocation and free
         # are external services in Beyond. Its record and owner come from ROM.
         self.packets, self.nodes = [], {}
-        cpu, pm = self.cpu, self.manager_addr
-        cpu.mem_map(0x30000, 4096, RW)
-        cpu.mem_write(LISTS, self.lists)
+        pm = self.manager_addr
         self.code.extend([*WORKER, (0xfe350830, 0xfe3508f4), (0xfe34f856, 0xfe34f97a),
                           (0xfe0efd1e, 0xfe0efd20), (0xfe34d592, 0xfe34d6cc),
                           (0xfe3518f0, 0xfe35190e), (0xfe34ff1a, 0xfe35008a),

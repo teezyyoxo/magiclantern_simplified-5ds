@@ -72,13 +72,13 @@ class Suspended(RegisteredAssertion):
             raise Boundary
         super().step(cpu, pc, size, data)
 
-    def resume_control(self):
+    def resume_control(self, entry=0x80000d15, identity=INDEX):
         # This call is an explicit counterfactual. No assertion path was
         # observed requesting it. Use the actual saved sequencer stack.
         cpu = self.cpu
-        cpu.reg_write(UC_ARM_REG_R0, INDEX)
+        cpu.reg_write(UC_ARM_REG_R0, identity)
         cpu.reg_write(UC_ARM_REG_LR, STOP | 1)
-        cpu.emu_start(0x80000d15, RETURN, count=1000)
+        cpu.emu_start(entry, RETURN, count=1000)
         v.require(cpu.reg_read(UC_ARM_REG_PC) == RETURN and cpu.reg_read(UC_ARM_REG_R0) == 0
                   and cpu.reg_read(UC_ARM_REG_SP) == self.handler_sp
                   and self.load(CURRENT) == OWNER and self.load(CURRENT+12) == FIRST

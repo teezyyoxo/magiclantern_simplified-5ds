@@ -561,3 +561,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Reproduced the V34 results and extended the [startup tests](phase4/README.md#v35-startup-queue-and-task-suspension) through stock queue creation, direct delivery, queue pressure and task switching. A full queue returned 13. A duplicate stage appeared only in a forced notification overlap.
 - Checked 144 queue cases, 64 notification overlaps and 20 suspensions. All [14 screenshots](phase4/replay/v35-display-observations.md) matched on repeat. No camera trial or firmware change.
 - Codex assisted with the offline tests, analysis, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V36 serial notifications and recovery
+
+- Traced both group-2 notifications through listener registration, serial setup and the IRQ vector in the [startup replay](phase4/README.md#v36-serial-notifications-and-recovery). All 144 pairs delivered stage one once.
+- Followed 20 nested assertions beyond a forced resume. Four reached a missing manager and 16 suspended twice more with the modeled send failure still present.
+- Added [12 simulator screenshots](phase4/replay/v36-display-observations.md) and an [updated checklist](phase4/README.md#v36-camera-checklist). The V33 application is unchanged. Camera testing remains on hold.
+- Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.

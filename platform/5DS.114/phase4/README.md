@@ -2,6 +2,71 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V36 serial notifications and recovery
+
+**December 28, 2026 · Offline only · Camera testing remains on hold.** [Updated checklist](#v36-camera-checklist) · [12 simulator screenshots](replay/v36-display-observations.md)
+
+**The registered serial path delivered stage one exactly once in all 144 starts.** Both notifications reached the manager. The first callback finished and set the sent flag before the second could inspect it. V35's duplicate required a second callback to run on a separate stack during the first. We found no way for these two messages to do that through the tested receiver.
+
+**Resuming the sequencer did not restore startup.** All 20 failure cases retained the assertion guard and mask `0x208`. Four reached a missing manager again. The other 16 suspended again, twice, when the original send failure persisted. No traced caller automatically resumed the sequencer.
+
+### How the second request arrived
+
+The test runs the manager's listener registration and the stage-zero serial setup. The ROM initializes 80 receive and 55 transmit slots using supplied storage and installs the request and word handlers. A simulated peer supplies two six-byte group-2 messages, kinds 0 and 14 in either order. Each requires three clocks. The test supplies an interrupt ID and exception entry state, then executes the vector, dispatch, handler and exception return. Both messages arrive before the manager worker drains either record.
+
+| Second request | Starts | What the instructions did |
+| --- | ---: | --- |
+| Separate request after the first return | 48 | The second callback saw the sent flag already set. |
+| Request while the last word was busy | 48 | The request handler recorded a pending request. The word handler revisited it after the callback returned and started the next clock. |
+| Request raised after matching bit 8, at the V35 overlap point | 48 | IRQs were already masked on entry to the callback. The replay held the new request until exception return. |
+
+The checks cover both loader entry modes, both heap setups, both stage-zero completion orders and both message orders. In each row, 16 starts completed bit 8 first, 16 completed it last with a buffered queue and 16 delivered directly to a waiting sequencer. Each run received stages 0 through 4 in order and retained the six-key subscriber. In the waiting case the interrupted task has priority `0x14` and the sequencer has priority `0x19`.
+
+The instruction trace checks the IRQ mask throughout dispatch, depth one at the callback, the bit update, the sent flag store and the return to the receiver. The pending request in the third row is a model input. The test does not emulate the interrupt controller's latching policy. The busy case independently exercises the ROM's own pending flag. Pin levels, peer contents, task schedules, serial allocation, the inactive logger, manager sends and payload handlers remain controlled inputs. Other callers, active logging, different processors or independently delivered events could change the result.
+
+### What happened after suspension
+
+The replay preserves the saved sequencer stack and the other runnable task from V35. Requesting activation of that other task left the sequencer suspended and its saved stack byte-for-byte unchanged. A separate control explicitly requested the sequencer by task handle through the stock wrapper.
+
+| Constructor failure | Cases | First targeted activation | Second targeted activation |
+| --- | ---: | --- | --- |
+| Missing manager | 4 | The nested handler returned, filled the diagnostic record and reloaded a null manager. Execution stopped before reading its task field. | Not attempted. |
+| Task or message buffer failure | 16 | The nested handler returned to the outer diagnostic path. After modeled time, log and output services, the outer handler suspended the sequencer again. | Stage zero attempted its next manager send. The same modeled refusal raised a third assertion and suspended the task again. |
+
+The 16 cases include both retained and cleared task words. No startup post, file service or subscriber appeared. The missing-manager stop avoids interpreting low vector memory as a valid object. The replay establishes neither a physical fault nor a reset. A review of direct Thumb calls and aligned pointers found task creation, a separate stored handle and a caller-supplied index among the activation paths. The review cannot exclude indirect callers, watchdogs or an independent reset.
+
+### V36 simulator screenshots
+
+| Busy request, buffered queue | Request during callback, waiting sequencer |
+| --- | --- |
+| ![Shoot after a deferred request](replay/v36-nested-busy-last.png) | ![Shoot after a request during the callback](replay/v36-nested-during-waiting.png) |
+
+The [gallery](replay/v36-display-observations.md) indexes all 12 captures. The matching Shoot images verify the retained display. The timing evidence comes from the instruction trace. The failure cases never reached the GUI.
+
+### Reproduce V36
+
+Use the private EOS 5DS 1.1.4 ROM1 and the verified V33 package. Run from `platform/5DS.114` in the Magic Lantern fork with Python 3 and Unicorn 2.1.4. We used the individual commands on Windows. The optional capture directory must be new.
+
+```sh
+make prism-v36-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_serial.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_recovery.py build/prism-v33 "$ROM"
+```
+
+The 164 cases reproduced both logs and all 12 PNGs on repeat. The 116 V34 and 228 V35 cases matched the saved logs and all 24 earlier captures. All 52 inherited regression groups passed. The eight V33 files matched three comparison builds. Checks rejected individual corruption of each file and verified the 268 V33 screenshots. No camera package changed.
+
+### V36 camera checklist
+
+- [x] Reproduce V35, recheck V34, verify the pinned V33 inputs and repeat the inherited regressions.
+- [x] Follow both qualifying notices through the registered receiver, including a busy request and the V35 overlap point. Check delivery, registration and rendered pixels.
+- [x] Follow the saved task through unrelated and targeted activations. Check the outer suspension and the next failed send.
+- [ ] **Next, check alternate notification sources and independent recovery.** Trace any other producer of bit 8, active logging or interrupt re-entry, and the watchdog or reset path while the sequencer is suspended.
+- [ ] Check ordinary queue pressure, duplicate stage effects on registration, dropped events, reused GUI records, callback limits and peer cancellation timing.
+- [ ] Resolve outstanding media writes, ambiguous transfers, live memory, cache and LCD lifetime. Review the V7b incident and establish independent abort and recovery criteria before any separately authorized trial. V8b remains the latest camera milestone.
+
+Codex assisted with the V36 offline tests, review, screenshots and documentation for the personal forks. No upstream submission, camera operation or SD change was made.
+
 ## V35 startup queue and task suspension
 
 **December 28, 2026 · Offline only · Camera testing remains on hold.** [Updated checklist](#v35-camera-checklist) · [14 simulator screenshots](replay/v35-display-observations.md)
