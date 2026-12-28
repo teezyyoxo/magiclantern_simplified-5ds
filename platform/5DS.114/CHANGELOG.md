@@ -603,3 +603,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Passed captured words into 256 primary startup replays. The final word determined whether the handler was registered and which event arrived first. The replay supplies all arrivals and repeats.
 - Updated the [checklist](phase4/README.md#v41-camera-checklist) and added [16 simulator screenshots](phase4/replay/v41-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline analysis, tests, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V42 notification triggers and timing
+
+- Compared [12 startup schedules](phase4/README.md#v42-notification-triggers-and-timing) across 192 starts. Both transfer orders and the declined allocation left the primary waiting for a separate count notification.
+- Ran 1,152 queued slot changes, 16 isolated count controls and 16 busy and ready controls. The real peer trigger, timing and retries remain open.
+- Updated the [checklist](phase4/README.md#v42-camera-checklist) and added [24 simulator screenshots](phase4/replay/v42-display-observations.md). The V33 package is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

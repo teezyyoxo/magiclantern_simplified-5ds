@@ -118,6 +118,9 @@ class Request(Resources):
         v.require(addr == PORT+20 and size == 4 and self.load(CURRENT) == THREAD, "transport write")
         self.transmit.append(value)
 
+    def early_arrival(self):
+        return self.schedule in EARLY
+
     def initial_steps(self):
         steps = super().initial_steps()
         pos = next(i for i, s in enumerate(steps) if s[0] == 0xfe3f4278)
@@ -125,7 +128,7 @@ class Request(Resources):
                   "request region or local post")
         # V39's direct dispatcher injection stays disabled. Offset only the
         # allocator's next result when an interrupt will use the first slot.
-        if self.schedule in EARLY:
+        if self.early_arrival():
             self.initial_depth = 2
             steps[pos+1] = (0x10ea, (16,), MSG+16)
         services = [DEBUG, (0x8000702c, (0x3f, 2), 0)]
@@ -248,8 +251,12 @@ class Request(Resources):
                       and self.load(PEER) == expected
                       and not self.load(LINK) and not self.load(LINK+32), "receive state")
         else:
-            v.require(self.load(LINK) == ((4 << 16) | KEY) and self.load(LINK+36) == 1
-                      and not self.replies, "unexpected partial message")
+            size = 4 if positions.stop >= 2 else 0
+            v.require(self.load(LINK) == ((size << 16) | KEY)
+                      and self.load(LINK+32) == (PEER if size else 0)
+                      and self.load(LINK+36) == int(positions.stop == 3)
+                      and self.load(SLOT+28) == previous and not self.replies,
+                      "unexpected partial message")
 
     def verify_transport(self):
         accepted = self.schedule != "declined"
@@ -265,7 +272,7 @@ class Request(Resources):
                   "transport history")
 
     def setup_worker(self):
-        self.early = self.schedule in EARLY
+        self.early = self.early_arrival()
         super().setup_worker()
         if self.schedule == "split":
             v.require(self.load(MSG+20) == EVENT, "missing split delivery")

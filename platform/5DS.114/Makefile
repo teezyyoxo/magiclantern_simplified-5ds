@@ -669,3 +669,9 @@ prism-v40-test:
 prism-v41-test:
 	python3 -B phase4/test_startup_inventory.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_notification.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V42 compares ring completion and queued slot activity on V33.
+.PHONY: prism-v42-test
+prism-v42-test:
+	python3 -B phase4/test_startup_sampling.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_triggers.py "$(PRISM_V33_OUT)" "$(ROM)"

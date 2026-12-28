@@ -2,6 +2,83 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V42 notification triggers and timing
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v42-camera-checklist) · [24 simulator screenshots](replay/v42-display-observations.md)
+
+**The best lead is a difference between the free count at two checks.** In the isolated sender, an initial count of six differed from the cached zero and produced a message without a checkout. A checkout followed by a return between checks produced none. The active primary worker handled both operations without calling that sender.
+
+**The ring transfer could finish before the local event in replay.** The receiver could then take a separate `0x201c` before posting event 28. It also accepted the same message when the ring allocation was declined. The replay establishes what the primary can process. We still lack an independent 5DS 1.1.4 peer image or timestamped exchange that would identify what the peer actually sends and when.
+
+### Separating the two possible triggers
+
+We varied three things independently. The property ring transfer either finished in one of two acknowledgement orders or stopped at allocation. The local pool either stayed at six free slots or passed through every count from six to zero and back. The first notification either arrived early or was withheld. Each combination ran with 16 configurations of heap, entry mode, stage-zero bit order and serial order. Serial startup finished first so the remaining resource bit was unambiguous.
+
+| Ring outcome | Slots untouched | All slots checked out and returned | Result before the final supplied message |
+| --- | ---: | ---: | --- |
+| Allocation declined, no descriptor sent | 32 | 32 | Resource bit `0x200` pending |
+| Acknowledgement before the second DMA interrupt | 32 | 32 | Same |
+| Second DMA interrupt before acknowledgement | 32 | 32 | Same |
+
+In the 96 runs with slot activity, stock request builders sent type `0x12` through the first side queue and posted event 39. The worker checked out six areas, ran the address callback and released them in reverse order. It marked the pool busy on the last checkout and cleared that flag on the first return. **None of the 1,152 changes entered either count sender.** The harness invoked the request builders and supplied allocations and the semaphore service. It did not call a count sender on the active path.
+
+Each run had two quiet intervals of 55 ticks. In the cycle tests the pool was exhausted for the first interval and replenished for the second. In the idle tests all six slots stayed free. After those 1.1 modeled seconds, the test delivered the same four words from a separate V41 sender fixture. All 192 runs then advanced once. This control checks that the receiver remained functional in every case. The replay omits secondary execution and cannot test whether that processor would react to the ring contents.
+
+### Arrival order and repeats
+
+- **Before readiness.** In 64 starts the descriptor, transfer controls and both DMA interrupts finished before an early notification. In another 32 the ring allocation had failed. The four receive interrupts occurred at different points while the primary was preparing event 28. The final word queued 29 first. Its first worker visit returned early. A timer expiry without another input caused no additional visit.
+- **After readiness.** The other 96 starts received no early message. The first message after the quiet intervals completed the work. In the early group a second delivery of the same value also succeeded.
+- **What this measures.** The sequencer resumed between interrupts with its processor state and stack checked. The tests use a 4,096-byte simulated property ring. They supply the port readiness, transfer controls, DMA interrupts and all notification words. No data moved across a real link. Instruction order provides no physical latency estimate. A reply triggered by this ring is compatible with the tested order, as is an independently timed update.
+
+### What counts as a retry
+
+The 16 isolated controls called the skipped count routine directly. They compared the same slot operations with different points at which the count was checked.
+
+| Observation points | Outcome |
+| --- | --- |
+| Zero free on the first check | The saved count was also zero. No attempt. |
+| Six free, then a checkout and return before checking again | One `0x36`. The transient change was invisible to the next check. |
+| Six, five and six observed separately | `0x36`, `0x35`, `0x36`. The repeated six followed a different saved count. |
+| Allocation declined at five, then a return and checkout before rechecking at five | The attempt recorded five even though it wrote no words. The next check made no attempt. |
+
+An identical value can recur after an intervening observation. Seeing the same value twice cannot establish a retry without evidence of the sender’s intervening state. The constant branches that skip this routine on the primary remain unchanged.
+
+**Busy and ready are separate inputs.** In 16 more starts we supplied `0x2009` and `0x200a` through the registered dispatcher. Events 10 and 11 changed the busy state and left the saved peer count and resource callback untouched. A separate `0x201c` delivered through the receive interrupt completed the callback. Those status values were test inputs.
+
+### V42 simulator screenshots
+
+| Ring declined, no slot activity, late input | Transfer complete, all slots cycled, early input repeated |
+| --- | --- |
+| ![Shoot after an independent late input](replay/v42-nested-declined-idle-late.png) | ![Shoot after a supplied repeat](replay/v42-fallback-ack-first-cycle-early.png) |
+
+The [gallery](replay/v42-display-observations.md) indexes all 12 schedules on both heaps. Each capture shows the final display after a supplied completion. The execution assertions establish the ordering and pending state.
+
+### Reproduce V42
+
+From `platform/5DS.114` in the Magic Lantern fork, use Python 3, Unicorn 2.1.4, the verified V33 package and the private 5DS 1.1.4 ROM1. Choose a fresh directory for each capture run. Windows validation used the individual commands.
+
+```sh
+make prism-v42-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_sampling.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_triggers.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+The main comparison recorded 288 supplied notifications, 1,632 worker visits and 24,288 ticks. The 192 main starts, 16 isolated senders and 16 status controls produced identical logs on repeat. All 24 main-run captures matched. The screenshot checks rejected missing, additional, renamed and substituted images.
+
+The 1,764 V34–V41 cases, 104 earlier screenshots and 52 inherited test groups matched their saved results. We repeated V40 and V41 after updating the shared tests. The eight V33 files matched three comparison builds, and the existing package tests rejected each single-file corruption.
+
+### V42 camera checklist
+
+- [x] Reproduce V41, earlier startup and display results and the V33 package checks.
+- [x] Compare both ring completion orders and declined allocation with and without queued slot changes. Check the separate busy and ready inputs.
+- [x] Exercise distinct interrupt boundaries before event 28. Check identical input after quiet expiry and count changes between observations.
+- [ ] **Independent peer evidence needed.** Identify the actual sender and its caller on 5DS 1.1.4. Correlate ring receipt, count checks and sends with registration and event 28. Establish whether a repeated value follows a new observation, a retry or another source.
+- [ ] **Next offline work.** Follow the remaining resource calculation after the first count decision and the callback through repeated stages. Check queue pressure, independent watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V42 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V41 resource notifications
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v41-camera-checklist) · [16 simulator screenshots](replay/v41-display-observations.md)
