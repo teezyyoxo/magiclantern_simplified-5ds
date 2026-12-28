@@ -610,3 +610,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Ran 1,152 queued slot changes, 16 isolated count controls and 16 busy and ready controls. The real peer trigger, timing and retries remain open.
 - Updated the [checklist](phase4/README.md#v42-camera-checklist) and added [24 simulator screenshots](phase4/replay/v42-display-observations.md). The V33 package is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V43 resource calculation and callback ownership
+
+- Traced [ten resource cases](phase4/README.md#v43-resource-calculation-and-callback-ownership) through property submission and completion in 160 starts. A later update changed the counts without invoking the callback again.
+- Compared 48 single and 16 forced duplicate stage-one dispatches. The same file manager kept its callbacks. Two registrations and both task messages repeated under a different pending mask.
+- Updated the [checklist](phase4/README.md#v43-camera-checklist) and added [20 simulator screenshots](phase4/replay/v43-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

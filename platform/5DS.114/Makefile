@@ -675,3 +675,9 @@ prism-v41-test:
 prism-v42-test:
 	python3 -B phase4/test_startup_sampling.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_triggers.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V43 traces storage calculations and stage-one callback ownership on V33.
+.PHONY: prism-v43-test
+prism-v43-test:
+	python3 -B phase4/test_startup_calculation.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_stage_owner.py "$(PRISM_V33_OUT)" "$(ROM)"

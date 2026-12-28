@@ -2,6 +2,96 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V43 resource calculation and callback ownership
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v43-camera-checklist) · [20 simulator screenshots](replay/v43-display-observations.md)
+
+**The resource callback ran once per start, even when the calculation ran twice.** A storage check could defer completion. With the callback still installed, the next supplied notification completed startup after storage became ready. After completion, a later update could change the shot counts without another startup post.
+
+**Repeating stage one had a different result.** In 16 forced duplicates the sequencer selected the stage-one function again while its counter selected the next pending mask. The file manager kept its callbacks, two property registrations repeated, and the original stage-one completion arguments no longer advanced the sequencer. We have no evidence of a natural duplicate on the camera.
+
+### From the resource count to the shot counters
+
+V41 resumed at the callback after the first count decision. V43 lets the primary execute the intervening instructions on the selected path. The fixture supplies three storage records, property handles, estimates of 8 and 4 KiB per shot, an upper limit and the V41 sender samples. The first record normally has 80 KiB available. The other two are disabled. These are controlled inputs, so the results do not predict capacity on a particular card.
+
+With three local entries, six free slots and the low nibble of `0x36`, the first count was eight. The supplied upper limit could reduce that number. A zero limit took the fallback to one in this configuration. The subsequent code caps the candidate at 99. The tested values stayed below that cap.
+
+For the ordinary record, dividing 80 by eight and four gave 10 and 20. The calculation reserved two in each estimate, leaving 8 and 18. The first estimate limited the burst. The second supplied the available-shot count. The numbering check replaced both with three when the fixture supplied folder 1000 and file 9996.
+
+| Controlled input | Burst before storage | Two remaining estimates | Final burst | Available shots |
+| --- | ---: | ---: | ---: | ---: |
+| Zero limit | 1 | 8 and 18 | 1 | 18 |
+| Limit of 20 | 8 | 8 and 18 | 8 | 18 |
+| Limit of four | 4 | 8 and 18 | 4 | 18 |
+| Three file numbers left | 8 | 3 and 3 | 3 | 3 |
+| Zero capacity | 8 | 0 and 0 | 0 | 0 |
+| 120,000 KiB | 8 | 14,998 and 29,998 | 8 | 29,998 |
+| All slots disabled | 8 | Both unknown | 8 | Unknown |
+
+Disabled slots used `0xffffffff` for unavailable counts. Zero capacity returned zero. With zero-initialized caches, the empty case sent only the two disabled-slot updates. The ordinary case sent five updates in order, one per slot followed by burst and total available. The test checks the property handle, zero flag, four-byte length and value in each 16-byte packet at the modeled property task boundary.
+
+### When the callback runs
+
+The remaining three cases each received a second four-word notification after timer expiry. Each case ran across all 16 combinations of heap, entry mode, stage-zero bit order and serial order. The serial client finished first.
+
+| Case | First delivery of `0x36` | Next delivery | Result |
+| --- | --- | --- | --- |
+| Waiting | The storage status was zero. The worker returned before property submission with bit `0x200` pending. | Set the status to one and supply `0x36` again. | Five updates and one callback on the second visit. Expiry alone made no progress. |
+| Repeat | Five updates and one callback. | Same storage and same value. | No further property submissions or callback. |
+| Changed | Five updates and one callback. | Supply 48 KiB and `0x45` together. | The intermediate count fell to seven. Slot one and total availability changed to ten, burst to four. Three updates and no second callback. |
+
+At the indirect call, the resource object still held its completion pointer and argument `0x200`. The caller cleared the pointer on return and left the argument in place. All 160 starts posted stage one exactly once. The changed case varies two inputs together. It checks the resulting updates and callback lifetime, without isolating the effect of either change.
+
+### Repeated stage one
+
+A separate test continues the four controlled V35 notification schedules. It resumes the duplicate at the saved call instruction and follows the same worker back to its receive point. The received word selects the function. The incremented counter selects the pending mask.
+
+| Observation | 48 single dispatches | 16 forced duplicates |
+| --- | --- | --- |
+| Worker words through this check | 0, 1 | 0, 1, 1 |
+| Counter and mask on stage-one entry | 2 and `0x106080` | Same first pass, then 3 and `0xc00` |
+| Inline completion attempts | `0x4000` cleared | Second pass tried `0x100000` and `0x4000`. Neither matched. |
+| Property registration sizes in entries | 11, 37, 4, 6 | Same first pass, then 11 and 4 in fresh packets with identical contents |
+| File manager | Stores the completion with argument `0x80` and three side callbacks | Reuses the same manager and task. All three setters log occupied slots. The original pointers remain. |
+| File task submissions | Kind 0 and kind 2, the latter carrying the completion and `0x2000` | The same pair again |
+| Supply `0x80`, `0x2000`, `0x100000` in order | Each returned zero. The last posted stage two once. | Each returned three. The mask stayed at `0xc00` and the queue stayed empty. |
+
+The 37-entry file registration and six-entry shutdown registration occurred only on the first pass. The 80 stage-one entries produced 288 registration submissions across 64 file managers. The test checks the calls at the task boundary and separately supplies the three completion arguments. Whether a worker accepts, coalesces or delivers repeated requests is still open. This test ends before GUI startup and does not establish a permanent wait or recovery.
+
+### V43 simulator screenshots
+
+| Later delivery completes a deferred callback | Later delivery changes counts after completion |
+| --- | --- |
+| ![Shoot after storage became ready](replay/v43-nested-waiting.png) | ![Shoot after the second count update](replay/v43-fallback-changed.png) |
+
+The [gallery](replay/v43-display-observations.md) covers all ten calculation cases on both heaps. The final menu is identical in every capture. The execution checks establish the counter values and callback sequence.
+
+### Reproduce V43
+
+From `platform/5DS.114` in the Magic Lantern fork, use Python 3, Unicorn 2.1.4, the verified V33 package and the private 5DS 1.1.4 ROM1. Choose a fresh capture directory. Windows validation used the individual commands.
+
+```sh
+make prism-v43-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_calculation.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_stage_owner.py build/prism-v33 "$ROM"
+```
+
+The calculation matrix covered 832 incoming words, 208 notifications, 368 resource worker visits and 2,288 timer ticks. Both V43 tests produced identical logs on repeat. All 20 screenshots matched. Missing, renamed, additional and substituted captures failed validation.
+
+The V42 parent trees, 1,988 V34–V42 cases, 128 earlier screenshots and 52 inherited test groups matched the saved results. The eight V33 files matched three comparison builds. The package checks rejected each single-file corruption.
+
+### V43 camera checklist
+
+- [x] Reproduce V42, earlier startup and display results and the V33 package checks.
+- [x] Trace selected burst, storage and numbering decisions through changed property packets. Check the deferred callback, identical repeat and changed input.
+- [x] Follow a forced duplicate through the second stage-one return. Compare stored callbacks, registration packets, file task submissions and the original completion arguments with single dispatches.
+- [ ] **Next offline work.** Follow the file and property workers that consume these submissions. Check whether registrations accumulate, when the stored callbacks run and what happens under queue pressure. Identify what can independently supply the pending `0xc00` bits.
+- [ ] Obtain independent 5DS 1.1.4 evidence for the peer trigger, timing, retries and natural overlap. Check independent watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V43 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V42 notification triggers and timing
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v42-camera-checklist) · [24 simulator screenshots](replay/v42-display-observations.md)
