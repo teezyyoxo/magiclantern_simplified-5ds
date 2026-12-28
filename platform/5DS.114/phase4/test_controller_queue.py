@@ -215,24 +215,24 @@ class Untracked(QueuePath, Regular):
             self.input(0, [BEGIN, INFO], first)
             v.require(self.event_ptr == self.first and power_state(self) == (REQUEST, 0, 0, 1)
                       and self.load(REQUEST+32) == 0x8000, "duplicate changed request")
-        if case in ("canceled", "gui", "controller"):
+        if case in ("unowned", "gui", "controller"):
             self.begin_cancel(flag, False)
         replace = case in ("gui", "controller")
         if replace:
             self.reissue_normal(EXECUTE, first, 0)
         if case == "gui":
             self.forward(self.first)
-        owner = EXECUTE if replace else 0 if case == "canceled" else REQUEST
+        owner = EXECUTE if replace else 0 if case == "unowned" else REQUEST
         v.require(self.queued_count() == 1 and self.load(GUI+12) == int(replace) and
                   not self.fifo and (not owner or self.load(owner+32) == 0x8000),
                   "unexpected state before dispatch")
         self.complete_first(owner)
-        inputs = [0, 4, 0] if replace else {"repeat": [0, 0], "canceled": [0, 4]}.get(case, [0])
+        inputs = [0, 4, 0] if replace else {"repeat": [0, 0], "unowned": [0, 4]}.get(case, [0])
         v.require([p[0] for p in self.posts] == inputs and self.serial_frames == len(inputs) and
                   self.forwarded == [(PROP, 0, OBJ)] and self.load(GUI+12) == int(replace) and
                   not self.handoffs and not self.writes and not self.queued and
                   self.ring() == self.frozen, "unexpected traffic")
-        ack = case in ("canceled", "gui", "controller") and flag and not first
+        ack = case in ("unowned", "gui", "controller") and flag and not first
         self.check_tx([bytes((6, 0, 0, 2, 11, 0))] if ack else [], gui_depth=int(replace))
         v.require(self.notifications == ([0xc0003] if ack else []), "unexpected signal")
         if owner:
@@ -241,7 +241,7 @@ class Untracked(QueuePath, Regular):
             v.require(not self.returned and not self.fifo, "passed ownerless callback boundary")
 
 
-CASES = ("single", "repeat", "canceled", "gui", "controller")
+CASES = ("single", "repeat", "unowned", "gui", "controller")
 
 
 def main(out, rom, dest=None, *, profile=verify_v33):

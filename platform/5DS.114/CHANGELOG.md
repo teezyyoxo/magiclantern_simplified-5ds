@@ -541,3 +541,11 @@ Codex assisted with V31 implementation, builds, tests, screenshots and documenta
 A working stock subscriber finished individual shutdown sequences when completion was supplied. In 16 deliberately overlapping control cases an old callback advanced the replacement with its own GUI record still queued. Hardware reachability remains unknown. The [capture index](phase4/replay/v32-display-observations.md) explains all 46 dark and five partial observations among 247 images. The offline investigation covered 384 new V32 schedules and 76 V31 comparisons. No camera or SD testing took place.
 
 Codex assisted with the V32 implementation, builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-27 • V33 sender and controller timing
+
+[V33](phase4/README.md#v33-shutdown-requests-without-callback-tracking) keeps V32 application behavior and adds 144 controller and 96 sender tests. The original callback could advance a replacement even after a local acknowledgment of cancellation. The tracked path waited for the current callback. An actual peer trace is missing. The simulated manager and state-change packet now have separate storage.
+
+The [capture index](phase4/replay/v33-display-observations.md) records 268 current images and explains 67 blank and five partial frames. The local package matched across four builds. Camera testing remains on hold.
+
+Codex assisted with the V33 simulator, builds, tests, screenshots and documentation under owner direction.

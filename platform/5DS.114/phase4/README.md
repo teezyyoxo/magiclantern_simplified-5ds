@@ -4,7 +4,11 @@ The [ordinary application](#application-compile-and-link-status) now links. Its 
 
 ## V33 shutdown requests without callback tracking
 
-**Camera testing remains on hold.** The local 1.1.4 ROM covers the camera-side serial handlers, property manager and controller. The available files contain no matching other-processor program or captured power conversation. The camera-side sender transmits replies. A simulated peer still chooses which requests to send and when.
+**Camera testing remains on hold.** [Checklist](#v33-camera-checklist) · [268 captures and anomaly review](replay/v33-display-observations.md)
+
+**Canon’s local controller can advance a replacement with an older callback if the peer supplies a cancellation and a new request early.** The local sender can even acknowledge cancellation before that callback returns. V33 does not establish that the real peer sends this sequence.
+
+The local 1.1.4 ROM covers the camera-side serial handlers, property manager and controller. The available files contain no matching other-processor program or captured power conversation. The camera-side sender transmits replies. A simulated peer still chooses which requests to send and when.
 
 ### Startup controls
 
@@ -39,7 +43,7 @@ The 144 schedules vary ARM and Thumb entry, queue position 0 or 511, the initial
 | --- | --- |
 | ![Dark GUI delay](replay/v33-controller-gui.png) | ![Dark controller delay](replay/v33-controller-controller.png) |
 
-The other dark captures show [one request](replay/v33-controller-single.png), [a duplicate](replay/v33-controller-repeat.png) and [cancel without replacement](replay/v33-controller-canceled.png).
+The other dark captures show [one request](replay/v33-controller-single.png), [a duplicate](replay/v33-controller-repeat.png) and [cancel without replacement](replay/v33-controller-unowned.png).
 
 ### What the camera-side sender actually emits
 
@@ -66,12 +70,43 @@ A harness correction separates the simulated 32-byte manager object from the 16-
 | --- | --- | --- |
 | ![Stock GUI, dark](replay/v33-wire-stock-wait-cancel.png) | ![Passive GUI, dark](replay/v33-wire-passive-wait-cancel.png) | ![Tracked surface](replay/v33-wire-tracked-wait-cancel.png) |
 
+### Verification and reproduction
+
+The 144 controller tests comprise 16 single inputs and 32 each for repeated, canceled, delayed GUI and delayed controller cases. Both replacement groups advanced early in all 64 untracked runs. In the separate sender comparison, eight peer schedules × three GUI paths × two entry modes × two display states gave 96 runs. Of the 48 with a replacement, 16 original GUI and 16 passive runs advanced early. All 16 tracked runs waited for the current callback. The counts do not estimate the likelihood of the sequence on a camera.
+
+The earlier replay families ran on V33 in groups. The affected startup and manager groups ran again with the corrected allocation. The two new groups, captures, package and historical report checks ran separately. The 1,452 previous captures were verified against the repository and reused. No prior hardware evidence changed. No camera or SD operations were performed.
+
+All eight files matched across four offline builds, including a fresh archive from the V33 implementation commit. The application core changed only in its version labels relative to V32. The local ignored package is `platform/5DS.114/build/prism-v33/5DS-114-v33-static-menu.BIN` (248,928 bytes). SHA-256 is `d73c9e4c693f618badd8b225f933c443582bdd8636553a8a9678dde0eae67668`. The builds used the local network-disabled toolchain. Only the source, tests, documentation and simulator images are committed.
+
+From `platform/5DS.114`, use Arm GNU 13.3, Ghidra 12.2, Python and Unicorn. Point `PRISM_TREE` at the Prism checkout and `ROM` at the private 1.1.4 ROM1. Keep earlier packages in `build`. Choose fresh `REBUILD` and `CAPTURES` directories.
+
+```sh
+make prism-v33 prism-v33-validate ROM="$ROM"
+make prism-v33-test ROM="$ROM"
+python3 -B phase4/build_v33.py "$REBUILD" "$ROM"
+python3 -B phase4/test_v33_suite.py build "$ROM" "$CAPTURES" --compare "$REBUILD" --jobs 4
+```
+
+The suite reruns history by default. Append `--history "$V32_CAPTURES"` to validate a prior V32 suite root and reuse its images. For only the two new groups run `test_controller_queue.py` and `test_controller_sender.py` under `phase4` with the V33 package directory and ROM path. An optional fresh capture directory selects representative runs.
+
+### Screenshot review for V33
+
+> [!WARNING]
+> **67 blank and five partial frames require review.** Of the blank images, 21 waited for display replies, 11 suppressed the menu, one restored the background, 13 declined to draw during manager controls and 21 came from untracked controller and sender comparisons. Five partial frames show work in progress. The [complete screenshot index](replay/v33-display-observations.md) pairs each anomaly with a rendered control and lists the completed surfaces.
+
+Two cancellations originally shared a screenshot name. The older [rendered cancellation](replay/v33-controller-canceled.png) and the new [dark ownerless stop](replay/v33-controller-unowned.png) now have separate entries. All 268 current images matched the repeat captures. Verification rejected a wrong image at every position, a rename, a missing image and an extra image.
+
 ### V33 camera checklist
 
-- [x] Compare stock GUI, passive and tracked callbacks through the queue.
-- [x] Follow the local replies through serial output, including acknowledgment before replacement.
-- [ ] Verify the complete package, regression results and screenshot index.
-- [ ] Establish the real peer’s policy and resolve startup, event, transfer and media risks before a trial.
+**Camera testing stays on hold.** V8b’s worker marker remains the last physical evidence. The next decision is whether a working manager can reach the untracked state without the injected mask change.
+
+- [x] Render static Shoot and exercise startup, active painting and window retirement offline.
+- [x] Distinguish a repeated request from cancellation followed by replacement. Compare original, passive and tracked dispatch through the controller and local sender.
+- [x] Verify the package, the inherited tests and [all V33 screenshots](replay/v33-display-observations.md).
+- [ ] **Next, check real startup paths that could leave a working subscriber untracked.** Resolve assertion and missing-notification recovery. Either rule out early replacement or keep a delayed callback from advancing it.
+- [ ] Establish the other processor’s cancellation, acknowledgment, re-enable and execute policy. Check missing current events, queue pressure, slot reuse, callback capacity and preemption.
+- [ ] Account for media writes and a lost transfer interrupt after submission. Never infer success or resend an ambiguous command.
+- [ ] Review timing, stack, cache and LCD lifetime. Define stop conditions and recovery before any limited trial.
 
 Codex assisted with V33 under owner direction, including simulator work, testing, captures and documentation.
 
