@@ -71,12 +71,12 @@ class Beyond(Constructed):
         task = 0 if self.clear else 5 if self.failure == "task" else PM_TASK
         # The task never started or was released. Return a modeled failure at
         # the send service. The caller and both assertion paths are stock.
-        prefix.append((STAGE, (task, PM, 14, 0, 1), 5 if self.failure and not accepted else 0))
+        prefix.append((STAGE, (task, self.manager_addr, 14, 0, 1), 5 if self.failure and not accepted else 0))
         if self.failure and not accepted:
             return [*prefix, (ASSERT, (None, None, 0x38), self.assertion)]
         packet = PM+0x800
         return [*prefix, (0xfe3f4510, (32,), packet), (0xfe3f4528, (packet+28, None, 4), self.copy),
-                (STAGE, (task, PM, 0, packet, 32), 0), (0xfe46c376, (), 0x148), bounds,
+                (STAGE, (task, self.manager_addr, 0, packet, 32), 0), (0xfe46c376, (), 0x148), bounds,
                 *calls(0xfe3f4278, 0xfe0fe1cc, 0xfe54b65a, 0xfe0f85d0, 0xfe0f6964,
                        0xfe1ff626, 0xfe17f33a), (0xfe3f43f8, (), 0x14a),
                 (0xfe3f4360, (), 0x14c), (0xfe46c376, (), 0x14e),

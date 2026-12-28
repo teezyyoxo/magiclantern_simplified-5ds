@@ -25,14 +25,15 @@ class Constructed(Timing):
     failure = None
     point = "factory"
 
+    def factory_steps(self, calls):
+        return calls
+
     def signal(self, mask):
         if mask != 0x110:
             return super().signal(mask)
         cpu = self.cpu
-        # Discard both pre-seeded handles from Ordered. Supply memory and
-        # task service returns, then require stock code to publish them.
-        self.store(0x511c, 0)
-        self.store(PM+4, 0)
+        # Require a cold start. Only the constructor may publish the manager.
+        v.require(not self.load(0x511c), "preseeded manager")
         v.require(self.load(SEQ+32) == mask and not self.load(STATE), "not a cold start")
         if self.ten_first:
             super().signal(0x10)
@@ -51,10 +52,10 @@ class Constructed(Timing):
             if self.failure:
                 v.require(not self.posts and self.load(SEQ+32) & 0x100, "early startup signal")
                 return 0
-            v.require(self.load(0x511c) == PM and self.load(PM+4) == PM_TASK and
-                      self.load(PM+8) == self.load(STATE) == MACHINE and
-                      self.load(MACHINE) == self.load(0x35b4) and
-                      cpu.mem_read(MACHINE+8, 24) == words(0, 0x2357, TABLE, 27, 1, 0)
+            v.require(self.load(0x511c) == self.manager_addr and self.load(self.manager_addr+4) == PM_TASK and
+                      self.load(self.manager_addr+8) == self.load(STATE) == self.machine_addr and
+                      self.load(self.machine_addr) == self.load(0x35b4) and
+                      cpu.mem_read(self.machine_addr+8, 24) == words(0, 0x2357, TABLE, 27, 1, 0)
                       and self.load(SEQ+32) & 0x100 and not self.posts,
                       "machine unavailable before startup bit")
             return 0
@@ -78,7 +79,7 @@ class Constructed(Timing):
             if index:
                 create.append((0xfe3f4520, (PM,), 0))
             create.append((LOG, (0x8b, 6, None, 5), 0))
-        self.pending = deque([*create,
+        self.pending = deque([*self.factory_steps(create),
             (0xfe2537ee, (1, 0x14, 0, 0), ready),
             (0xfe2af748, (0xf1, 13, 1, 7, 248), 0),
             (0xfe0f6918, (), 0), (0xfe5e0efc, (), 0),
@@ -104,7 +105,7 @@ class Constructed(Timing):
                       not self.load(0x4914) and not self.load(self.s["lifecycle"]),
                       "unexpected state at failed startup boundary")
             raise GateReached
-        v.require(self.load(STATE) == MACHINE, "missing property machine")
+        v.require(self.load(STATE) == self.machine_addr, "missing property machine")
 
 
 def main(out, rom, dest=None, *, profile=verify_v31):

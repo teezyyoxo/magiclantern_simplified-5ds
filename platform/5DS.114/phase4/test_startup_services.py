@@ -30,6 +30,7 @@ class Parked(Exception):
 
 
 class Ordered(Early):
+    manager_addr = PM
     power_packet = POWER
     order = (0x80, 0x2000, 0x100000)
     missing = None
@@ -54,7 +55,7 @@ class Ordered(Early):
         slot = self.power_packet if index == 3 else PACKET + index * 0x100
         size = 16 + count * 4
         return [(ALLOC, (size,), slot), (COPY, (slot+16, None, count*4), self.copy),
-                (STAGE, (PM_TASK, PM, 3, slot, size), 0)]
+                (STAGE, (PM_TASK, self.manager_addr, 3, slot, size), 0)]
 
     def file_setup(self):
         # File service object, registration and two startup messages.
@@ -137,8 +138,9 @@ class Ordered(Early):
         # Initialized RAM for both the startup and shutdown tables.
         self.copy(0x451c, 0xfeeaac3c, 0xc0)
         self.copy(0x4908, 0xfeeab028, 0x94)
-        self.store(0x511c, PM)
-        self.store(PM+4, PM_TASK)
+        if not getattr(self, "real_constructor", False):
+            self.store(0x511c, PM)
+            self.store(PM+4, PM_TASK)
         self.posts = []
         self.code += [(0xfe0fce88, 0xfe0fcfbe), (0xfe0fcff6, 0xfe0fd098),
                       (0xfe0f08dc, 0xfe0f0aea), (0xfe0f11dc, 0xfe0f1282),

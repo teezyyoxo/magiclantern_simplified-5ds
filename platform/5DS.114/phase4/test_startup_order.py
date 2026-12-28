@@ -14,6 +14,8 @@ POINTS = ("stage0", "stage1", "late")
 
 
 class Timing(Early):
+    machine_addr = MACHINE
+
     def advance(self, index, services):
         if (index, self.point) in ((0, "stage0"), (1, "stage1")):
             self.construct()
@@ -25,7 +27,7 @@ class Timing(Early):
             if self.point == "late":
                 self.construct()
             table = TABLE if self.point == "late" else self.s["actions"]
-            v.require(self.load(MACHINE+16) == table, "unexpected stage-one action table")
+            v.require(self.load(self.machine_addr+16) == table, "unexpected stage-one action table")
 
     def signal(self, mask):
         super().signal(mask)

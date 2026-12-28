@@ -549,3 +549,9 @@ Codex assisted with the V32 implementation, builds, tests, screenshots and docum
 The [capture index](phase4/replay/v33-display-observations.md) records 268 current images and explains 67 blank and five partial frames. The local package matched across four builds. Camera testing remains on hold.
 
 Codex assisted with the V33 simulator, builds, tests, screenshots and documentation under owner direction.
+
+## 2026-12-28 · V34 startup ownership and recovery
+
+- Extended the [host tests](phase4/README.md#v34-startup-ownership-and-recovery) to execute the stock heap constructors, allocator, manager worker, registration callbacks and linked V33 tracking logic. Existing constructor fixtures now require a cold manager slot.
+- Checked 80 completed starts, 16 refused stage posts and 20 nested assertions. Ten [CPU captures](phase4/replay/v34-display-observations.md) matched the known Shoot frame. No firmware code, bootable package or camera milestone changed.
+- Codex assisted with the host-side implementation, analysis, testing, images and documentation for this personal fork.

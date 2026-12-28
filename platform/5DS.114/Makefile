@@ -620,3 +620,9 @@ prism-v33-test:
 	python3 -B phase4/test_v33.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_controller_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_controller_sender.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V34 is a host-only investigation against the pinned V33 package.
+.PHONY: prism-v34-test
+prism-v34-test:
+	python3 -B phase4/test_startup_heap.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_assert.py "$(PRISM_V33_OUT)" "$(ROM)"

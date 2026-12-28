@@ -2,6 +2,71 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V34 startup ownership and recovery
+
+**December 28, 2026 · Offline only · Camera testing stays on hold.** All 40 successful starts with both Canon heaps retained callback tracking. Another 40 controls skipped the secondary pool and also tracked the subscriber. None of these runs required changing the startup callback or its mask. The V33 untracked comparison still depends on a forced condition.
+
+The most important failure occurred earlier. When the simulated queue refused the stage-one post, two more valid notifications did not retry it. The six-key subscriber never registered in those 16 runs. A missing subscriber and a working subscriber outside ML tracking have different consequences.
+
+### What changed in the replay
+
+V34 uses the existing V33 executable. The host tests now run the 1.1.4 heap setup and allocation instructions for the property manager, state machine, buffer, stage-one registration packets, owner records, subscriber tokens and list records. They compare the addresses the ROM returns with the expected allocation sequence. Earlier fixtures provided those addresses directly.
+
+The constructor published the callback and bit 8 with one doubleword store. The replay observed both words at `FE465E78` and no subsequent writes to the pair. The manager handled messages 14 and 0 from stage zero and processed a group-2 kind-13 notice without clearing bit 8. A later kind 0 or 14 cleared it. The tests varied ARM and Thumb loader entry and whether bit `0x10` arrived before or after construction.
+
+| Order of bit 8 relative to `0x200` | Six-key registration | Nested pool | Default-only control |
+| --- | --- | ---: | ---: |
+| First | Before or after GUI startup | 16 | 16 |
+| Last | Before or after GUI startup | 16 | 16 |
+| Last, notifier paused after its callback | Before notifier set its sent flag | 8 | 8 |
+
+In the last row, the simulator saved the notifier's CPU context and stack at `FE465D7A`, ran stage one and all four registrations, then resumed that same instruction. The stock worker handled the pending notice after registration. This is a scheduled interruption. Whether DryOS permits this whole interval on the camera is unknown.
+
+The three earlier clients registered 11, 37 and four keys on the same lists. Two file-service keys, `8000001D` and `8003000B`, also appear in the shutdown registration. The tests checked the forward and backward links and token identities of all 58 nodes across 52 distinct keys. Canon's table was restored on entry to its registration handler. ML already owned the callback before Canon published the token, before the first link and during both stock defaults. The defaults were `FF` for the normal request and `FFFFFFFF` for abort. This covers registration and initial dispatch. The V33 sender comparison separately covers a later cancellation and replacement.
+
+### Failure boundaries
+
+| Model input | Runs | Last verified observation |
+| --- | ---: | --- |
+| Post service returns 5 after the last bit clears | 16 | Mask zero, stage index 1, sent flag 1 and empty modeled queue. Repeating the qualifying kind and then sending the other qualifying kind drained two records without another post. |
+| Manager allocation fails | 4 | Assertion `2DA` entered the registered handler. Its diagnostic property submission triggered `1F2` with the manager still absent. |
+| Task or buffer fails and both sends report failure | 16 | Assertion `38` recurred while sending the diagnostic packet containing property `80030002` and value 29. Cleared and residual task words were tested. |
+
+The assertion tests execute Canon's installation of the handler and follow the second entry past its recursion guard. With a modeled sequencer task and zero context counters, execution reached the kernel task operation at `80000D58`. Replay stops before that operation. No task termination, restart, watchdog recovery or safe power-off was observed. The rejected post models a failure return. Actual queue capacity and the possibility of this return during startup remain open.
+
+### Display evidence
+
+| Nested pool, early completion | Nested pool, interrupted notifier |
+| --- | --- |
+| ![Shoot after early manager completion](replay/v34-nested-first-before.png) | ![Shoot while testing notifier interruption](replay/v34-nested-preempt-before.png) |
+
+[All ten captures](replay/v34-display-observations.md) matched the expected 960 × 540 CPU surface. None was dark or partial. The failure tests stopped before a GUI existed. The captures cannot establish callback ownership or LCD output.
+
+### Reproduction and limits
+
+From `platform/5DS.114` in the Magic Lantern fork, point `ROM` at the private 1.1.4 image and use the verified `build/prism-v33` directory. The tests use Python and Unicorn 2.1.4. No compiler or new camera package is needed for these tests.
+
+```sh
+make prism-v34-test ROM="$ROM"
+# Equivalent direct commands. The optional capture directory must be new.
+python3 -B phase4/test_startup_heap.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_assert.py build/prism-v33 "$ROM"
+```
+
+On this host the two Python entry points ran directly. The ROM digest, stock signature, package and core hashes and replay record are checked through the existing V33 replay tools. All eight existing package files matched the three preserved comparison directories. Each single-file corruption was rejected. No new Arm build, Ghidra run or QEMU session was performed.
+
+The sparse heap model reserves only pages touched by these allocations. Task creation, queue results, lock returns, unrelated services, record frees, payload processing and notification timing are modeled. The default-only control omits the nested-pool call. It does not demonstrate recovery from a failed allocation. Neither the actual first boot allocation history nor every possible ordering has been established.
+
+### V34 camera checklist
+
+- [x] Check allocator provenance, earlier registrations, shared lists and the interval before the sent flag on the selected cold-start path.
+- [x] Distinguish a late notification, a rejected stage post and recursive assertion handling.
+- [ ] **Next, follow the sequencer post into the DryOS queue with its actual startup depth.** Determine when a failed post is reachable and what happens after the kernel task operation. Keep the failure cases separate from ordinary startup.
+- [ ] Bound preemption and callback ownership under queue pressure, lost events, reused GUI records and exhausted callback slots. The other processor's cancellation and execute policy remains unknown.
+- [ ] Review media completion, ambiguous transfers, live memory, cache and LCD lifetime, and independent recovery criteria. V8b remains the latest hardware evidence.
+
+Codex assisted with the V34 tests, analysis, screenshots and documentation for the personal fork. No upstream submission or camera test was performed.
+
 ## V33 shutdown requests without callback tracking
 
 **Camera testing remains on hold.** [Checklist](#v33-camera-checklist) · [268 captures and anomaly review](replay/v33-display-observations.md)
