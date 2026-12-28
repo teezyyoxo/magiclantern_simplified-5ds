@@ -39,8 +39,40 @@ All 20 V32 failure comparisons reached the same assertion boundaries as V31. All
 
 The constructor tests start with the completion words unset. Older isolated GUI and registration replays that omit the constructor now supply its successful pair explicitly for the V32 package. Those replays cannot establish that the factory actually ran.
 
-- [x] Recheck the stock failure boundaries and normal startup on the V32 build.
-- [ ] Separate an accepted post from the completion needed to advance startup.
+### The missing completion
+
+**Successful sends do not release the next stage.** In 16 additional task or buffer failure schedules, both stock sends were deliberately given successful returns. After the independent 0x200 completion, the startup sequencer still waited for 0x8. Four healthy starts with the manager notification withheld also waited. None of the 20 runs posted stage one, registered the subscriber, opened a GUI queue or started a normal request. The simulation stops at this wait. There is no timeout or recovery claim.
+
+On the successful path, the constructor supplies the receive callback at 0xfe465d3f. We scheduled notification group 2, with kind 0 or 14. The registered routine called the startup completion handler with 0x8, then queued its own kind-10 record. The stock manager consumed that record with the payload service modeled. If 0x200 had already arrived, stage one was posted before the notifier stored its separate sent flag at 0x5118. Waiting for that flag inside stage one would introduce another ordering dependency.
+
+All 32 successful schedules reached the expected replacement callback. The two registration schedules cover before GUI dispatch and during first paint. The four images vary the notification and which startup bit arrived last.
+
+| Notification | 0x8 first | 0x8 last |
+| --- | --- | --- |
+| Group 2, kind 0 | [Shoot](replay/v32-completion-0-first.png) | [Shoot](replay/v32-completion-0-last.png) |
+| Group 2, kind 14 | [Shoot](replay/v32-completion-14-first.png) | [Shoot](replay/v32-completion-14-last.png) |
+
+### Shutdown after successful initialization
+
+A further 96 runs combined that startup with the normal replacement and abort paths. Each row covers 16 schedules across the two entry modes, two manager notifications, both startup bit orders and both display states. The normal path delivered the older controller reply after the replacement.
+
+| Condition | Observed boundary |
+| --- | --- |
+| [No execute request](replay/v32-power-silent.png) | No transfer submitted |
+| [File service still busy](replay/v32-power-busy.png) | Waited for media, no transfer submitted |
+| [Execute and completion](replay/v32-power-execute.png) | One normal handoff |
+| [Normal interrupt lost](replay/v32-power-lost.png) | One handoff, Canon assertion |
+| [Abort and completion](replay/v32-power-abort.png) | One abort handoff, normal callback tracking stayed idle |
+| [Abort interrupt lost](replay/v32-power-abort-lost.png) | One handoff, Canon assertion |
+
+| Normal completion | Missing completion |
+| --- | --- |
+| ![Menu retained after successful modeled transfer](replay/v32-power-execute.png) | ![Same retained menu at the assertion](replay/v32-power-lost.png) |
+
+These are retained CPU frames. The active controller, media, queue and transfer assertions distinguish the outcomes. The tests supply scheduling and service responses. They cannot establish physical power-off.
+
+- [x] Verify blocked and successful manager notifications and repeat the normal and abort transfer checks.
+- [ ] Force the missing startup signal in a separate control to inspect V32’s behavior if the GUI becomes reachable.
 
 Codex assisted with V32 under owner direction, including implementation, testing, screenshots and documentation.
 

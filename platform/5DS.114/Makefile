@@ -605,3 +605,5 @@ prism-v32-validate:
 	python3 -B phase4/verify_v32.py "$(PRISM_V32_OUT)" "$(ROM)"
 prism-v32-test:
 	python3 -B phase4/test_v32.py "$(PRISM_V32_OUT)" "$(ROM)"
+	python3 -B phase4/test_manager_completion.py "$(PRISM_V32_OUT)" "$(ROM)"
+	python3 -B phase4/test_manager_power.py "$(PRISM_V32_OUT)" "$(ROM)"

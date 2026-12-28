@@ -65,7 +65,7 @@ class Constructed(Timing):
             (0x10ea, (32,), MACHINE),
             (0xfe2e129c, (), 0), (0xfe2e1320, (), 0), (0xfe3074e4, (), 0),
             (0xfe464784, (1, 1600), PM+0x100),
-            (0xfe54b804, (), 0), (0xfe46c150, (), 0),
+            (0xfe54b804, (0xfe465d3f, 0), 0), (0xfe46c150, (), 0),
             *[(0xfe46587a, (), 0)]*5]
         if self.failure:
             # The failed allocation, task or buffer return comes from the
