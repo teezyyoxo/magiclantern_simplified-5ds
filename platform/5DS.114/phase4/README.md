@@ -2,6 +2,109 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V49 startup requests and completion
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v49-camera-checklist) · [8 simulator screenshots](replay/v49-display-observations.md)
+
+**The earlier `0x80` wait remained pending in both recovery tests.** A second FileMgr callback uses the same bit, but startup has to pass the earlier wait before it can request that callback. The timer and media reply examined here advance a separate shutdown sequence.
+
+**A successful semaphore wake can coexist with an uninitialized device.** When the ready bit first appeared on read 40,000 or stayed clear throughout, the device flag stayed clear. The task still woke startup. The simulated menu appeared in both cases.
+
+**The larger registration burst still had ample queue space.** With eight additional defaults, the ordinary replay used 25 slots before the count and peaked at 32 of 2,000. Only a deliberately held dispatch put prepare ahead of the count in the worker test. A natural delay remains unconfirmed.
+
+### External inputs and local sends
+
+The primary image contains both receivers and several senders. The external processors were absent. The tests use supplied records and clock edges and never open a physical transport.
+
+| Path | Reproduced on the primary processor | What remains unknown |
+| --- | --- | --- |
+| Group 2 serial request | Stage zero queued kind 0. A supplied request interrupt and three word interrupts shifted out six bytes. The transmit cursor advanced once. There was no manager notification from transmission alone. | Whether a 5DS peer answers with kind 13 and in which order. |
+| Group 2 presence | The same synthetic 44-byte kind-13 frame reached the drive owners after transmission, while the request was queued, and with the sender gate disabled. Both modeled drives replied. | The receiver accepts all three schedules. Actual peer behavior could restrict them. |
+| Property IPC | The V48 receiver processed two synthetic group-zero records. A separate transport callback produced event 35. Before listener installation the event populated a buffer with no send. Repeating it after installation reached `0x4807` with 1,472 bytes. | No reply with identifier `0x4006` or `0x4007` was observed. |
+
+The serial request matches the initialization request in the 70D reference in `qemu-eos/hw/eos/mpu_spells/70D.h` at `4b667a1d3c08ab7a55835d15ddbd884fa754946d`, lines 5–8. That script includes kind 14 before kind 13. It suggests an order to check on the 5DS. The reference model and the supplied V49 presence schedules are separate evidence.
+
+The IPC replay executes the transport registration fragment, event handler, stage-one listener construction and list dispatch. It supplies a memory-backed read, two alternative service states and an outbound service return. The startup mask stayed at `0x102080` across the later event. The earlier `0x4006` path contributes `0x10` before stage zero, so the stage-one listener cannot initiate that prerequisite in this startup order. The inbound words, startup signal order and transport events were scheduled separately. No live key 2 format or peer retry was inferred.
+
+### Device poll and semaphore
+
+The priority-17 task now executes device initialization inside the V48 semaphore-wake test. Each trial starts with the sequencer blocked. The task samples bit 16 of a simulated input, counts the sample and evaluates the two count boundaries before testing its value.
+
+| First ready sample | Delay service with argument 100 | Initialization flag | Outer waiter |
+| --- | --- | --- | --- |
+| 1 or 19,999 | Skipped | Set | Woke |
+| 20,000 | Called even on this ready sample | Set | Woke |
+| 20,001 or 39,999 | Called | Set | Woke |
+| 40,000 or never | Called | Clear | Woke |
+
+On the successful path the test checked a second input, 19 calls to the device service and the inner semaphore take with argument 100. In the 20,001 case that take returned a supplied status 9 and the flag was still set. Re-entry after success skipped the poll. The last two cases exited before the device service calls. The outer give followed the return in every case. Poll counts cannot establish elapsed time or whether the real device finishes before the one-second startup deadline.
+
+### FileMgr queue pressure
+
+The replay installs eight four-byte owners from the serial tables before the 37-key subscription. The rows cover three presence values, three status values and two other defaults. The prior 23 delivered defaults include one synchronous string copy. With the eight additions the subscriber queued 30 defaults. Initialization and prepare brought the total to 32. All 40 worker messages, including eight manager messages, were consumed and released.
+
+| Schedule | Slots occupied before count | Outcome |
+| --- | ---: | --- |
+| Ordinary or CPU interrupt mask only | 25 | Count completed first |
+| Dispatch released before initialization | 25 | Count completed first |
+| Dispatch released between initialization and prepare | 26 | Count completed first |
+| Dispatch released after prepare | 27 | Earlier `0x80` remained pending |
+
+No slots were prefilled. Even one delivery for each of the 37 keys, less the synchronous copy, plus the two startup sends would use at most 38 slots in this single registration pass. This bound excludes previous occupancy, repeated publications, other producers and retries. The positions above depend on the selected owners and reconstructed task schedule. The V48 full-queue control remains a separate test.
+
+### Which wait receives 0x80
+
+1. Startup waits for the count and other stage-one completions before it can post stage two. Both stage-two clients must finish before stage three.
+2. With registration before prepare, the stage-three handler queued FileMgr message 3 with the same callback and bit as the earlier count. A helper cleared `0x4000`, leaving `0x80` of the new `0x4080` wait. The file worker checked drive readiness, entered state 3 and posted stage four through its callback.
+3. With the count delivered late, startup had posted only stages zero and one. The replay entered the separate abort handler and supplied the timer and media callbacks in both orders. The first posted to the abort queue. The second found its bit already clear. The startup queue stayed empty and its earlier `0x80` stayed set.
+
+The abort entry, timer delivery and media return are controls. No autonomous recovery was observed. An additional shutdown request callback uses a third sequencer in the inspected code.
+
+### V49 validation and screenshots
+
+| Test | Starts | Verified menus | Expected pending `0x80` |
+| --- | ---: | ---: | ---: |
+| Incoming records and transport producer | 96 | 48 | 48 |
+| Serial request and presence | 48 | 48 | 0 |
+| Device initialization | 112 | 112 | 0 |
+| Worker queue pressure | 80 | 64 | 16 |
+| Later and independent completions | 96 | 64 | 32 |
+| **Total** | **432** | **336** | **96** |
+
+Each scenario covers both heap configurations, ARM and Thumb entry, two earlier completion orders and two startup notice kinds. The five tests isolate different paths. The expected waits use deliberately late registration or a dispatch hold. Polling success and menu rendering are checked independently.
+
+| Early defaults, no drive present | Defaults between sends, first drive replied |
+| --- | --- |
+| ![Shoot after early defaults](replay/v49-nested-early.png) | ![Shoot after the modeled drive reply](replay/v49-nested-drive-middle.png) |
+
+All [eight screenshots](replay/v49-display-observations.md) have identical pixels. The callback and mask checks distinguish the paths. Both runs matched by log and PNG bytes. Review verified both V48 parent trees, 3,620 V34–V48 starts, 190 prior captures and 52 inherited test groups. Eight V33 files matched three earlier builds. All eight single-file corruptions, 15 altered test observations and missing, extra, renamed or substituted screenshots were rejected.
+
+### Reproduce V49
+
+Use Python 3, Unicorn 2.1.4, the verified V33 package and private 5DS 1.1.4 ROM1. Run from `platform/5DS.114` in the Magic Lantern fork. Use a fresh capture directory. Windows validation used the individual commands.
+
+```sh
+make prism-v49-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_producer.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_notice.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_poll.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_volume.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_later.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V49 camera checklist
+
+- [x] Revalidate V48, earlier startup and display checks, V33 identity and rejection tests.
+- [x] Trace the stage-zero serial request and test supplied presence before and after transmission. Trace event 35 through the `0x4807` listener.
+- [x] Exercise both poll boundaries and separate device initialization from the outer semaphore wake.
+- [x] Measure the larger registration burst with no prefill. Check later FileMgr and shutdown callbacks against the earlier wait.
+- [ ] **Next offline work.** Seek 5DS-specific peer evidence for `0x4006`, `0x4007` and kind 13. Check key 2 format, retries and order. Follow the worker after the one-second deadline, repeated publications and the remaining FileMgr owners. Look for an independent stage-one completion or a natural delay through prepare.
+- [ ] Resolve natural overlap, peer timing, independent `0xC00` delivery after a duplicate, watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V49 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V48 incoming properties and dual drives
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v48-camera-checklist) · [8 simulator screenshots](replay/v48-display-observations.md)

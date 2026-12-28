@@ -26,6 +26,7 @@ START = [(0x203c, 0x20b0), (0x1c90, 0x1ca0), (0x80000b88, 0x80000c28),
 
 class Traffic(Tasks):
     scenario = "normal"
+    queued_defaults = 22
     both = False
     early = False
     pausing = False
@@ -189,7 +190,7 @@ class Traffic(Tasks):
         self.cut = {"before": 0, "between": 1, "after": 2}.get(self.scenario)
         self.register_subscriber()
         v.require(self.entries == [(PM_ENTRY, a) for a in early+packets]
-                  and self.load(FQUEUE+16) == 2000+((22+(self.cut or 0)) << 16), "registrations")
+                  and self.load(FQUEUE+16) == 2000+((self.queued_defaults+(self.cut or 0)) << 16), "registrations")
         self.early = False
         self.native_code = list(START)
         self.base_code = len(self.code)
@@ -198,15 +199,16 @@ class Traffic(Tasks):
         self.timing = ("early", "between", "late")[self.cut or 0]
         for msg in pair[self.cut or 0:]:
             Defaults.call(self, STAGE, (FILE, *msg), 0)
-        v.require(self.load(FQUEUE+16) == 2000+(24 << 16), "file queue")
+        total = self.queued_defaults + len(pair)
+        v.require(self.load(FQUEUE+16) == 2000+(total << 16), "file queue")
         self.check_file()
         direct = 8-int(self.delay_start)-(2 if self.cut is not None else 0)
         v.require(self.activated == [(MANAGER, 1), (FILE_THREAD, 1)]
                   and self.started == [(MANAGER, PROP), (FILE_THREAD, FILE)]
                   and self.direct == [OWNER]*direct
                   and self.switches == [MANAGER, OWNER]*(direct+1)+[FILE_THREAD]
-                  and len(self.entries) == len(self.released) == 32
-                  and set(self.released) == set(range(PROP+0x4010, PROP+0x4210, 16))
+                  and len(self.entries) == len(self.released) == total+8
+                  and set(self.released) == set(range(PROP+0x4010, PROP+0x4010+16*(total+8), 16))
                   and self.load(PQUEUE+16) == 512 and self.load(FQUEUE+16) == 2000
                   and not self.load(OWNER+72) >> 24, "task history")
 

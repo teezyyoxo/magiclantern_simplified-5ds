@@ -714,3 +714,12 @@ prism-v48-test:
 	python3 -B phase4/test_startup_incoming.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_dual.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_registration.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V49 checks local sends, device polling, worker traffic and completion ownership.
+.PHONY: prism-v49-test
+prism-v49-test:
+	python3 -B phase4/test_startup_producer.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_notice.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_poll.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_volume.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_later.py "$(PRISM_V33_OUT)" "$(ROM)"

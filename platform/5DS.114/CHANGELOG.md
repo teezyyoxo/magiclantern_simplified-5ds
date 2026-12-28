@@ -655,3 +655,11 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Tested [registration waits and retry](phase4/README.md#registration-waits-and-retry) across 80 starts. A supplied full queue caused a blocking retry. The ordinary replay had spare capacity.
 - Updated the [checklist](phase4/README.md#v48-camera-checklist) and added [8 simulator screenshots](phase4/replay/v48-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V49 startup requests and completion
+
+- Traced [local sends](phase4/README.md#external-inputs-and-local-sends) through the serial ring and event 35. External timing is still open.
+- Checked the [initialization poll](phase4/README.md#device-poll-and-semaphore) at both boundaries and [queue pressure](phase4/README.md#filemgr-queue-pressure) with eight additional owners.
+- Separated the [later FileMgr wait and shutdown callbacks](phase4/README.md#which-wait-receives-0x80) from the earlier count. Across 432 starts, 336 reached verified menus and 96 retained the expected wait.
+- Updated the [checklist](phase4/README.md#v49-camera-checklist) and added [8 simulator screenshots](phase4/replay/v49-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
