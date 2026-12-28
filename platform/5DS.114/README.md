@@ -2,6 +2,12 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V40 startup request and peer timing
+
+[V40](phase4/README.md#v40-startup-request-and-peer-timing) followed the outgoing ring request through the IPC task. The receive interrupt could queue event 29 before local event 28 when supplied a complete message. Transfer completion alone left the resource callback waiting. Natural peer timing and retries remain unknown.
+
+[Updated checklist](phase4/README.md#v40-camera-checklist) · [16 simulator screenshots](phase4/replay/v40-display-observations.md) · **Camera tests remain on hold.**
+
 ## V39 resource events and worker wake-up
 
 [V39](phase4/README.md#v39-resource-events-and-worker-wake-up) traced the first local event, a registered peer response, both side queues and the worker’s blocked receive. A peer message that arrived before readiness needed another input. The file service installed the tested second-side sender only after stage one. Automatic recovery remains unverified.

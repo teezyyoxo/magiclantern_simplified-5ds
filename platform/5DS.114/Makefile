@@ -657,3 +657,9 @@ prism-v38-test:
 prism-v39-test:
 	python3 -B phase4/test_startup_resource.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_reentry.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V40 follows the ring request, receive interrupts and transfer completion.
+.PHONY: prism-v40-test
+prism-v40-test:
+	python3 -B phase4/test_startup_request.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_transfer.py "$(PRISM_V33_OUT)" "$(ROM)"

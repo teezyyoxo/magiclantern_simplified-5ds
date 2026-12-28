@@ -105,6 +105,9 @@ class Ordered(Early):
         v.require(self.load(SEQ+32) == pending ^ mask and
                   self.posts == ([index] if mask == pending else []), "premature startup post")
 
+    def run_stage(self, start):
+        self.cpu.emu_start(start, STOP, count=5000)
+
     def advance(self, index, services):
         def receive(q, dest, wait):
             v.require(self.posts == [index], "unexpected startup stage")
@@ -124,7 +127,7 @@ class Ordered(Early):
             cpu.reg_write(UC_ARM_REG_LR, STOP | 1)
             start = 0xfe0fce89
         self.stop_at = RECV
-        cpu.emu_start(start, STOP, count=5000)
+        self.run_stage(start)
         self.stop_at = None
         v.require(cpu.reg_read(UC_ARM_REG_PC) == RECV and not self.pending and
                   self.load(SEQ+28) == index+1, "startup did not block at receive")

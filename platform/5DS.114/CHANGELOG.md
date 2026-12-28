@@ -589,3 +589,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Followed 32 early arrivals through 5,910 quiet ticks and 96 wake-ups without progress. A forced second-side request worked, but its file-service registration followed stage-one delivery.
 - Added the [updated checklist](phase4/README.md#v39-camera-checklist) and [16 simulator screenshots](phase4/replay/v39-display-observations.md). The V33 package is unchanged and camera tests remain on hold.
 - Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V40 startup request and peer timing
+
+- Checked [eight request schedules](phase4/README.md#v40-startup-request-and-peer-timing) across 256 starts. The receive interrupt queued event 29 first in 96 cases with supplied early traffic.
+- Traced 32 transfer completions. The resource callback remained pending until a separate notification arrived. Natural peer timing and retries remain open.
+- Added the [updated checklist](phase4/README.md#v40-camera-checklist) and [16 simulator screenshots](phase4/replay/v40-display-observations.md). The V33 package is unchanged and camera tests remain on hold.
+- Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.

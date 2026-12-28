@@ -2,6 +2,76 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V40 startup request and peer timing
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v40-camera-checklist) · [16 simulator screenshots](replay/v40-display-observations.md)
+
+**The primary processor can accept an early message. Whether the peer actually sends one that early is unknown.** DryOS switched to the interprocessor task inside the outgoing call. That task issued the request descriptor before startup posted local event 28. When we supplied a complete `0x201c` notification in that interval, the installed interrupt handler queued event 29 first. In the split test the last word arrived after event 28, so the queue order reversed.
+
+**The transfer acknowledgement and the resource notification are separate.** The transfer can finish and release its job while resource bit `0x200` remains outstanding. The primary image and these runs establish no requirement for the peer to answer `0x4802` with `0x201c`. We have no measured peer latency or evidence of a peer retry policy.
+
+### Following the outgoing request
+
+1. Stage zero registers three handlers, including the one for `0x201c`. It reads the ring pointer and length and calls the request service with key `0x4802`. The replay uses a synthetic 4,096-byte ring. The native getter returns the pointer first and the length second. The previous stand-in had those outputs reversed behind a modeled send. V40 runs the getter for this call.
+2. The request service allocates a 48-byte job. A post wakes the priority-14 IPC task while the priority-25 startup task is still inside the call. IPC events 1 and 3 produce a `0xfff2` command containing a 28-byte descriptor. All 16 writes reached the simulated port before the startup task returned from its call.
+3. The sender waits on a semaphore with a 30-second timeout argument. With completion delayed, the sender blocked, DryOS resumed startup and startup posted event 28. Supplying interrupt `0x8a` released the sender. The tests model the clock and deadline service here. They do not run out that timeout.
+4. A different interrupt, `0x35`, accepts incoming control words. The test supplied the key, length and two halves of a four-byte value. Only the last word reached the registered handler and queued event 29. The worker processes the queue after stage zero returns.
+
+### Arrival and retry checks
+
+Each row covers 32 combinations of entry mode, heap setup, stage-zero bit order, serial order and which client finishes first. The replay supplies the incoming traffic in every row.
+
+| Schedule | First two resource events | Observation |
+| --- | --- | --- |
+| Inside send | 29, 28 | A complete message arrived before the IPC semaphore wait. Quiet timer expiry left startup waiting. A second input allowed progress. |
+| At return | 29, 28 | The message arrived after the send returned. A quick second input set a pending flag. The 110 ms timer queued the final visit. |
+| Sender waiting | 29, 28 | The sender was blocked. The notification reached startup before the local post. A second input after expiry allowed progress. |
+| Split message | 28, 29 | Three words arrived inside the send. The final word arrived after the local post. The first notification succeeded. |
+| Delayed completion | 28, 29 | Startup posted the local event while IPC waited. Send completion added no resource event. |
+| Busy port | 28, 29 | Three busy reads before each ready read increased the poll count from 16 to 64. The port still received exactly 16 writes. |
+| Quiet peer | 28, 29 | The worker handled 28. After 110 clock ticks it still needed an input. |
+| Allocation declined | 28, 29 | The request returned 5 and logged the error. Event 28 still ran. We supplied an independent notification after 110 ticks. |
+
+Across **256 starts**, the sequencer attempted the ring request once per start. There were 224 descriptors, 32 allocation declines, 5,120 ready checks and 3,584 writes. The next three stage-zero requests had different keys and their services remain modeled. The 352 supplied notifications produced 96 early returns. In those 96 cases the first notification left the callback pending and the replay supplied another. The worker ran 640 times. All starts delivered stage one once with the stated inputs.
+
+### Transfer completion controls
+
+In **32 additional runs**, the serial notices and event 28 had already finished. We supplied transfer control `0xfff3`, two DMA interrupts and acknowledgement `0xfff4`. In 16 runs the acknowledgement preceded the second DMA interrupt. In the other 16 the IPC task blocked until the acknowledgement arrived. Both orders advanced through IPC events 1, 3, 5, 6 and 8, released the job and returned the transport to idle.
+
+Each run then spent 110 ticks, or 1.1 modeled seconds, with bit `0x200` still set. No new descriptor, resource event or startup retry appeared. Supplying `0x201c` completed the resource callback each time. The comparison covers a bounded interval and the selected tasks. The replay supplies device inputs, storage, task records, the first return frame and selected services. It omits part of the resource calculation. The DMA registers are simulated and no data moved between processors.
+
+### V40 simulator screenshots
+
+| Early input with a later repeat | Split message completed after the local post |
+| --- | --- |
+| ![Shoot after an early input and a supplied repeat](replay/v40-nested-inside.png) | ![Shoot after the split message](replay/v40-fallback-split.png) |
+
+The [gallery](replay/v40-display-observations.md) covers all eight schedules and both heaps. The identical final menus verify rendering after progress. Queue order and timing come from the execution checks.
+
+### Reproduce V40
+
+From `platform/5DS.114` in the Magic Lantern fork, use the verified V33 package, private EOS 5DS 1.1.4 ROM1, Python 3 and Unicorn 2.1.4. Choose a fresh capture directory. We used the individual commands on Windows.
+
+```sh
+make prism-v40-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_request.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_transfer.py build/prism-v33 "$ROM"
+```
+
+Both V40 logs and all 16 images matched on repeat. The 1,204 V34–V39 cases and 72 earlier screenshots matched their saved results. We repeated V39 after extracting the stage runner. All 52 inherited test groups passed. The eight V33 files matched three comparison builds, each single-file corruption was rejected and the 268 V33 image checks passed.
+
+### V40 camera checklist
+
+- [x] Reproduce V39 and the earlier startup, package and display checks.
+- [x] Trace the outgoing ring request, IPC scheduling, readiness polling, blocked send and the installed receive interrupt.
+- [x] Test complete and split arrivals, a quiet peer, declined allocation and explicit repeats. Separate transfer completion from resource notification in both acknowledgement orders.
+- [ ] **Next, establish what produces `0x201c`.** Check whether ring contents or later startup requests cause the peer to send it. Seek independent timing and retry evidence. The early ordering is possible on the receiving side.
+- [ ] Follow the remaining resource calculation, queue pressure, repeated stages and callback ownership. Establish independent watchdog or reset-cause evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V40 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V39 resource events and worker wake-up
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v39-camera-checklist) · [16 simulator screenshots](replay/v39-display-observations.md)
