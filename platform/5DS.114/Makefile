@@ -651,3 +651,9 @@ prism-v37-test:
 prism-v38-test:
 	python3 -B phase4/test_startup_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_supervision.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V39 runs the resource worker and independent traffic checks on V33.
+.PHONY: prism-v39-test
+prism-v39-test:
+	python3 -B phase4/test_startup_resource.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_reentry.py "$(PRISM_V33_OUT)" "$(ROM)"

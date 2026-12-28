@@ -125,6 +125,7 @@ class Clock:
 
 
 class Worker(Clock, Sources):
+    initial_depth = 0
     irq_point = None
     log_enabled = False
     dispatching = False
@@ -201,7 +202,8 @@ class Worker(Clock, Sources):
         self.expiries, self.polls = [], []
         v.require(self.load(OBJECT+4) == TASK and self.load(OBJECT+8) == MACHINE
                   and self.load(TASK+16) == HANDLE and self.load(TASK+20) == 0xfe40f7d7
-                  and self.load(QUEUE+16) == 200 and self.load(QUEUE+20) == DATA
+                  and self.load(QUEUE+16) == 200+(self.initial_depth << 16)
+                  and self.load(QUEUE+20) == DATA
                   and self.load(MACHINE+16) == 0xfe9f0518 and self.load(MACHINE+24) == 2
                   and self.load(0x7654) == MACHINE, "worker creation")
         for i, capacity in enumerate((6, 3)):

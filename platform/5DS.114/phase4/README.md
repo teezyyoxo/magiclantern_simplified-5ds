@@ -2,6 +2,79 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V39 resource events and worker wake-up
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v39-camera-checklist) · [16 simulator screenshots](replay/v39-display-observations.md)
+
+**The first local resource event is 28.** It sets the readiness flag. In V38 the replay supplied event 29 and skipped this check. V39 follows the actual local post and the registered peer callback that can supply event 29. When the peer event ran first, the worker armed its timer, found the flag clear and returned with its completion callback still installed. The subsequent event 28 set readiness but did not call that callback.
+
+**We found no automatic recovery in the tested interval.** A second peer input could allow progress. A request from the second side queue could also finish the callback when we supplied it directly. The file service registered that sender only after stage one had already been delivered. The replay therefore provides no evidence that this registration can rescue a start waiting for stage one.
+
+### Event order and worker wake-up
+
+Stage zero registers three peer callbacks. The replay supplies incoming messages to the dispatcher. The handler for key `0x201c` keeps the low four bits of the supplied word, releases the input buffer and queues event 29. A key absent from the test registry added no work. Separately, stage zero posts event 28 after its outgoing request. We supplied the timing of the incoming message and modeled the outgoing service. The peer’s actual sending behavior remains unknown.
+
+The worker checks the six-entry side queue, then the three-entry side queue, then dispatches the main message. Both tested side producers posted their request to a side queue and sent a separate event 39 to the main inbox. The side post alone left the main receiver blocked. In the waiting cases DryOS wrote the envelope pointer directly into the waiting worker’s stack, switched tasks, ran the action and switched back when the worker blocked again. The main ring cursors did not advance during the handoff.
+
+| Schedule | Main inbox events in processing order | What the trace showed |
+| --- | --- | --- |
+| Buffered | 28, 29 | The peer event waited behind the local event. Readiness was set when the selector ran. |
+| Waiting | 28, 29 | The worker blocked after event 28. The peer event woke it. |
+| First side | 28, 39, 29 | The type 14 request ran through action 0. The peer event then completed the resource notification. |
+| Second side | 28, 39 | The supplied type 9 request ran through action 5 and reached the selector without event 29. |
+| Both sides | 28, 39, 39, 29, 29 | Both side actions ran on the first wake message. A timer supplied the last event. |
+| Reverse side arrival | 28, 39, 39, 29, 29 | The worker polled the first side before the second even when the second arrived earlier. |
+| Early peer, quiet expiry | 29, 28, 29 | Expiry at 110 modeled ms queued nothing. A later peer message allowed completion. |
+| Early peer, quick repeat | 29, 28, 29, 29 | The repeat set the pending flag before expiry. The timer queued the final visit. |
+
+Each row covers 32 combinations of entry mode, heap setup, stage-zero bit order, serial message order and which client completes first. **All 256 starts delivered stage one once** with the stated inputs. The tests counted 832 visits, 128 direct handoffs, 64 early returns and 384 expiries. The sequencer received stages 0 through 4 in order. Resource and serial completion consumed `0x200` and `0x8` respectively.
+
+### Independent recovery checks
+
+In 32 additional runs the serial notices had already finished. The peer event preceded readiness. We let the resource worker block with only `0x200` outstanding. The timer expired and the worker stayed asleep. One observation lasted 2,500 ticks and 31 lasted 110 ticks each, totaling 5,910 interrupts before further input. The longest interval represents 25 modeled seconds.
+
+| Further input | Observed result |
+| --- | --- |
+| Registered peer keys `0x2009` and `0x200a` in both orders | Events 10 and 11 woke the worker. With the supplied zero words, they updated the simulated output and left the completion pending. |
+| First side request | The worker handled the request and returned to sleep. The bit and callback remained unchanged. |
+| Explicit second side request | The worker reached the selector, consumed the callback and posted stage one. Only then did we observe the file service install this sender. |
+
+Across the first two rows, **96 wake-ups left startup waiting**. The last row is a positive control for the software path. No independent trigger was demonstrated. These tests concern an outstanding resource notification. The nested assertion in V38 suspended the sequencer itself with both bits outstanding. The two conditions are distinct.
+
+Task records, the first lower-priority return frame, storage, peer messages, device inputs and service results are supplied. The worker runs the readiness branch and selected completion tail. The replay still skips the middle of the resource calculation, models the outgoing peer service and has no physical watchdog. The simulated output writes provide no reset cause. Neither these runs nor the earlier V7b lamp record establish a hardware restart.
+
+### V39 simulator screenshots
+
+| Worker resumed from a blocked receive | Early peer followed by a deferred visit |
+| --- | --- |
+| ![Shoot after the direct handoff](replay/v39-nested-waiting.png) | ![Shoot after the timer delivered a repeat](replay/v39-nested-repeat.png) |
+
+The [gallery](replay/v39-display-observations.md) pairs the eight schedules with both heap setups. The images verify the final menu. The event order, pending masks and context switches come from the execution checks.
+
+### Reproduce V39
+
+Use the private EOS 5DS 1.1.4 ROM1 and the verified V33 package in the Magic Lantern fork. From `platform/5DS.114`, use Python 3 and Unicorn 2.1.4. We used the individual commands on Windows. The optional capture directory must be new.
+
+```sh
+make prism-v39-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_resource.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_reentry.py build/prism-v33 "$ROM"
+```
+
+The 288 V39 cases reproduced both logs and all 16 images. The 916 V34 through V38 cases matched their saved logs and 56 screenshots. We repeated V38 after extending the shared queue check. All 52 inherited test groups passed. The eight V33 files matched across three comparison builds. Each single-file corruption was rejected and the 268 V33 images passed their pinned checks.
+
+### V39 camera checklist
+
+- [x] Review and reproduce V38 and the preceding startup, package and display tests.
+- [x] Trace local and peer event producers, the readiness check, two nonempty side queues and blocked receive through a task switch.
+- [x] Test both early peer schedules and independent traffic. Verify when the file service installs the second-side sender.
+- [ ] **Next, trace the outgoing startup request and peer response timing.** Determine whether a peer reply can precede event 28, whether the peer retries and which other resource actions can run before stage one.
+- [ ] Follow the omitted resource calculation, ordinary queue pressure, repeated stages and callback ownership. Establish independent watchdog or reset-cause evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and establish recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V39 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V38 resource worker and timer scheduling
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v38-camera-checklist) · [10 simulator screenshots](replay/v38-display-observations.md)

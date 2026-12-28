@@ -582,3 +582,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Checked 20 suspensions through 9,180 timer interrupts with deadline and panic controls. Independent hardware recovery remains unverified.
 - Added the [updated checklist](phase4/README.md#v38-camera-checklist) and [ten simulator screenshots](phase4/replay/v38-display-observations.md). The V33 package is unchanged and camera tests remain on hold.
 - Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V39 resource events and worker wake-up
+
+- Checked [eight event schedules](phase4/README.md#v39-resource-events-and-worker-wake-up), both nonempty side queues and 128 direct worker handoffs. All 256 starts completed with the supplied inputs.
+- Followed 32 early arrivals through 5,910 quiet ticks and 96 wake-ups without progress. A forced second-side request worked, but its file-service registration followed stage-one delivery.
+- Added the [updated checklist](phase4/README.md#v39-camera-checklist) and [16 simulator screenshots](phase4/replay/v39-display-observations.md). The V33 package is unchanged and camera tests remain on hold.
+- Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.
