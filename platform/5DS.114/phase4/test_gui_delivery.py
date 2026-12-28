@@ -43,10 +43,10 @@ def schedule(r, order):
             "duplicate-current": [new, new]}[order]
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v31):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v31)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     flags = (True, False)
     for order, thumb, busy, flag, reuse in product(CASES, flags, flags, (0, 1), flags):
@@ -55,8 +55,8 @@ def main(out, rom, dest=None):
         r, owner = pair(data, packets, pixels, thumb, busy, flag, reuse)
         result = verify(r, owner, schedule(r, order))
         if dest:
-            snapshot(r, pixels, dest, "delivery-"+order, "v31")
-        print("PASS: V31", order, result, thumb, busy, flag, reuse)
+            snapshot(r, pixels, dest, "delivery-"+order, profile.TAG)
+        print("PASS:", profile.TAG.upper(), order, result, thumb, busy, flag, reuse)
     print("LIMIT: omitting the current event leaves its request pending.")
 
 

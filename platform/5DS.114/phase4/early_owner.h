@@ -71,11 +71,41 @@ static int machine_shape(u32 p)
         WORD(ACTIONS+8*REGISTER+4) == ADD_SUBSCRIBER;
 }
 
+#ifdef PRISM_5DS_V32
+/* The stock constructor stores this completion pair only after allocating
+ * the manager, task, property machine and buffer. On failure 0x511c can
+ * still be nonzero. Never dereference it to diagnose a failed start.
+ * The stage may run before the notifier sets its separate sent flag. */
+enum { MANAGER_OK = 1, MANAGER_MISSING = 2 };
+static volatile u32 manager_start;
+
+static int manager_started(int at_stage)
+{
+    /* Decide once. A later change to the startup words cannot abandon
+     * an active window or enable late adoption after a failed start. */
+    if (!manager_start) {
+        u32 result = (!at_stage || span(WORD(0x511c), 32)) &&
+                     WORD(0x512c) == 0xfe0f15bd && WORD(0x5130) == 8
+                   ? MANAGER_OK : MANAGER_MISSING;
+        u32 unset = 0;
+        __atomic_compare_exchange_n(&manager_start, &unset, result,
+                                    0, __ATOMIC_RELEASE, __ATOMIC_RELAXED);
+    }
+    return manager_start == MANAGER_OK;
+}
+#endif
+
 /* Stage one queues the existing six-key registration. Preserve the order
  * of its file initialization, task creation and all property messages. */
 static u32 stage_one(u32 arg)
 {
+#ifdef PRISM_5DS_V32
+    int ready = manager_started(1);
+#endif
     if (replace_owned_word(STARTUP_SLOT, (u32)stage_one, FILE_STAGE) &&
+#ifdef PRISM_5DS_V32
+        ready &&
+#endif
         !arg && !machine && !WORD(0x4934) && !WORD(0x4914) && !power_pending()) {
         u32 p = WORD(PROPERTY_MACHINE);
         if (machine_shape(p)) {

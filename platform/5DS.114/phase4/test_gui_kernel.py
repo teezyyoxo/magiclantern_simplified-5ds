@@ -65,10 +65,10 @@ def full(rom):
     print("OBSERVED: 1024 queued pointers, post returned 13, GUI producer asserted, backlog intact")
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v31):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v31)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     full(data[0])
     for thumb, pos, order, first, second in product(
@@ -88,7 +88,7 @@ def main(out, rom, dest=None):
                   k.load(q+24) == ((pos+2) % CAPACITY)*0x10001, "GUI queue ordering")
         verify(r, owner, values)
         if dest:
-            snapshot(r, pixels, dest, "kernel-"+order, "v31")
+            snapshot(r, pixels, dest, "kernel-"+order, profile.TAG)
         print("PASS: queue", thumb, pos, order, hex(first), hex(second))
     print("LIMIT: separate DryOS fixture with no waiting task. GUI dispatch receives its output.")
 

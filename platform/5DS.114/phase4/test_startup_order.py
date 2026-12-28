@@ -44,10 +44,10 @@ class Timing(Early):
                       "wrong token, first link or subscriber order")
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v31):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v31)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     flags = (False, True)
     for at, timing, before, thumb in product(POINTS, permutations(Ordered.order), flags, flags):
@@ -75,7 +75,7 @@ def main(out, rom, dest=None):
         v.require(r.published and tuple(r.seen) == timing, "missing startup boundary")
         when = "before" if before else "during"
         if dest:
-            snapshot(r, pixels, dest, f"ordering-{at}-{when}", "v31")
+            snapshot(r, pixels, dest, f"ordering-{at}-{when}", profile.TAG)
         print(result, at, when, timing, thumb)
     print("LIMIT: manager construction is scheduled independently of the supplied service handle.")
     print("LIMIT: the late control does not establish that this order occurs on the camera.")

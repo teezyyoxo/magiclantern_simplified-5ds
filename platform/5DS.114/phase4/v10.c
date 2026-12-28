@@ -294,6 +294,14 @@ void v10_event(int type, int param, handler stock, struct event *event)
 #ifdef PRISM_5DS_V12
 void v10_event(int type, int param, handler stock, struct event *event)
 {
+#ifdef PRISM_5DS_V32
+    /* An incomplete constructor gives us no basis to own shutdown or
+     * start drawing. Keep Canon's event pointer and handler intact. */
+    if (!manager_started(0)) {
+        stock(event);
+        return;
+    }
+#endif
     dispatch_one(type, param, stock, event);
     /* Resume ordinary events in FIFO order on the original GUI task,
      * outside the sender and before its next receive. No recursion. */

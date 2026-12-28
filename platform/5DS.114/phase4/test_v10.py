@@ -125,6 +125,13 @@ class Boot(Window):
         v.require(self.load(kernel.SLOT) == s["my_task_dispatch_hook"] and
                   self.load(s["ml_used_mem"]) == end - CORE, "V10 pre-init")
 
+        if "manager_start" in s and not getattr(self, "real_constructor", False):
+            # Isolated GUI and sequencer tests omit the property factory.
+            # Supply its normal completion words only for those fixtures.
+            # Constructor replays start cold and must publish their own.
+            self.store(0x512c, 0xfe0f15bd)
+            self.store(0x5130, 8)
+
     def visit(self, cpu, pc, size, name):
         self.invocations.append(name)
         v.require(name not in ("boot_post_init_task", "my_big_init_task",

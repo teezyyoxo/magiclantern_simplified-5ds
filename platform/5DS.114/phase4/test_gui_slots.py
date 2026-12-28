@@ -92,10 +92,10 @@ class Cut(Routed):
         return "current" if live else "pending"
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v31):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v31)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     flags = (False, True)
     for case, thumb, busy in product(CASES, flags, flags):
@@ -104,7 +104,7 @@ def main(out, rom, dest=None):
         r = Cut(data, packets, thumb, 0, busy)
         result = r.check(case, pixels)
         if dest:
-            snapshot(r, pixels, dest, "slot-"+case, "v31")
+            snapshot(r, pixels, dest, "slot-"+case, profile.TAG)
         print("PASS: slot", case, thumb, busy, result)
     print("LIMIT: modeled scheduling, cursor advances and slot reuse. No full lap during publication.")
 

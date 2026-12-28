@@ -25,8 +25,22 @@ Eight successful controls ran the remainder of stage zero, including its second 
 | --- | --- |
 | ![Successful earlier signal](replay/v32-stage0-prior-first.png) | ![Successful later signal](replay/v32-stage0-prior-last.png) |
 
-- [x] Continue the three failed starts into the first stock manager message.
-- [ ] Check whether startup can advance without a working subscriber and prevent ML from relying on an incomplete manager.
+### V32 checks the constructor result
+
+The successful 1.1.4 constructor stores the startup callback and its completion mask together at 0x512c and 0x5130. The three failed cold starts left both words zero. The common setup flag at 0x5128 was one even on failure. The manager pointer at 0x511c alone was also insufficient after cleanup.
+
+V32 checks the callback and mask before adopting the property action table or entering the menu path. At stage one it also checks that the manager address falls in the expected memory range. It does not follow a released pointer to decide whether the constructor succeeded. The first decision holds for the boot. If the check fails, the original stage handler still runs, and the ML GUI wrapper passes the original event to its stock handler. This does not create a missing task, suppress a Canon assertion or complete a power request.
+
+| Successful V32 startup, 0x10 first | Successful V32 startup, 0x10 last |
+| --- | --- |
+| ![First completion control](replay/v32-stage0-current-first.png) | ![Last completion control](replay/v32-stage0-current-last.png) |
+
+All 20 V32 failure comparisons reached the same assertion boundaries as V31. All eight successful V32 controls reached the intended replacement callback. The failed paths stop **before** the new check could affect registration. The tests below must separately establish what the check does when execution reaches it.
+
+The constructor tests start with the completion words unset. Older isolated GUI and registration replays that omit the constructor now supply its successful pair explicitly for the V32 package. Those replays cannot establish that the factory actually ran.
+
+- [x] Recheck the stock failure boundaries and normal startup on the V32 build.
+- [ ] Separate an accepted post from the completion needed to advance startup.
 
 Codex assisted with V32 under owner direction, including implementation, testing, screenshots and documentation.
 

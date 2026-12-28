@@ -21,6 +21,7 @@ class GateReached(Exception):
 
 
 class Constructed(Timing):
+    real_constructor = True
     failure = None
     point = "factory"
 
@@ -106,10 +107,10 @@ class Constructed(Timing):
         v.require(self.load(STATE) == MACHINE, "missing property machine")
 
 
-def main(out, rom, dest=None):
+def main(out, rom, dest=None, *, profile=verify_v31):
     if dest:
         neutral()
-    data = bundle(out, rom, verify_v31)
+    data = bundle(out, rom, profile)
     pixels, packets = expected_pixels(*data[1:3]), stock(data[0])
     flags = (False, True)
     for ten, timing, before, thumb in product(flags, permutations(Ordered.order), flags, flags):
@@ -129,7 +130,7 @@ def main(out, rom, dest=None):
         point = "before" if before else "during"
         label = "first" if ten else "last"
         if dest:
-            snapshot(r, pixels, dest, f"factory-{label}-{point}", "v31")
+            snapshot(r, pixels, dest, f"factory-{label}-{point}", profile.TAG)
         print("PASS: stock factory", label, point, timing, thumb)
     if not dest:
         for failure_point, ten, thumb in product(("manager", "task", "buffer"), flags, flags):
