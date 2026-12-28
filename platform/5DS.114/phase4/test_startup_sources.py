@@ -154,14 +154,17 @@ class Sources(SerialStartup):
             v.require(cpu.reg_read(UC_ARM_REG_PC) == STOP, "interrupted client failed to return")
             self.returned()
 
-    def notify_manager(self):
-        self.measuring = True
-        super().notify_manager()
+    def revisit(self):
         self.client(repeat=True)
         v.require(self.load(0x7674) == 1 and self.load(0x767c) == OBJECT, "missing deferred visit")
         self.call(0xfe1428d9, (OBJECT,), None, (STAGE, (0x19a, OBJECT, 0x1d, 0, 0), 0))
         v.require(self.load(0x7670) == 1 and not self.load(0x7674), "timer callback")
         self.client(repeat=True)
+
+    def notify_manager(self):
+        self.measuring = True
+        super().notify_manager()
+        self.revisit()
         expected = [(0x200, None), (8, WORD)]
         if self.source_order == "after":
             expected.reverse()

@@ -645,3 +645,9 @@ prism-v36-test:
 prism-v37-test:
 	python3 -B phase4/test_startup_sources.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_reset.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V38 checks resource scheduling and clock progress on the same package.
+.PHONY: prism-v38-test
+prism-v38-test:
+	python3 -B phase4/test_startup_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_supervision.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -575,3 +575,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Checked 60 reboot and exception cases and eight registered error controls. The tested paths left the sequencer suspended. A hardware watchdog remains unverified.
 - Documented the [updated checklist](phase4/README.md#v37-camera-checklist) and [ten simulator screenshots](phase4/replay/v37-display-observations.md). The V33 package and hardware milestone remain unchanged.
 - Codex assisted with the host tests, analysis, validation, captures and documentation for the personal fork.
+
+## 2026-12-28 · V38 resource worker and timer scheduling
+
+- Traced the [resource manager and clock](phase4/README.md#v38-resource-worker-and-timer-scheduling) through 448 worker visits and 288 timer expiries. All 160 starts delivered stage one once.
+- Checked 20 suspensions through 9,180 timer interrupts with deadline and panic controls. Independent hardware recovery remains unverified.
+- Added the [updated checklist](phase4/README.md#v38-camera-checklist) and [ten simulator screenshots](phase4/replay/v38-display-observations.md). The V33 package is unchanged and camera tests remain on hold.
+- Codex assisted with the host tests, analysis, validation, screenshots and documentation for the personal fork.

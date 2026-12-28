@@ -66,7 +66,7 @@ class SerialStartup(NativeQueue):
         return steps
 
     def step(self, cpu, pc, size, data):
-        if self.line is not None:
+        if self.line in (REQUEST, WORD):
             v.require(cpu.reg_read(UC_ARM_REG_CPSR) & IRQ, f"unmasked IRQ at {pc:#x}")
             if pc in (MREQ-1, SIO3-1, 0xfe465d3e, 0xfe0fd02e, 0xfe0fd044,
                       0xfe0fd04e, 0xfe0fd062, 0xfe465d7c, 0xfe323b46):
@@ -81,7 +81,7 @@ class SerialStartup(NativeQueue):
                     self.raised = True
         super().step(cpu, pc, size, data)
 
-    def irq(self, line, *services, interrupted=None):
+    def irq(self, line, *services, interrupted=None, stack=STACK):
         cpu = self.cpu
         v.require(self.line is None and not self.load(0x44d0) and not self.load(CURRENT+4)
                   and not self.pending, "previous IRQ or service still active")
@@ -94,7 +94,7 @@ class SerialStartup(NativeQueue):
         # save/restore the interrupted SVC context and select the handler.
         if interrupted is None:
             cpu.reg_write(UC_ARM_REG_CPSR, 0x73)
-            cpu.reg_write(UC_ARM_REG_SP, STACK)
+            cpu.reg_write(UC_ARM_REG_SP, stack)
         resume = STOP if interrupted is None else interrupted
         psr, sp = cpu.reg_read(UC_ARM_REG_CPSR), cpu.reg_read(UC_ARM_REG_SP)
         v.require(psr & 0xbf == 0x33 and (interrupted is None or cpu.reg_read(UC_ARM_REG_PC) == resume),

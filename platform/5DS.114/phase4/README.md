@@ -2,6 +2,74 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V38 resource worker and timer scheduling
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v38-camera-checklist) · [10 simulator screenshots](replay/v38-display-observations.md)
+
+**The second startup client is the resource manager, `RscMgr`.** Its timer can queue a follow-up message. Only the worker ran the resource action in these tests. Across 160 starts the client reported completion once per start, even when its timer expired immediately before the completion call.
+
+**Ordinary clock interrupts did not recover the suspended sequencer.** The clock advanced in 20 failure cases and the idle task kept returning to its wait. We found no independent evidence of a 5DS system watchdog firing or a hardware reset. These replays cannot establish whether one exists.
+
+### How the worker schedules a repeat
+
+The constructor requests priority 17 and a 200-entry inbox. The worker receives a message, frees its envelope, checks two side queues with capacities six and three, then dispatches event 29 through the resource state machine. Both side queues returned empty in every visit. The replay supplies the first message and any additional external traffic. It lets the timer generate its own messages.
+
+The first visit arms a timer and enters the selected resource work. The timer service adds 10 ms to the 100 ms request. At the tenth tick the node remained active. At the eleventh tick it was removed and the callback ran with interrupt nesting still active. The callback reopened the gate. If earlier visits had set the pending flag, it cleared that flag and sent one event 29. The worker visit count stayed unchanged until the next receive.
+
+| Schedule | Worker visits per start | Expiries in modeled ms | Timer messages | Observation |
+| --- | ---: | --- | ---: | --- |
+| Quiet | 1 | 110 | 0 | With no repeat pending, expiry only reopened the gate. |
+| Burst | 4 | 110, 220 | 1 | Two quick repeats shared one pending flag. The next visit armed a fresh timer. |
+| Message waiting | 6 | 110, 220, 330 | 2 | An external message waited ahead of the timer message. The worker took both in FIFO order. The second set the pending flag again. |
+| Late repeat | 2 | 110, 220 | 0 | A new visit after expiry started a separate interval. |
+| Expiry inside the first visit | 1 | 110 | 0 | Eleven interrupts returned to the paused worker with its registers, active stack and completion pointer intact. |
+
+Each row covers 32 combinations of entry mode, heap setup, stage-zero bit order, serial message order and which client finishes first. The worker cleared `0x200` and consumed its callback. The serial client cleared `0x8`. Across 448 worker visits and 288 expiries, the sequencer received stages 0 through 4 once each per start. The timer generated 96 messages. None generated a second startup completion.
+
+The fixture supplies allocations, task creation, scheduling turns, interrupt arrivals, serial inputs and selected services. It runs the worker on a separate stack, skips unrelated resource inventory and retains V37’s selected client body and completion tail. No worker was blocked waiting on an empty inbox. The initial event source, nonempty side queues, other state actions and live timing remain open. The observed 110 ms is a simulated deadline from a tick boundary.
+
+### What the clock and panic tests establish
+
+The replay runs the clock initialization against private memory. It models completion of each counter reset and checks both sets of writes, four sub-tick readings and the registered interrupt handler. Channel 1 receives a reload of 9,999. Channel 0 receives `0xffffffff`. Neither operation establishes a whole-camera reset. The replay supplies interrupt 27 and checks both the millisecond count and the seconds and nanoseconds after every return.
+
+Each failure case starts at V37’s nested assertion with startup suspended. A supplied 50 ms deadline reached the separate DryOS deadline callback on tick five with an empty kernel timer list. The original task stayed suspended while another task ran. After the same task exception used in V37, every interrupt returned past the idle wait and DryOS branched back to it. The saved task frames were unchanged, the assertion guard remained set and `0x208` stayed pending.
+
+Nineteen cases received 110 ticks in each state. One missing-manager case received 2,500 in each state, or 25 modeled seconds per state. That totals 9,180 interrupts. This bounds the software observation only. No hardware reset source, peer processor supervision or physical passage of time was simulated.
+
+The alternate panic slot stayed empty throughout the tested path. After each observation, a separate control registered the simulator stop address and confirmed that the panic dispatcher selected it. We found no direct Thumb caller or aligned Thumb pointer to the setter in the reviewed image. Other forms of registration remain possible. The watchdog diagnostic text reviewed belongs to a radio test sequence. The historic V7b recording shows about 24.8 seconds of continuous visible lamp light, with no recorded reset cause. Neither establishes automatic recovery.
+
+### V38 simulator screenshots
+
+| External message ahead of the timer message | Expiry just before startup completion |
+| --- | --- |
+| ![Shoot after FIFO delivery](replay/v38-nested-queued.png) | ![Shoot after the worker resumed](replay/v38-nested-inflight.png) |
+
+The [gallery](replay/v38-display-observations.md) covers all five schedules with both heap setups. The traces distinguish the schedules. The screenshots verify the same final menu. The suspended cases never reached a GUI.
+
+### Reproduce V38
+
+Use the private EOS 5DS 1.1.4 ROM1 and the verified V33 package in the Magic Lantern fork. From `platform/5DS.114`, use Python 3 and Unicorn 2.1.4. We ran the individual commands on Windows. The optional capture directory must be new.
+
+```sh
+make prism-v38-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_worker.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_supervision.py build/prism-v33 "$ROM"
+```
+
+The 180 V38 cases reproduced both logs and ten captures. All 736 V34 through V37 cases matched their saved logs and 46 screenshots. We repeated V36 and V37 after changing the shared fixtures. The 52 inherited test groups passed. All eight V33 files matched across three comparison builds, each single-file corruption was rejected and the 268 V33 images passed their pinned checks.
+
+### V38 camera checklist
+
+- [x] Review V37 and repeat the earlier startup, package and display checks.
+- [x] Trace the resource worker, inbox, empty side queues and timer delivery. Verify five schedules and one stage-one delivery per start.
+- [x] Check ordinary clock progress during suspension and idle, exercise the deadline and panic controls and review the existing hardware evidence.
+- [ ] **Next, trace the first resource event and nonempty side queues.** Check other state actions, worker wake-up, ordinary queue pressure and callback ownership after a repeated stage.
+- [ ] Identify independent watchdog configuration or a reset-cause record specific to this body. Follow abort delivery, peer cancellation and any live panic registration.
+- [ ] Resolve lost events, reused GUI records, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and establish recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V38 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V37 alternate notifications and recovery
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v37-camera-checklist) · [10 simulator screenshots](replay/v37-display-observations.md)

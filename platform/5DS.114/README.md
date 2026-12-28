@@ -2,6 +2,12 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V38 resource worker and timer scheduling
+
+[V38](phase4/README.md#v38-resource-worker-and-timer-scheduling) traced 160 starts through the resource worker and its 110 ms timer. Repeats could queue more work. Each start delivered stage one once. In 20 suspended starts, ordinary timer interrupts left startup suspended. Independent hardware reset remains unverified.
+
+Run `make prism-v38-test ROM="$ROM"` with the existing V33 package. [Updated checklist](phase4/README.md#v38-camera-checklist) · [10 screenshots](phase4/replay/v38-display-observations.md). **Camera tests remain on hold.** [V8b](#v8b-delayed-worker) remains the latest hardware milestone.
+
 ## V37 offline notification and recovery tests
 
 [V37](phase4/README.md#v37-alternate-notifications-and-recovery) interrupted the second startup client with a serial completion. All 160 schedules delivered stage one once. Independent reboot and exception controls did not restore the suspended sequencer. The hardware watchdog remains unverified.
