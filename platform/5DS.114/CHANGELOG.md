@@ -631,3 +631,11 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Traced [23 defaults](phase4/README.md#file-defaults-and-the-original-completion), counts 9,999 and 10,000, corrected delivery and [drive events](phase4/README.md#drive-events-and-outstanding-bits) in 176 starts.
 - Updated the [checklist](phase4/README.md#v45-camera-checklist) and added [12 simulator screenshots](phase4/replay/v45-display-observations.md). Physical timing and independent recovery remain open. V33 is unchanged.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V46 worker startup and property delivery
+
+- Followed [task activation and queue traffic](phase4/README.md#first-dispatch-and-queue-traffic) in 80 starts, including one buffered message and three controlled dispatch delays.
+- Replayed [lookup and correction](phase4/README.md#stored-values-and-correction-delivery) in 80 starts using private RAM copies of 16 candidate records. An accepted correction queued another FileMgr message.
+- Checked [drive events](phase4/README.md#drive-event-sources) in 128 starts and 16 alternate calls. Drive status distinguished success from error even when both completed the startup wait.
+- Updated the [checklist](phase4/README.md#v46-camera-checklist) and added [6 simulator screenshots](phase4/replay/v46-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

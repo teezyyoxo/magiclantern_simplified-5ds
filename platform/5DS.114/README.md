@@ -2,6 +2,12 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V46 worker startup and property delivery
+
+[V46](phase4/README.md#v46-worker-startup-and-property-delivery) followed both task launches, earlier traffic, stored defaults and corrected delivery. The ordinary replay drained its earlier traffic before registration. Preparation could still overtake a requeued count in the controlled schedules. Both drive success and error released `0x2000` with different status values.
+
+[Updated checklist](phase4/README.md#v46-camera-checklist) · [6 simulator screenshots](phase4/replay/v46-display-observations.md) · **Camera tests remain on hold.**
+
 ## V45 task queues and FileMgr readiness
 
 [V45](phase4/README.md#v45-task-queues-and-filemgr-readiness) replayed four registrations and 24 file messages. The waiting property worker ran before preparation in all 32 priority tests. Only a valid count with the original callback still installed in state zero cleared `0x80`. A drive event released `0x2000`. Natural late delivery remains unconfirmed.

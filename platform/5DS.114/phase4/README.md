@@ -2,6 +2,97 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V46 worker startup and property delivery
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v46-camera-checklist) · [6 simulator screenshots](replay/v46-display-observations.md)
+
+**The earlier traffic drained before FileMgr registered.** DryOS started the priority-20 property worker during creation. The priority-25 file worker became runnable and first ran when the priority-25 sequencer blocked. Starting with a single buffered property message also reached the menu. The queue comparison reproduced a late count only when the test kept dispatch deferred across both file sends. There is still no evidence that the camera does this naturally.
+
+**The correction reaches the subscriber through the manager.** With an accepted write, the manager copied zero to the property in RAM, looked it up again and called FileMgr. The subscriber queued another file message. If preparation was already ahead of it, `0x80` remained pending.
+
+**A drive error can release the same startup wait as success.** Both modeled device outcomes passed through event 15 and cleared `0x2000`. The result and published status distinguished them. A menu screenshot alone cannot confirm a successful mount.
+
+### First dispatch and queue traffic
+
+V45 began with selected workers already waiting. V46 executes both task creation and activation paths, including the initial stack frames, task entry and queue receives. The test supplies a two-record free list, an 8 KiB default worker stack, allocation results and the initial sequencer context. It replays captured submissions in order. It does not measure elapsed time or run an uninterrupted camera boot.
+
+The four earlier property messages in this fixture are kinds 14, 0, 10 and 10. The first two come from the existing startup fixture. The two kind-10 messages carry group-2 notices. The first carries kind 13 and the second carries kind 0 or 14. Both the notice count and queue depth returned to zero before the four registrations with 11, 37, 4 and 6 keys. FileMgr creation falls between the first and second registration. Each run checked all eight property and 24 file worker calls, their envelopes and both task entries.
+
+| Scheduling comparison | Observed order | Starts | Outcome |
+| --- | --- | ---: | --- |
+| Sequencer at 25 | Property worker blocked on its first receive before its creator resumed | 16 | Menu |
+| Initial sender temporarily at 19 | One message buffered, then drained after the sender returned to 25 | 16 | Menu |
+| Dispatch deferred through the last three registrations | Release before the file sends | 16 | Menu |
+| Same deferral through initialization | Release before preparation | 16 | Menu |
+| Same deferral through both sends | Preparation ahead of the defaults | 16 | `0x80` pending |
+
+The controls changed the initial priority or supplied a nonzero dispatch nesting byte for the sender. During deferral the first registration in that group woke the receiver and the next two buffered. The test observed no such deferral at the six captured send sites under the baseline assumptions. It has not established the camera’s initial runnable set, contents of other queues, lock duration or intervening interrupts.
+
+### Stored values and correction delivery
+
+The local 1.1.4 image contains 16 candidate records at an 8 KiB stride. Each comparison used all 16, pairing one record with each combination of heap, entry mode and two earlier message orders. The test copied the selected record into private emulator RAM and supplied its provider descriptor. It did not establish which record a camera selects. No property payloads or ROM extracts are included.
+
+The stock lookup and registration paths served **22 of the 23 automatic FileMgr defaults** from each candidate. Twenty were four bytes. The synchronous key `0x02070004` had 16 bytes and `0x0205001d` had 48. The supplied provider did not serve key 2. The test verified that miss and kept the earlier four-byte model for that key. The 14 other subscriptions had no automatic delivery.
+
+| Count comparison | Manager and worker observation | Starts | Outcome |
+| --- | --- | ---: | --- |
+| Stored, early | Every candidate’s count was in range. State zero consumed the callback. | 16 | Menu |
+| Stored, late | The mode action for `0x02040001` requested a zero count. Both the queued count and the new delivery reached state two. | 16 | `0x80` |
+| 10,000 in RAM, prompt correction | The subscriber posted the correction ahead of initialization and preparation. | 16 | Menu |
+| 10,000 in RAM, pair already queued | The manager accepted the correction. The file worker received it after preparation. | 16 | `0x80` |
+| 10,000 in RAM, property lock declined | The manager released the packet without updating the value or calling the subscriber. | 16 | `0x80` |
+
+The 16-byte change packet contains a request flag, key `0x02040008`, length 4 and zero. In the tested registration state this key had no external owner. The kind-6 manager action updated the backing word, marked the supplied provider dirty and called the subscriber with the same backing address. File messages carry a pointer. An older queued message can therefore read the updated value before the new message runs. State zero and the original callback are still required to retire `0x80`. The test schedules the manager turn and models locking, copying and allocation. It makes no claim about persistent writes.
+
+### Drive event sources
+
+FileMgr registration installed its listener through the card service bridge and requested a priority-28 task with a 100-entry queue. Both slots were constructed using supplied device types. The test follows the first slot’s type-1 handler. Queue delivery, low-level media operations and the sender of the initial presence property remain modeled.
+
+For a present drive, the fixture supplied `0x8000001d` through the subscriber and file action in state zero. Preparation then submitted **request 8**. The card service task resolved the slot, released its lock and called the device handler. The bridge converted zero-based slot 0 into FileMgr drive 1.
+
+| Card service comparison | Callback or wait | Early count, 16 starts each | Late count, 16 starts each |
+| --- | --- | --- | --- |
+| Modeled success | Bridge phase 2 sent event 15 with result 0 and flags `0x2000`. Phase 5 sent event 8. File kind 6 requested status 1. | Menu | `0x80` |
+| Modeled error | Phase 5 translated request 8 into event 15 with result 1. File kind 6 requested status 2. | Menu | `0x80` |
+| Earlier presence, worker held | Request 8 stayed queued. | `0x2000` | `0x2080` |
+| Presence after preparation | A separately invoked request-1 wrapper produced event 1. Presence changed without another file completion. | Menu | `0x80` |
+
+**A second listener matters.** In 16 additional comparisons the alternate mount caller registered its own listener at priority 30. Request 1 led to request 8 and then a completion event for its waiter. The caller returned without changing FileMgr presence, its queue or the startup mask. This path explains why finding a request-1 sender alone does not prove early FileMgr delivery. Its use during ordinary startup remains unknown.
+
+### Screenshots and validation
+
+| Modeled mount success | Modeled mount error |
+| --- | --- |
+| ![Shoot after status 1](replay/v46-nested-mounted.png) | ![Shoot after status 2](replay/v46-nested-error.png) |
+
+The [six captures](replay/v46-display-observations.md) cover three drive comparisons on both heaps. Across all 304 cases, 144 verified the final menu, 144 verified outstanding waits and 16 verified the alternate return. The two runs produced matching logs and byte-identical screenshots.
+
+### Reproduce V46
+
+Use Python 3, Unicorn 2.1.4, the verified V33 package and the private 5DS 1.1.4 ROM1. Run from `platform/5DS.114` in the Magic Lantern fork. Choose a fresh capture directory. Windows validation used the individual commands.
+
+```sh
+make prism-v46-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_traffic.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_lookup.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_drives.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+The V45 parent trees, 2,756 V34–V45 cases, 168 earlier screenshots and 52 inherited test groups matched the saved results. The eight V33 files matched three comparison builds. The package checker rejected each single-file corruption. Nine additional host checks rejected altered traffic, activation, release, lookup, correction, callback and drive observations. Missing, renamed, extra and substituted screenshots failed validation.
+
+### V46 camera checklist
+
+- [x] Reproduce V45 and the earlier startup, display and package checks.
+- [x] Follow both task launches, first receives, earlier messages and registration backlog under explicit scheduling controls.
+- [x] Execute lookup for the 22 matching defaults across all 16 candidate records. Trace the mode-triggered and out-of-range count corrections and declined write.
+- [x] Trace FileMgr and alternate drive listeners. Distinguish success, error, held work and late presence.
+- [ ] **Next offline work.** Identify the active property provider and the source of key 2. Trace the initial presence publisher and actual slot types. Check whether a real caller holds dispatch across preparation, and whether another path can retire a late `0x80`.
+- [ ] Resolve natural overlap, peer timing and retries, independent `0xc00` delivery after a duplicate, watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V46 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V45 task queues and FileMgr readiness
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v45-camera-checklist) · [12 simulator screenshots](replay/v45-display-observations.md)

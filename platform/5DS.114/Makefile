@@ -693,3 +693,10 @@ prism-v44-test:
 prism-v45-test:
 	python3 -B phase4/test_startup_tasks.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_defaults.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V46 follows task activation, stored defaults, corrections and card events.
+.PHONY: prism-v46-test
+prism-v46-test:
+	python3 -B phase4/test_startup_traffic.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_lookup.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_drives.py "$(PRISM_V33_OUT)" "$(ROM)"
