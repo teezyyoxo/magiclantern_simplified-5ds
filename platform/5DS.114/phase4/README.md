@@ -71,8 +71,30 @@ A further 96 runs combined that startup with the normal replacement and abort pa
 
 These are retained CPU frames. The active controller, media, queue and transfer assertions distinguish the outcomes. The tests supply scheduling and service responses. They cannot establish physical power-off.
 
-- [x] Verify blocked and successful manager notifications and repeat the normal and abort transfer checks.
-- [ ] Force the missing startup signal in a separate control to inspect V32’s behavior if the GUI becomes reachable.
+### What if the GUI starts anyway?
+
+These are deliberately forced controls. For the task and buffer failures the harness lets the sends report success and supplies **both** stage completions, including the missing 0x8. The four other controls use a successful constructor and then remove or change one completion word before stage one. The harness allows the registration packets to queue and does not deliver a subscriber. A missing manager allocation stops earlier at the stock null check and is excluded from these controls.
+
+V31 attempted to display Shoot in all 48 comparisons. In the failed buffer case it also selected the property action table despite the earlier cleanup request. V32 left the table untouched, restored the stock startup slot and passed ordinary input and both kinds of stop record to Canon in all 96 schedules. Restoring the two completion words after rejection did not turn ML back on. Neither the caller nor the fixture supplies a shutdown callback here. The final check is the controller send boundary.
+
+> [!WARNING]
+> **All six dark V32 frames below are anomalous if interpreted as a working menu.** The modeled GUI reached readiness with the dark test background. V32 left that surface unchanged after it rejected the startup state. Each row links a separate V31 comparison that opened Shoot under the same forced condition. A visible menu in those controls says nothing about safe power-off.
+
+| Forced condition | V32 background | V31 comparison |
+| --- | --- | --- |
+| Task creation failure | [Dark](replay/v32-passive-task.png) | [Shoot](replay/v32-unguarded-task.png) |
+| Buffer allocation failure | [Dark](replay/v32-passive-buffer.png) | [Shoot](replay/v32-unguarded-buffer.png) |
+| Missing callback | [Dark](replay/v32-passive-no-callback.png) | [Shoot](replay/v32-unguarded-no-callback.png) |
+| Missing mask | [Dark](replay/v32-passive-no-mask.png) | [Shoot](replay/v32-unguarded-no-mask.png) |
+| Changed callback | [Dark](replay/v32-passive-wrong-callback.png) | [Shoot](replay/v32-unguarded-wrong-callback.png) |
+| Changed mask | [Dark](replay/v32-passive-wrong-mask.png) | [Shoot](replay/v32-unguarded-wrong-mask.png) |
+
+| V32, no drawing after rejection | V31, same forced buffer failure |
+| --- | --- |
+| ![Dark background after rejected initialization](replay/v32-passive-buffer.png) | ![V31 control drew a menu despite cleanup](replay/v32-unguarded-buffer.png) |
+
+- [x] Verify pass-through of ordinary input, normal stop and abort after rejected initialization.
+- [ ] Check a valid Canon subscriber with ML disabled separately from a genuinely failed task.
 
 Codex assisted with V32 under owner direction, including implementation, testing, screenshots and documentation.
 
