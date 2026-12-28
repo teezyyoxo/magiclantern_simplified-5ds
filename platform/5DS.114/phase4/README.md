@@ -56,8 +56,31 @@ At capacity, the next post returned 13. The GUI producer reserved the last ring 
 
 Inside the cooperative display wait, 48 cases repeated the [FIFO](replay/v31-poll-fifo.png), [reversed](replay/v31-poll-reverse.png), [lost old](replay/v31-poll-lost-old.png), [lost current](replay/v31-poll-lost-new.png), [duplicate old](replay/v31-poll-duplicate.png) and [duplicate current](replay/v31-poll-duplicate-current.png) schedules. Results matched the main GUI path, with zero window releases or further painting in the suspended task. The test stops inside that wait.
 
-- [x] Verify successful post order, the full queue and both GUI receive paths.
-- [ ] Test when the manager has to exist for ownership to precede first delivery.
+### Does startup establish the owner in time?
+
+**Yes on the successful initialization path tested here.** The earlier fixture independently supplied the manager and startup bits. The new replay clears its two seeded handles and enters the stock caller at 0xfe0efc5c with the sequencer already created. The caller selects the constructor with argument **1**. This exercises three additional service calls compared with the older isolated constructor using 0. Actual instructions publish the manager, its task handle and the property state machine before the caller clears bit 0x100 at 0xfe0efcc6.
+
+Stage zero needs both 0x100 and 0x10. Supplying 0x10 [first](replay/v31-factory-first-before.png) or [last](replay/v31-factory-last-before.png) posted stage zero exactly once. Stage one follows its own 0x208 completion. It selected the V31 registration handler, which established ownership before token publication, first list link and first default delivery. The property action table returned to stock. All six orders of 0x80, 0x2000 and 0x100000 held the following stage until the last outstanding bit cleared.
+
+| Registration delivered before first dispatch | Registration delivered during first paint |
+| --- | --- |
+| ![Stock constructor, first dispatch](replay/v31-factory-first-before.png) | ![Stock constructor, during paint](replay/v31-factory-last-during.png) |
+
+The 48 constructor runs varied both bit orders, the six service permutations, ARM and Thumb entry and both registration schedules. The [other first-paint case](replay/v31-factory-first-during.png) also preserved ownership. Each run checked cancellation, a replacement at the same allocation and delayed delivery of the older stop.
+
+#### Independently scheduled controls
+
+| Construction point | Registration before dispatch | Registration during paint |
+| --- | --- | --- |
+| Before stage zero | [12 protected](replay/v31-ordering-stage0-before.png) | [12 protected](replay/v31-ordering-stage0-during.png) |
+| Immediately before stage one | [12 protected](replay/v31-ordering-stage1-before.png) | [12 protected](replay/v31-ordering-stage1-during.png) |
+| After stage one posted the registration | [12 picked up the quiet GUI fallback](replay/v31-ordering-late-before.png) | [12 stale advances](replay/v31-ordering-late-during.png) |
+
+> [!WARNING]
+> The final row forces the service handle to be usable before the machine exists. The successful stock constructor did not produce this order. In the last column the first request arrived before fallback binding. The old event advanced its replacement despite the retained menu. This remains a useful negative control. Allocation failure, other startup entries, scheduling, the external 0x10 signal and device services remain outside the successful-path finding.
+
+- [x] Check construction and stage ordering against the successful stock caller.
+- [ ] Check ambiguous producer slots and early GUI consumption.
 
 Codex assisted with the V31 implementation, tests, captures and documentation under owner direction.
 
