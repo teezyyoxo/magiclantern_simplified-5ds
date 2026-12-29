@@ -705,3 +705,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Followed [requests queued during sampling](phase4/README.md#how-requests-wait-during-sampling) through both row queues, including a prior sample error reaching a synchronous caller.
 - Repeated 206 offline starts with 96 verified menus per run. Updated the [checklist](phase4/README.md#v55-camera-checklist) and added [8 simulator screenshots](phase4/replay/v55-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V56 sector retries and repeated sampling
+
+- Checked [sector caller decisions](phase4/README.md#how-the-caller-handles-a-row-error), [the queued mode 4 retry](phase4/README.md#from-the-last-sample-to-the-retry) and [drive worker retries](phase4/README.md#drive-worker-retries).
+- Compared [repeat requests during and after sampling](phase4/README.md#what-requests-another-sweep) and [marker lifetime across local restart and startup](phase4/README.md#what-resets-the-alignment-marker).
+- Repeated 288 offline starts with 272 verified menus per run. Updated the [checklist](phase4/README.md#v56-camera-checklist) and added [8 simulator screenshots](phase4/replay/v56-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.

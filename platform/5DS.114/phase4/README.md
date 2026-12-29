@@ -2,6 +2,126 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V56 sector retries and repeated sampling
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v56-camera-checklist) · [8 simulator screenshots](replay/v56-display-observations.md)
+
+The sector caller retried the same sector when the row wrapper returned 1. In the scheduler replay a final sample error reached that caller, the retry completed and the caller reported one sector. A separate test found that a sampling request during a sweep produced one sweep in total. A request after the task went back to sleep started a second sweep.
+
+### How the caller handles a row error
+
+**Clarification to V55.** V55 entered at the argument setup with mode 2 supplied. V56 starts at the sector caller’s entry, `0xFE2F164C`. The caller selects mode 4 when the word at device offset `+0x90` differs from 1. When it equals 1, offset `+0x94` selects mode 6 for value 1 and mode 5 otherwise. All three modes use the queue for bit 2. The V55 mode 2 case remains a test of the other queue.
+
+`test_startup_decisions.py` supplies the drive state, lock, preparation, status, row and recovery responses. The caller checks the low bit of the row return. A clear low bit advances the buffer and sector number by the completed chunk. A set low bit keeps both offsets unchanged. A failed preliminary poll and an odd row result count toward the same retry limit.
+
+| Controlled input | Mode | Observed result |
+| --- | ---: | --- |
+| Row returns 0 | 4 | One sector completed on the first attempt |
+| 1, 1, 0 | 5 | Two retries at the original offset, one sector completed |
+| 1, 1, 1, 0 | 6 | Called recovery after failure 3, then completed one sector |
+| Six results of 1 | 4 | Returned zero and set the device failure word at `+0x54` |
+| First chunk succeeds, then six failures | 5 | Returned 256 of 257 sectors and set the failure word |
+| 1, 1, 0, 1, 0 | 4 | The successful 256-sector chunk preserved the earlier failure count. Attempt 4 triggered recovery. All 257 sectors completed |
+| Failed poll, row 1, failed poll, row 0 | 6 | Retried even after the recovery helper returned 1 |
+| Row returns 2 | 6 | Clear low bit, all 257 sectors counted in one request |
+
+The third failure reset the local counter and called the recovery helper once. Three further failures ended the call. After either terminal case a new call with the same device state returned zero before taking the lock. These tests check the reported count and device state. They use no media backend.
+
+### From the last sample to the retry
+
+`test_startup_sector.py` connects the complete caller to the mode 4 wrapper, semaphore, transfer task and callback. The caller enters at a supplied 42 ms, when the transfer task is waiting on the first of 512 samples. The first row stays queued until sampling ends. The table uses simulated milliseconds.
+
+| Input | First row return | Readiness result on retry | Second row return | Caller’s completed count |
+| --- | --- | --- | --- | ---: |
+| All sample statuses normal | 0 at 1,593 | — | — | 1 |
+| Final sample error, ready on poll 1 | 1 at 1,597 | 0 at 1,601 | 0 at 1,616 | 1 |
+| Final sample error, ready on poll 3 | 1 at 1,597 | 0 at 1,625 | 0 at 1,640 | 1 |
+| Final sample error, five polls miss | 1 at 1,597 | 1 at 1,659 | 0 at 1,674 | 1 |
+
+With final interrupt status 2 the task entered local reinitialization at 1,578 ms. The mode 4 transfer cleared the error at 1,595 ms before reinitializing again. Its callback and waiting wrapper both returned 1. The caller immediately submitted the same buffer, sector 12 and count 1 under the original lock. The retry used a separate five-poll check with a 10 ms delay after each miss. Even after the fifth miss the task proceeded to service the row. With a normal supplied block response it returned 0. This distinction matters when interpreting an apparent success.
+
+The replay supplies the caller’s arrival, outer lock and preparation services, task contexts, clock, data and interrupt status. No instruction time is charged. The tests do not establish the natural overlap frequency, actual latency or validity of returned media data.
+
+### Drive worker retries
+
+The first-drive worker and the sector recovery helper both call the readiness routine at `0xFE2E357A`. The worker replay follows the first-drive path through FileMgr. The sector decision test supplies the recovery helper’s result. Whether a sector error leads to a separate worker message remains open.
+
+`test_startup_drive_retry.py` runs the start and stop routines that V47 supplied as services. The start routine made four short register 26 requests and set its enabled word. Returning either 0 or 1 from those four wrappers produced the same start sequence. The separate register 4 poll decided readiness.
+
+| First-drive scenario | Start calls | Readiness polls | 10 ms waits requested | Stop entries | FileMgr reply |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Immediately ready | 1 | 1 | 0 | 0 | Success |
+| Ready on first poll of attempt 3 | 3 | 1,001 | 1,000 | 2 | Success |
+| Never ready | 3 | 1,500 | 1,500 | 4 | Error |
+
+The fourth stop entry on exhaustion saw the drive already disabled and issued no further short requests. Both success and error replies satisfied the earlier FileMgr completion check for `0x2000`. Poll totals exclude the initial register check. The delays are requested values, with no physical timing measurement.
+
+### What requests another sweep
+
+`test_startup_resample.py` observed registration of `fpga_tuning` during initialization. The callback and the startup path both increment the activity counter and set event bit 32. Calling the drive setup routine again with `0x5B90` already set skipped device initialization and posted no sampling event. The test invokes the registered callback at controlled times. No ordinary startup caller of that callback has been established.
+
+| Callback timing after the initial request | Sweep ends (ms) | Final activity count | Timer observations after sampling |
+| --- | --- | ---: | --- |
+| No callback | 1,581 | 0 | Requested a 4,000 ms timer. Its callback posted bit 8 |
+| During the sweep at 810 ms | 1,581 | 1 | No timer requested |
+| After task sleep at 1,581 ms | 1,581 and 3,117 | 0 | Requested, cancelled on the new request, then requested again |
+| During at 1,575 ms and after sleep at 1,581 ms | 1,581 and 3,117 | 1 | No timer requested |
+
+Reasserting an already set bit left one pending event. Completion cleared bit 32 and decremented the counter once. The extra count was still present when the task slept, including after a later complete sweep. The test stops at that observation. It supplies timer registration, cancellation, the critical-section exit service and callback arrival. The timer-only control stops when bit 8 wakes the task.
+
+### What resets the alignment marker
+
+A successful initial sweep set `0x5B94`. A later sweep without a usable interval retained 1 and made 509 diagnostic calls. Re-entering guarded device setup also retained the marker. In `test_startup_marker_reset.py`, local device reinitialization left both `0x5B90` and `0x5B94` untouched when ready on poll 1, ready on poll 3 and after all 50 polls missed.
+
+**One verified clearing path is the startup data copy.** On a separate simulated CPU, the stock copy loop restored the initialized data range from `0x4000` up to, but excluding, `0x1A770`. The store at `0xFE0A00E8` overwrote both pre-set words with zero. The test stopped before the subsequent zero-fill loop. A physical reset, independent watchdog action and other in-session clearing paths remain unverified.
+
+### V56 validation and screenshots
+
+| Replay | Starts per run | Checked outcome |
+| --- | ---: | --- |
+| Sector decisions | 128 | 496 attempts, 464 row requests and 80 recovery calls |
+| Drive worker | 96 | 224 drive starts, 80,064 readiness polls and 80,000 waits |
+| Local restart | 48 | Both markers retained. One separate startup copy cleared both words |
+| Repeated sampling | 8 | 16 sample requests, 12 sweeps and 8 guarded setup calls |
+| Scheduled sector caller | 8 | 14 mode 4 requests and 6 retries |
+| **Total** | **288** | **272 verified menus and 16 observations before rendering** |
+
+The first three groups cover both heaps, ARM and Thumb entry, both earlier completion orders and notice kinds 0 and 14. Each scheduler profile uses two complementary starts. One uses the nested heap, ARM entry, bit `0x10` first and kind 14. The other uses the default heap, Thumb entry, opposite order and kind 0.
+
+| One sector completed on the first attempt | 256 of 257 sectors counted, failure latched |
+| --- | --- |
+| ![Simulated menu after a full return](replay/v56-nested-clean.png) | ![Simulated menu after a partial return](replay/v56-fallback-partial.png) |
+
+Both runs produced matching logs and [eight matching screenshots](replay/v56-display-observations.md). Twenty altered observations were rejected. The screenshot checks rejected missing, additional, renamed and substituted files. Both V55 trees, 5,882 V34–V55 starts, 246 earlier captures and 52 inherited test groups matched. All eight V33 files matched three saved builds. Eight single-file corruption checks were rejected.
+
+### Reproduce V56
+
+Run from `platform/5DS.114` in the Magic Lantern fork with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation used these individual commands with a fresh capture directory per run.
+
+```sh
+make prism-v56-test ROM="$ROM"
+# Individual tests with screenshot collection
+python3 -B phase4/test_startup_decisions.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_drive_retry.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_marker_reset.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_resample.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_sector.py build/prism-v33 "$ROM"
+```
+
+### V56 camera checklist
+
+- [x] Verify V55 trees, previous logs and screenshots, V33 identity and repeatability.
+- [x] Trace caller mode selection, retry decisions, offset progress, partial counts and failure persistence.
+- [x] Connect a final sample error to the mode 4 caller and its queued retry. Check first-drive start, stop, polling and FileMgr results.
+- [x] Compare repeat callbacks during sampling and after task sleep. Check the timer and both markers across local reinitialization and the startup copy.
+- [x] Include eight menu captures and verify the caller outcomes separately.
+- [ ] **Next offline work.** Trace the sector recovery helper end to end, consumers of partial counts and the device failure-word clear. Check ordinary sources of repeat callbacks, later activity counter changes, timer service and data freshness after unsuccessful readiness polls.
+- [ ] Identify file mode and drive status producers, real prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Establish peer timing, retries, key 2 format, natural notification overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V56 host tests, analysis, validation, simulator captures and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V55 error clearing and request scheduling
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v55-camera-checklist) · [8 simulator screenshots](replay/v55-display-observations.md)

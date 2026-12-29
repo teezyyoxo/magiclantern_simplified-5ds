@@ -768,3 +768,12 @@ prism-v55-test:
 	python3 -B phase4/test_startup_marker.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_clear.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_scheduling.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V56 follows sector returns, drive retries, repeat sampling and marker reset.
+.PHONY: prism-v56-test
+prism-v56-test:
+	python3 -B phase4/test_startup_decisions.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_drive_retry.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_marker_reset.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_resample.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_sector.py "$(PRISM_V33_OUT)" "$(ROM)"
