@@ -2,6 +2,133 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V58 sampling, drive reuse and idle recovery
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v58-camera-checklist) · [8 simulator screenshots](replay/v58-display-observations.md)
+
+Two startup paths call the same initializer. In 80 ordered starts they produced one sampling request each time. After the one-second startup wait expired, the drive constructor could reach the second call while the first worker still had work pending. The timed test stops at that branch. Whether both calls can post a request in ordinary startup remains open.
+
+### Two initializer calls
+
+`test_startup_natural.py` connects the V52 device worker and the V47 FileMgr drive registration in one replay. The worker runs the 19 transactions, posts bit 32 at `0xFE3E07A0` and sets `0x5B90` to 1 before giving the startup semaphore. FileMgr then constructs the first drive. Its call through `0xFE2F2062` reaches the same initializer at `0xFE3E0314`. The flag is already 1, so the second call skips setup.
+
+All five worker profiles gave this order, including exhausted polling and the final 100 ms wait expiring. That short wait is separate from the outer 1,000 ms startup wait. The test supplies task launch, services and interrupts.
+
+`test_startup_guard_order.py` follows the V53 timed waiter from cleanup into that same constructor. Each profile runs twice. Times are milliseconds on the replay clock.
+
+| Profile | Time at second check | First worker | Second call |
+| --- | ---: | --- | --- |
+| early, during, quiet, signal, inside | 42, 50, 121, 950, 982 respectively | Flag 1, sample event pending | Skips setup in all ten starts |
+| final | 1,000 | 19 transfers complete, final wait pending until 1,003 | Enters setup |
+| fifth | 1,000 | 16 transfers complete, next controller input at 1,006 | Enters setup |
+| transfer | 1,000 | 18 transfers complete, next controller input at 1,008 | Enters setup |
+
+In the six timeout starts the outer wait returned 9. The second call took the flag-zero branch at `0xFE3E032A` before the first sample post. The fixture parks the transfer tasks at cleanup, restores the outer queue lookup table for FileMgr and charges no time to FileMgr. It checks that the flag, event word, timer head and deadline survive this handoff. The 3, 6 and 8 ms intervals are times to the next scheduled input. They offer no measurement of how fast FileMgr can run on a camera. The test stops before a second setup completes or posts anything.
+
+### Named sampling requests
+
+`test_startup_tuning.py` replaces V56's direct callback with the firmware's name registration, lookup and indirect dispatch. The initially empty table receives eight names during initialization and a ninth during the later drive call. The fourth entry maps `fpga_tuning` to `0xFE3E0278`. Registration alone did not invoke it.
+
+| Supplied name dispatch time in ms | Completed sweeps | Last completion in ms | Activity count at end |
+| --- | ---: | ---: | ---: |
+| None | 1 | 1,581 | 0 |
+| 810, during sampling | 1 | 1,581 | 1 |
+| 1,581, after the worker slept | 2 | 3,117 | 0 |
+| 1,575 and 1,581 | 2 | 3,117 | 1 |
+
+A second post during the sweep set an already pending bit. It added activity without adding a sweep. After sleep, dispatch by name started another sweep. The host supplied name arrivals, allocation, logging, a table without locking and controller timing. Local review found one exact name string, one callback pointer and no direct Thumb call to this callback. Indirect callers and constructed names remain possible. No ordinary producer of the repeat command was observed.
+
+### Drive object reuse
+
+`test_startup_reuse.py` starts with FileMgr's first prepare, follows the worker through binding and setup, then supplies failed preflight polls and an unsuccessful recovery to latch a read failure. It submits later requests through the prepare and release routines. The worker finds the same list node and device object each time. Across 64 starts it processed 176 later commands and ran setup 128 times including the initial calls.
+
+| Later commands | What the worker did | Final stop word `+0x50` | Final read failure `+0x54` |
+| --- | --- | ---: | ---: |
+| Prepare (8) again | Same node already attached. Skipped setup and reported phase 5 status 0 | 0 | 1 |
+| Release (10), then 8 | Cleared the slot link, preserved the failure, then ran setup on the same object | 0 | 0 |
+| 10, then 8 with failed identification, then 8 | Bound before setup. Setup cleared the read failure and stopped the drive on error. The duplicate skipped setup | 1 | 0 |
+| Same sequence, then 10 and successful 8 | Released and attached again. Setup cleared the stop condition | 0 | 0 |
+
+The failed identification produced phase 5 status 1. The following duplicate reported status 0 with the stop word still set and `+0x40` still 1. A successful duplicate reply alone cannot confirm a fresh setup. The test supplies the later request times, queue transport, locks, device services, geometry and parsing. It records later replies at the bridge and supplies its return. Only the original FileMgr wait is exercised. A release and prepare pair exists in the local code. Its ordinary trigger remains open.
+
+### Activity after idle
+
+`test_startup_wake_idle.py` continues V57's balanced case after the idle timer fires. At 7,121 ms the controller enable register is zero and the activity count is zero. A supplied short request wakes the task. The firmware restores 19 pin registers, enables the controller and checks for readiness value `0x11`.
+
+| Supplied readiness | Delays | Poll return and time in ms | Short callback and new timer request in ms |
+| --- | ---: | --- | ---: |
+| First poll | 0 | 0 at 7,125 | 7,127 |
+| Third poll | 2 | 0 at 7,149 | 7,151 |
+| All five miss | 5 | 1 at 7,183 | 7,185 |
+
+Even after five misses the task dequeued the request. With the supplied interrupt it delivered the callback, returned the count from 1 to 0, restored the 32 free entries, emptied the command queue and requested another 4,000 ms timer. The alignment marker stayed 1. The controller enable register is separate from the first drive's enabled word in RAM. This balanced case leaves the V57 question of who releases an outstanding count open.
+
+### Sector data after readiness misses
+
+`test_startup_freshness.py` watches a separate mode 4 one-sector read with a final sample error. Both transfers program the same destination and size of 512 bytes. The first block completes at 1,595 ms and the row returns 1 at 1,597 ms. The replay supplies a normal retry completion and varies the bytes written by the simulated DMA engine.
+
+| Retry readiness | Bytes supplied on first attempt and retry | Buffer at caller return | Reported count |
+| --- | --- | --- | ---: |
+| Poll 1 | 512, 512 | All retry data at 1,616 ms | 1 |
+| Five misses | 512, 512 | All retry data at 1,674 ms | 1 |
+| Five misses | 512, 256 | New first half and first attempt's second half | 1 |
+| Five misses | 512, 0 | First attempt's data | 1 |
+| Five misses | 0, 0 | Original fill pattern | 1 |
+
+The retry row returned 0 in every case. CPU memory hooks saw no reads or writes of the sector contents through the sector caller's return. The harness checked each buffer separately from the count. The completion path alone cannot establish data freshness. The variations above are controlled inputs. Whether hardware can signal completion with missing bytes, how caches behave and what the next consumer verifies remain unknown.
+
+### V58 validation
+
+| Test | Starts per run | Observation |
+| --- | ---: | --- |
+| `reuse` | 64 | Drive commands and verified menu |
+| `natural` | 80 | Registration, guard and verified menu |
+| `guard_order` | 16 | Second initializer branch |
+| `tuning` | 8 | 72 registered names and eight explicit callbacks |
+| `wake_idle` | 6 | 18 readiness polls and six subsequent timer requests |
+| `freshness` | 10 | 20 block completions and ten final counts |
+
+Each of two passes produced 144 verified menus and 40 observations before the menu. The menu cases cover both heaps, ARM and Thumb entry, both notification orders and notice kinds 0 and 14. Other profiles use two complementary starts each. One uses nested heap, ARM entry, bit `0x10` first and kind 14. The other uses the default heap, Thumb entry, opposite order and kind 0.
+
+| Duplicate prepare after a failed read | Release and successful prepare |
+| --- | --- |
+| ![Simulated menu with the failure word retained](replay/v58-nested-duplicate.png) | ![Simulated menu after setup cleared the failure word](replay/v58-fallback-rebind.png) |
+
+The logs and [eight screenshots](replay/v58-display-observations.md) matched on repeat. The images show menu stability after the drive checks. Twenty altered observations were rejected. The capture checks rejected missing, extra, renamed and substituted files.
+
+The V57 trees, 6,478 V34–V57 startup cases, 262 previous screenshots and 52 inherited groups matched their baselines. Parallel execution exhausted host memory in eight startup groups and eight inherited groups. Those 16 groups matched on rerun with fewer jobs active. All eight V33 files matched three saved builds and eight single-file corruptions were rejected.
+
+### Reproduce V58
+
+Run from `platform/5DS.114` with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands with a fresh capture directory on each pass.
+
+```sh
+make prism-v58-test ROM="$ROM"
+# Individual tests with screenshot collection
+python3 -B phase4/test_startup_reuse.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_natural.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_guard_order.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_tuning.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_wake_idle.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_freshness.py build/prism-v33 "$ROM"
+```
+
+### V58 camera checklist
+
+- [x] Check the V57 parents, earlier logs, prior screenshots and the unchanged V33 files.
+- [x] Follow both startup calls, including the second guard after timeout. Separate normal startup posts from explicit repeat dispatch by name.
+- [x] Trace the same drive object through duplicate prepare, release, failed identification and successful setup. Compare both state words and the later replies.
+- [x] Follow a short request after idle through controller restart, readiness misses, callback, count and timer request.
+- [x] Compare the reported sector count with the actual simulated buffer in five transfer cases.
+- [x] Repeat all six groups and check eight menu captures independently of drive status.
+- [ ] **Next offline work.** Run FileMgr and the pending worker on shared queues with elapsed time. Follow the second initializer beyond its guard and count actual posts. Locate ordinary name dispatch and drive release callers.
+- [ ] Trace the first drive's enabled state, later release of outstanding activity, transfer status and the next sector consumer. Check data visibility and cache handling.
+- [ ] Establish file mode, drive status, prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Verify peer timing, retries, key 2 format, natural notification overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V58 host tests, analysis, validation, simulator captures and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V57 sector recovery and read completion
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v57-camera-checklist) · [8 simulator screenshots](replay/v57-display-observations.md)

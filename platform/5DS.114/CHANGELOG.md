@@ -719,3 +719,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Followed [short reads](phase4/README.md#how-callers-consume-sector-counts) and [FileMgr error completion](phase4/README.md#from-a-failed-read-to-filemgr). Checked [later activity and idle service](phase4/README.md#outstanding-activity-and-idle-service).
 - Repeated 308 offline starts with 304 verified menus per run. Updated the [checklist](phase4/README.md#v57-camera-checklist) and added [8 simulator screenshots](phase4/replay/v57-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V58 sampling, drive reuse and idle recovery
+
+- Connected [the worker and FileMgr](phase4/README.md#two-initializer-calls) and traced [named sampling requests](phase4/README.md#named-sampling-requests). A second startup call skipped setup in all 80 ordered starts. A second sample post after timeout remains unverified.
+- Followed [one drive object across commands](phase4/README.md#drive-object-reuse), [work after idle](phase4/README.md#activity-after-idle) and [sector contents](phase4/README.md#sector-data-after-readiness-misses) under controlled responses.
+- Repeated 184 offline starts with 144 verified menus per run. Updated the [checklist](phase4/README.md#v58-camera-checklist) and added [8 simulator screenshots](phase4/replay/v58-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.

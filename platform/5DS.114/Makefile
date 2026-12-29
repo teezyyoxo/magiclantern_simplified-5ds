@@ -786,3 +786,13 @@ prism-v57-test:
 	python3 -B phase4/test_startup_reopen.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_read_event.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_activity.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V58 checks sample requests, drive reuse, wake-up and sector contents.
+.PHONY: prism-v58-test
+prism-v58-test:
+	python3 -B phase4/test_startup_reuse.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_natural.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_guard_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_tuning.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_wake_idle.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_freshness.py "$(PRISM_V33_OUT)" "$(ROM)"
