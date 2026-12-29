@@ -2,6 +2,130 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V60 duplicate workers and controller timing
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v60-camera-checklist) · [8 simulator screenshots](replay/v60-display-observations.md)
+
+**The replay created two workers named FpgaDMA.** They waited on different events. Both setups wrote the same three interrupt slots. With a fixed controller response time, FileMgr and the newer worker could issue separate starts before either received a completion. A single controlled completion woke FileMgr first.
+
+The replay also reproduced two sampling posts without adding a FileMgr sleep. When the posts shared one sweep, a later short request and a drive callback each left one activity count outstanding. When the posts produced separate sweeps, the count returned to zero. Both results depend on supplied timing.
+
+### What the second setup registers
+
+V59 supplied both task creations and interrupt registrations. V60 runs the task factory, ready lists, task entry trampoline, interrupt installer and board enable routines. It keeps the original worker, timers and queue table live while the first drive constructor reaches the same initialization guard. The clock charges no elapsed time to FileMgr work before that guard. The earlier worker can still be in its last 100 ms wait when the sequencer times out at 1,000 ms.
+
+| Resource | Result on the second call | Evidence boundary |
+| --- | --- | --- |
+| Task named FpgaDMA | Same priority 21, entry and argument. Different task ID and stack. The new task ran before the creator returned. | The test supplies free records, 8 KiB stack storage and context restoration. |
+| Task capacity | With no free record or a failed second stack allocation, the creator reached diagnostic `0xB1` before reinstalling interrupts. On stack failure it returned the record to the free list. | Stops at diagnostic entry. Both shortages were controls. |
+| Event | The original worker remained on the old event. The new worker used the replacement event. Both were asleep on their respective events after later work. | Native waits and task selection. No forced release of the first worker. |
+| Interrupts 270, 222, 186 | Both calls stored each handler and zero argument in the same line slot and issued an enable store. | The board setup supplied the 432-line limit through its own code. Registers were simulated. |
+| Eight named callbacks | The repeat freed the previous eight values through the allocator interface. Lookup returned the replacement values, including `fpga_tuning`. The table still had eight keys. | Isolated table, supplied storage and free service. No tuning dispatch injected. |
+| Drive hook | The same target was stored twice in a single slot. | Checked the initialized slot, both stores and later dispatch. |
+| Property registrations | Each setup submitted a distinct 32-byte packet with the same four keys and callback pair. | The replay accepted each send. Downstream subscription and delivery remain open. |
+
+### Timing without an added FileMgr delay
+
+The first setup issues two direct transfers and 19 queued requests when readiness succeeds immediately. The final 100 ms wait expires without interrupt 186 in the timed cases. At a fixed response time of `L` milliseconds, the initial post then occurs at `21 × L + 100`. The replay accounts for kernel timeouts and interrupt times. It charges no wall time to unblocked instruction execution.
+
+At 39 ms per reply, changing just the GPIO input moves startup across the sequencer deadline. In the second row the 20,000th read sees ready and the firmware still executes its midpoint sleep before testing the result.
+
+| Supplied GPIO readiness | Firmware sleep | Last queued completion | FileMgr guard | First sampling post |
+| --- | ---: | ---: | --- | ---: |
+| Read 1 | None | 819 ms | 919 ms, set, skipped | 919 ms |
+| Read 20,000 | 100 ms | 919 ms | 1,000 ms, clear, repeated | 1,019 ms |
+
+The second setup in the delayed case entered the controller while the initial worker was finishing. The first sampling request arrived before the direct reply due at 1,039 ms. The same 21 controller configuration stores ran on both initializations. No observed configuration change establishes the 47 to 2 ms speed change used for the combined sweep below.
+
+### Controller wait order
+
+The direct caller and sampling worker both wrote the controller and used the same completion semaphore. The tests checked the command words, wait list, timeout list and task selected by DryOS. The V51 diagnostic suspended the first poster after its late startup give. Logging, task lookup context and diagnostic message acceptance remain supplied.
+
+| Constant response time | First post | FileMgr request still pending | Scheduled reply |
+| ---: | ---: | --- | ---: |
+| 43 ms | 1,003 ms | Direct write | 1,043 ms |
+| 44 ms | 1,024 ms | Direct write | 1,044 ms |
+| 45 ms, timer first | 1,045 ms | Direct write | 1,045 ms |
+| 45 ms, interrupt first | 1,045 ms | Direct read | 1,090 ms |
+| 46 ms | 1,066 ms | Direct read | 1,092 ms |
+| 47 ms | 1,087 ms | Direct read | 1,094 ms |
+
+In the 45 ms cases the test let the scheduler run between the two inputs at 1,045 ms. It stopped once both callers were waiting. For the other four rows it delivered one success interrupt through the installed vector at the earlier deadline. FileMgr returned success from the take. The newer worker still owned a pending timeout and remained the only waiter. No read value was attributed to either transaction.
+
+**Software issued both starts before completion.** The wait list orders the notifications. These tests cannot determine whether the physical controller queues, replaces or rejects a second start, or which transfer a hardware interrupt would identify.
+
+### Serialization through the worker
+
+With four initial readiness misses and 38 ms controller replies, the firmware ran four 10 ms sleeps and completed the first 19 queued requests at 990 ms. The second initializer saw ready on its first poll. Its first queued request was already running when the original worker posted at 1,090 ms. The newer worker completed that request at 1,114 ms before entering sampling.
+
+- **38 ms sampling replies.** The next queued request waited behind the sweep. Its 5,000 ms wait expired at 6,114 ms after 128 comparisons. Both bits 4 and 32 were set, one request remained queued and the activity count was two. Execution stopped at diagnostic `0x451`, with the next controller reply due at 6,144 ms.
+- **8 ms sampling replies.** With the same setup timing, the sweep released its count at 5,722 ms. The pending request completed at 5,760 ms, inside its wait. FileMgr completed all 19 requests at 6,406 ms and posted at 6,506 ms. A second sweep ended at 11,114 ms.
+
+Both profiles use a supplied one-millisecond block completion after each sampling reply. They demonstrate serialization when work reaches one DMA worker. The direct transfers above take a different route.
+
+### Outstanding activity after sampling
+
+| Controlled timing | Startup posts | Sweep releases | Later short request | Drive A callback |
+| --- | --- | --- | --- | --- |
+| 47 ms first setup, 2 ms thereafter | 1,087 and 1,142 ms | One at 2,623 ms | 1 → 2 → 1 | 1 → 2 → 1 |
+| 38 ms setup with four initial misses, 8 ms sampling | 1,090 and 6,506 ms | Two at 5,722 and 11,114 ms | 0 → 1 → 0 | 0 → 1 → 0 |
+
+In the first row, the second post arrived after 18 comparisons while bit 32 was still set. The worker completed 512 comparisons and released once. In the second row each sweep completed 512 comparisons. The later short request ran through the replacement queue, its callback and the worker's own release. In both rows the test held FileMgr at the constructor return during the final sweep.
+
+A separate replay continued through the drive lookup and callback. A supplied key selected a fixture record containing the drive letter A. The callback acquired one count and posted bit 16. The newer worker cleared it and returned to sleep before the callback released its count. A missing drive produced no activity. The test supplies the lookup inputs, drive lock and call time.
+
+The balanced path cancelled and rearmed the 4,000 ms idle timer around later work. The combined path kept the timer inactive. No independent release of the remaining count appeared in these paths. Its lifetime during ordinary FileMgr progress and hardware recovery is still unknown.
+
+### V60 validation
+
+| Test | Starts per pass | Checked result |
+| --- | ---: | --- |
+| `vectors` | 64 | 192 interrupt installations and 64 verified menus |
+| `workers` | 14 | 24 DMA tasks, 72 interrupt installations, eight joint waits and two types of resource shortage |
+| `cadence` | 8 | 14 controller setups, two skipped setups and six joint waits |
+| `outstanding` | 4 | Eight startup posts, six sweeps and four later short requests |
+| `drive_activity` | 4 | Repeated the activity profiles, checked eight property packets, four empty lookups and four drive wakes |
+
+Each pass covered 94 starts. The ordered menu cases cross both heaps, ARM and Thumb entry, both notification orders and kinds 0 and 14. Each concurrent profile uses two complementary starts. The nested heap uses ARM, bit `0x10` first and kind 14. The default heap uses Thumb, opposite order and kind 0.
+
+| Ready on the first poll | All five polls missed |
+| --- | --- |
+| ![Simulated Shoot Preferences on the ready path](replay/v60-nested-ready.png) | ![Simulated Shoot Preferences after the fifth miss](replay/v60-fallback-exhausted.png) |
+
+The [eight screenshots](replay/v60-display-observations.md) verify the ordered menu cases only. Both runs matched. Negative checks rejected 24 altered observations, eight substituted images and missing, extra or renamed captures.
+
+Both V59 parent trees, 6,768 earlier V34–V59 startup cases, 278 screenshots and 52 inherited groups matched the saved evidence. Seven startup tests and four inherited groups initially ran out of host memory. They matched on separate reruns with more frequent Python garbage collection. V33 matched all eight files from three saved builds and its verifier rejected eight single-file corruptions.
+
+### Reproduce V60
+
+Run in `platform/5DS.114` with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation ran the five Python commands directly. Use a fresh capture directory on each pass.
+
+```sh
+make prism-v60-test ROM="$ROM"
+# Individual commands with screenshot collection
+python3 -B phase4/test_startup_vectors.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_workers.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_cadence.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_outstanding.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_drive_activity.py build/prism-v33 "$ROM"
+```
+
+### V60 camera checklist
+
+- [x] Check task identity, stacks and registration under duplicate names, record exhaustion and stack allocation failure.
+- [x] Verify interrupt slots and enable writes, named callback replacement, property packets and the drive hook.
+- [x] Compare the GPIO midpoint sleep, constant latency, readiness retries and both orders at the timer tie.
+- [x] Trace the shared semaphore, a single wake, serialized work and the queued request deadline.
+- [x] Follow the outstanding count through worker sleep, a later request and drive A dispatch.
+- [x] Repeat the tests, verify both galleries and recheck the V59 baselines and unchanged V33 package.
+- [ ] **Next offline work.** Trace how the property manager handles the two matching registrations. Follow the queued request diagnostic, the remaining controller waiter and both DMA tasks during later FileMgr work.
+- [ ] Look for independent evidence of controller arbitration, interrupt identification, natural readiness and latency. Check activity release beyond the drive callback and whether the original event is ever signalled again.
+- [ ] Trace the sector lookup value, media update gate and cache visibility. Establish drive status, file mode, prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Verify peer timing, retries, key 2 format, notification overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, live memory and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V60 offline tests, analysis, validation, screenshots and documentation for the personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V59 concurrent sampling and sector consumers
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v59-camera-checklist) · [8 simulator screenshots](replay/v59-display-observations.md)

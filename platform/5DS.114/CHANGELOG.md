@@ -733,3 +733,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Tracked [drive enable](phase4/README.md#drive-enable-through-release-and-setup), [DMA allocation](phase4/README.md#dma-allocation-and-cache-operations), [partition selection](phase4/README.md#which-partition-entry-is-used) and [the next two sectors](phase4/README.md#the-relative-two-sector-check) with simulated responses.
 - Repeated 106 offline starts with 64 verified menus per run. Updated the [checklist](phase4/README.md#v59-camera-checklist) and added [8 simulator screenshots](phase4/replay/v59-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V60 duplicate workers and controller timing
+
+- Verified [same-name tasks and repeat registrations](phase4/README.md#what-the-second-setup-registers), including two resource controls and the interrupt enable stores.
+- Compared the [GPIO delay](phase4/README.md#timing-without-an-added-filemgr-delay), [shared controller waits](phase4/README.md#controller-wait-order), [queued requests](phase4/README.md#serialization-through-the-worker) and [later activity](phase4/README.md#outstanding-activity-after-sampling). The controller timings are supplied.
+- Repeated 94 starts with 64 verified menus per pass. Updated the [checklist](phase4/README.md#v60-camera-checklist) and added [8 simulator screenshots](phase4/replay/v60-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.

@@ -805,3 +805,12 @@ prism-v59-test:
 	python3 -B phase4/test_startup_pair_data.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_release.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_concurrent.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V60 checks duplicate task creation, handler installation and controller timing.
+.PHONY: prism-v60-test
+prism-v60-test:
+	python3 -B phase4/test_startup_vectors.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_workers.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_cadence.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_outstanding.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_drive_activity.py "$(PRISM_V33_OUT)" "$(ROM)"
