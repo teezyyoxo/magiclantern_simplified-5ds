@@ -777,3 +777,12 @@ prism-v56-test:
 	python3 -B phase4/test_startup_marker_reset.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_resample.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_sector.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V57 checks sector recovery, read counts, re-entry, FileMgr and idle service.
+.PHONY: prism-v57-test
+prism-v57-test:
+	python3 -B phase4/test_startup_sector_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_counts.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_reopen.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_read_event.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_activity.py "$(PRISM_V33_OUT)" "$(ROM)"

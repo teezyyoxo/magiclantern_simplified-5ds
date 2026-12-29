@@ -2,6 +2,124 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V57 sector recovery and read completion
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v57-camera-checklist) · [8 simulator screenshots](replay/v57-display-observations.md)
+
+A retry can succeed after the recovery helper reports an error. The read wrapper checks how many sectors actually completed. The drive worker can finish its FileMgr wait with an error. Those are three different outcomes. In a separate scheduler test, one outstanding activity count survived another complete request and the task went back to sleep without requesting an idle timer.
+
+### Recovery after the third failure
+
+V56 supplied the recovery return. `test_startup_sector_recovery.py` now runs the helper at `0xFE2F15F0` from entry through return inside a one-sector read. All five cases start in mode 4 and supply three row failures. A fourth row, if reached, receives a successful response.
+
+| Drive response | Recovery path | Helper return | Result of the original read |
+| --- | --- | ---: | --- |
+| Ready | Start, reset, identify, select timing | 0 | Fourth row completed one sector in mode 4 |
+| First presence check fails | Returned before starting the drive | 1 | Drive remained enabled in this fixture. Fourth row completed one sector |
+| Readiness never indicated | Three starts, three stops, 1,500 readiness polls | 1 | Disabled. Three more preliminary polls failed, zero sectors and failure word set |
+| Device disabled at first reset poll | Started, issued the first two reset values and stopped at the poll | 1 | Three more preliminary polls failed, zero sectors and failure word set |
+| Identification reports error status | Completed reset and issued identification. Read no identification words | 1 | Drive remained enabled. Fourth row completed one sector |
+
+The restart uses the same readiness routine as the first drive worker. On success it clears device offset `+0x50` and sends a short command using the low half of `+0x8C`. Reset sends register 14 values 6, 2 and 0 with two requested delays of 10 and two polls with limit 5,000. Identification sends command `0xEC`, polls and checks status before reading 256 halfwords. With the synthetic identity used here the timing and feature steps issue `0xE3` and `0xEF` and set both mode fields to 1. The current retry still used mode 4. A fresh read selected mode 6.
+
+At `0xFE2F19C6` the caller continues its loop for either helper result. The next poll determines whether it can reach a row transfer. The reset interruption deliberately changes the simulated enabled word. The two successful retries after errors use supplied positive responses. Their frequency on real media is unknown.
+
+**Model boundary.** Recovery supplies zero as the base for the geometry output. The test temporarily models writable low RAM, checks four geometry words there and restores the previous bytes and page permissions. Setup uses a stack buffer. The live mapping remains unverified. Register responses, comparison, delays, locks, row preparation and transfers are simulated. No sector payload is read or validated.
+
+### How callers consume sector counts
+
+`test_startup_counts.py` follows the comparison at `0xFE2BF18C`. An exact count becomes status 0. A short count becomes 1. The relative entry adds the device base at `+0x64` before the same comparison. The test uses a base of 24 sectors.
+
+| Read path | Completed / requested | What the caller observed |
+| --- | --- | --- |
+| Exact and partial controls | 257 / 257 and 256 / 257 | Status 0 and 1 respectively. The partial read latched the failure word |
+| Sector-zero check | 0 / 1 | Released the 512-byte buffer and returned 1 before checking the sector signature |
+| Relative two-sector check | 0 / 2 at sector 24 | Released the 1,024-byte buffer and returned 1 before parsing |
+| Large read loop | 256 / 4,096 | Logged failure, ran cleanup, released the buffer and returned 0 |
+| Large read loop after one full pass | 4,096 / 4,096 then 256 / 4,096 | Advanced by 4,096 sectors, then took the same cleanup path and returned 0 |
+| Direct command `0x1002` | 0 / 1 | Passed zero to the diagnostic, kept the allocated buffer and returned its own status 0 |
+
+The large loop is a separate registered read entry. Its outer zero means that the loop exited through cleanup. The tests supply the device handle, allocation and ancillary services. No ordinary startup invocation of this loop was established.
+
+### From a failed read to FileMgr
+
+`test_startup_read_event.py` starts with the V47 drive command pending. It supplies a ready drive, setup fields and zero completed sectors at the sector entry. The wrapper, consumer, drive handler, callback and FileMgr paths execute in the replay. The two-sector case supplies a successful earlier sector-zero check.
+
+- A failed sector-zero check took the worker error path before the second bridge call.
+- A failed two-sector check returned 1 through the second bridge call. Both paths reached drive stop, set `+0x50`, delivered FileMgr message `(6, 1, 1)` and published value 2 for `0x80000020`.
+- The remaining sequencer mask changed from `0x102000` to `0x100000`. Completion of `0x2000` records that FileMgr handled the error. The tests do not connect an arbitrary later partial read to a new worker message.
+
+### What clears the failure word
+
+`test_startup_reopen.py` watches actual writes to `+0x54` on a reused device object. Six failed rows set it to 1 at `0xFE2F19D4`. Another read returned before lock acquisition. Explicitly invoking successful recovery as a control left the word set and the next read still returned early.
+
+Setup at `0xFE2F2074` clears the word at `0xFE2F20A8` **before** reset and identification. The watch recorded the same 1 → 0 transition on successful setup, failed identification and two failed resets separated by a drive restart. Only successful setup returned the device pointer and was followed by a successful mode 6 read. The reused object retained its prior `+0x40` value of 1 even on setup failure. Neither field alone establishes readiness.
+
+A separate preflight starts with `+0x50` set and `+0x54` clear. Successful recovery cleared `+0x50` before mode selection. Failed presence returned before the lock and left `+0x50` set. These calls were scheduled by the harness. Whether a later drive event naturally repeats setup on the same object remains open.
+
+### Outstanding activity and idle service
+
+`test_startup_activity.py` extends the two V56 schedules that each complete two sampling sweeps. After the second sweep the host submits one short request. The task takes the next pool record, executes its callback, releases one count, restores the pool and sleeps.
+
+| Sampling requests | Count before → during → after the short request | Timer behavior |
+| --- | --- | --- |
+| Initial and after task sleep | 0 → 1 → 0 | Cancelled the existing timer at 3,117 ms and requested another at 3,119 ms |
+| Initial, during the first sweep and after sleep | 1 → 2 → 1 | No timer request or cancellation. No queued short work remained |
+
+For the balanced case the host delivered the requested callback after 4,000 ms. Bit 8 woke the task at 7,119 ms. The callback retired the timer handle while the task waited for the controller. After the supplied interrupt at 7,121 ms the task cleared controller state, updated 19 simulated pin registers, cleared bit 8 and slept. The alignment marker remained 1. The replay never injects an unrequested timer in the case with an outstanding count.
+
+The separate startup copy checked the initialized values of the timer handle at `0x5BA0` and count at `0x5BA4` against the full copied range. They start at `0xFFFFFFFF` and zero. The test establishes the result of that copy in isolated memory. It gives no evidence of an automatic reset. Arrival times, controller responses, timer registration and interrupt delivery are controlled inputs.
+
+### V57 validation and screenshots
+
+| Test | Starts per run | Checked result |
+| --- | ---: | --- |
+| Sector recovery | 80 | 80 helper calls, 304 row requests, 4,096 identification words |
+| Count consumers | 112 | 128 sector calls and 112 count comparisons |
+| Reused device | 80 | 48 observed sets and clears, 32 preflight reads |
+| First-drive errors | 32 | 32 error replies and 32 completions of `0x2000` |
+| Activity | 4 | 8 sweeps, 4 later requests, 2 idle callbacks and a separate startup copy per run |
+| **Total** | **308** | **304 verified menus and 4 scheduler observations before rendering** |
+
+The first four tests cover both heaps, ARM and Thumb entry, both earlier completion orders and notice kinds 0 and 14. The scheduler uses two complementary starts per profile. One uses nested heap, ARM entry, bit `0x10` first and kind 14. The other uses the default heap, Thumb entry, opposite order and kind 0.
+
+| Ready drive, fourth row completed | Readiness exhausted, zero sectors completed |
+| --- | --- |
+| ![Simulated menu after a mode 4 retry](replay/v57-nested-ready.png) | ![Simulated menu after three failed drive starts](replay/v57-fallback-unready.png) |
+
+Both runs produced matching logs and [eight matching screenshots](replay/v57-display-observations.md). The harness resumes startup after each isolated read check, so the images show menu stability. Twenty altered observations were rejected. The screenshot checks rejected missing, extra, renamed and substituted files.
+
+The two V56 trees, 6,170 V34–V56 startup cases, 254 prior screenshots and 52 inherited test groups matched. One V53 pipeline run stopped at emulator memory allocation under parallel load. Its rerun with fewer jobs active matched the previous log byte for byte. All eight V33 files matched three saved builds and eight single-file corruptions were rejected.
+
+### Reproduce V57
+
+Run from `platform/5DS.114` with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands with a fresh capture directory on each pass.
+
+```sh
+make prism-v57-test ROM="$ROM"
+# Individual tests with screenshot collection
+python3 -B phase4/test_startup_sector_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_counts.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_reopen.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_read_event.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_activity.py build/prism-v33 "$ROM"
+```
+
+### V57 camera checklist
+
+- [x] Verify both V56 parents, earlier test outputs, previous screenshots and V33 file identity.
+- [x] Trace third-failure recovery, preflight, readiness, reset, identification, mode selection and retry.
+- [x] Compare exact, short and zero counts. Follow both first-drive read errors into FileMgr and check `0x2000` completion.
+- [x] Watch the failure word through a second read, successful recovery and three setup outcomes.
+- [x] Check a later short request, the outstanding activity count, timer service and the initialized count.
+- [x] Reproduce the five test groups and verify eight menu captures separately from read outcomes.
+- [ ] **Next offline work.** Locate ordinary sources of repeated sampling and later drive setup. Trace object reuse, the origin of the device enabled state, activity changes after idle and data freshness after readiness misses.
+- [ ] Establish file mode, drive status, prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Verify peer timing, retries, key 2 format, natural notification overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V57 host tests, analysis, validation, simulator captures and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V56 sector retries and repeated sampling
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v56-camera-checklist) · [8 simulator screenshots](replay/v56-display-observations.md)
