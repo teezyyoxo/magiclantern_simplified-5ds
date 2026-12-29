@@ -814,3 +814,13 @@ prism-v60-test:
 	python3 -B phase4/test_startup_cadence.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_outstanding.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_drive_activity.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V61 checks drive notifications, controller waits and both DMA workers.
+.PHONY: prism-v61-test
+prism-v61-test:
+	python3 -B phase4/test_startup_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_forwarded.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_queued_report.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_waiter.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_file_resume.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_worker_events.py "$(PRISM_V33_OUT)" "$(ROM)"
