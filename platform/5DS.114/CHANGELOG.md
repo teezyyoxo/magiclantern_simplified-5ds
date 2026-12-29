@@ -698,3 +698,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Checked [request service after event bit 32 clears](phase4/README.md#when-queued-requests-resume) and [the effect of interrupt status on the next sample](phase4/README.md#how-an-error-affects-the-next-sample).
 - Repeated 200 offline starts with 128 verified menus per run. Updated the [checklist](phase4/README.md#v54-camera-checklist) and added [8 simulator screenshots](phase4/replay/v54-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V55 error clearing and request scheduling
+
+- Traced [three error clears](phase4/README.md#what-clears-the-sample-error) and [diagnostic calls on the next sweep](phase4/README.md#what-reads-the-alignment-marker).
+- Followed [requests queued during sampling](phase4/README.md#how-requests-wait-during-sampling) through both row queues, including a prior sample error reaching a synchronous caller.
+- Repeated 206 offline starts with 96 verified menus per run. Updated the [checklist](phase4/README.md#v55-camera-checklist) and added [8 simulator screenshots](phase4/replay/v55-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.

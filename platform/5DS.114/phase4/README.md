@@ -2,6 +2,106 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V55 error clearing and request scheduling
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v55-camera-checklist) · [8 simulator screenshots](replay/v55-display-observations.md)
+
+A sample error can reach a later row request in the simulator. When the last sample reported an error, the short request completed with the flag still set. The first row transfer cleared the flag and returned 1 to its waiting caller. The next row transfer returned 0. In a separate replay, the alignment marker enabled diagnostics on the next sweep and could remain set even when that sweep failed.
+
+### What clears the sample error
+
+Interrupt 222 with status 2 set the word at `0x5B38`. A normal status 1 and the sample routine’s local reinitialization left it set. `test_startup_clear.py` kept the state from two samples and entered one of three transfer routines. At each checked branch the low bit of the semaphore result OR the error word selected the cleanup path. That path stored zero **before** cleanup and returned 1.
+
+| Transfer in the replay | Zero store | Observed cleanup |
+| --- | --- | --- |
+| Linear, 128 bytes | `0xFE3DE68C` | Stopped the block operation |
+| Two 64-byte rows, mode 2 | `0xFE3DE3FA` | Entered local reinitialization, which stopped the block operation and polled readiness |
+| List with two 64-byte entries | `0xFE3DE870` | Stopped the block operation and released the active list state |
+
+In 64 starts the flag changed from 1 to 0 with a successful take. In 16 timeout controls the supplied take result was 9 and the routine wrote zero to an already clear word. The other 16 controls completed without a store. A subsequent 128-byte transfer returned 0 without another clear in all 96 cases. The isolated test supplies the transfer entry, controller replies and take results while sampling bit 32 is still set. The scheduler test below checks the handoff through the queues.
+
+### What reads the alignment marker
+
+`test_startup_marker.py` dispatched a second sampling event with device RAM retained. Each second sweep read `0x5B94` once before the filter, once at each interior position and once at each row end. A nonzero marker enabled a diagnostic wrapper for all 509 reads. The calls covered one opening, 504 filtered values (positions 1–126 in four rows) and four row endings. Each formatting call had a corresponding flush. The test supplied those two services and checked the call order and interior values. It produced no device output.
+
+| First sweep | Second sweep | Marker before → after second sweep | Second return | Diagnostic calls |
+| --- | --- | --- | --- | ---: |
+| All comparisons matched, no interval | Alignment passed | 0 → 1 | `0` | 0 |
+| Alignment passed | Alignment passed | 1 → 1 | `0` | 509 |
+| Alignment passed | All comparisons matched, no interval | 1 → 1 | `0xFFFFFFFF` | 509 |
+| Alignment passed | Three unsuccessful checks | 1 → 1 | `0xFFFFFFFF` | 509 |
+| Alignment passed | Isolated match filtered out | 1 → 1 | `0xFFFFFFFF` | 509 |
+| All comparisons matched, no interval | Three unsuccessful checks | 0 → 0 | `0xFFFFFFFF` | 0 |
+
+Only success wrote 1 at `0xFE3DF742`, after the diagnostic decisions. Of 80 second sweeps ending with the marker set, **48 had failed**. The latest return value distinguishes those failures. The earlier initialization flag at `0x5B90` remained set. Other consumers and the marker’s lifetime across device restarts remain open.
+
+### How requests wait during sampling
+
+`test_startup_scheduling.py` resumes the transfer task after 19 startup requests. A simulated priority-25 caller uses the startup task slot at the 42 ms cleanup boundary. The priority-21 transfer task waits for controller and block interrupts during 512 matching comparisons. Requests enter through firmware wrappers at selected waits. The replay executes the queue operations, semaphore waits, task selection, interrupt handlers and callbacks. It supplies the task contexts, caller entry times, clock, data and interrupts.
+
+- Short requests use event bit 4 and a pool of 32 records. The synchronous wrapper requested a 5,000 ms wait.
+- The two row queues share eight records. Mode 2 selected bit 1 and mode 4 selected bit 2. The synchronous row wrapper requested a 60,000 ms wait.
+- The first-drive routine issued a synchronous register 26 write. A second caller entered at its argument setup and requested one 512-byte row. Both reached the instruction following the call. The replay stops there for those callers.
+
+| Profile | Submission order | Post times (ms) | Bit 32 cleared (ms) | Callback times in service order (ms) | Synchronous return (ms) |
+| --- | --- | --- | ---: | --- | --- |
+| Reverse arrival | Mode 4, mode 2, short | 42, 810, 1,575 | 1,578 | 1,580, 1,587, 1,602 | — |
+| Short read | Short | 42 | 1,578 | 1,580 | 1,580 |
+| First drive | Short | 42 | 1,578 | 1,580 | 1,580 |
+| One 512-byte row | Mode 2 | 42 | 1,578 | 1,585 | 1,585 |
+| Two 64-byte rows | Mode 2 | 42 | 1,578 | 1,585 | 1,585 |
+| Mixed | Mode 4, short, mode 2 | 42, 810, 1,575 | 1,578 | 1,580, 1,587, 1,602 | 1,587 |
+| Mixed with final sample error | Mode 4, short, mode 2 | 42, 810, 1,575 | 1,580 | 1,582, 1,591, 1,606 | 1,591 |
+
+All three profiles with requests on every queue serviced **short → mode 2 → mode 4**. The event word retained the request bits when bit 32 cleared. The synchronous mode 2 caller resumed at the next transfer wait, before the mode 4 callback. At the next queue scan all three queues were empty, both pools were full and the event word was zero.
+
+**Last-sample error.** Only the supplied final sample status changed from 1 to 2. At 1,578 ms local reinitialization began with the flag set. At 1,582 ms the short callback still saw it set. At 1,589 ms the mode 2 path reached its zero store with the flag set and then entered reinitialization with it clear. The callback and waiting caller both received 1. Mode 4 completed with 0. The row interrupts had normal status throughout.
+
+**Timing limits.** Interrupt 270 arrived 2 ms after each controller request. Interrupt 222 followed 1 ms later for each sample. The simulated clock charges no instruction time. Each reinitialization received a ready response on its first poll. The results show how these requests are scheduled once queued. Whether these callers arrive naturally during a sweep on a 5DS remains unknown.
+
+### V55 validation and screenshots
+
+| Replay | Starts per run | Checked outcome |
+| --- | ---: | --- |
+| Paired sweeps | 96 | 192 sweeps, 32,576 diagnostic calls, 96 verified menus |
+| Error clearing | 96 | 64 prior errors cleared, 16 zero-to-zero stores, 96 clean follow-ups |
+| Scheduling | 14 | 26 callbacks, 12 synchronous returns, both pools restored |
+| **Total** | **206** | **96 menus and 110 observations before rendering** |
+
+The first two tests used both heap paths, ARM and Thumb entry, both earlier completion orders and notice kinds 0 and 14. Each of the seven schedules used two starts. One used the nested heap, ARM entry, bit `0x10` first and notice kind 14. The other used the default heap, Thumb entry, the opposite order and kind 0.
+
+| Second sweep passed and set the marker | Second sweep failed with the marker still set |
+| --- | --- |
+| ![Simulator menu after first alignment success](replay/v55-nested-acquire.png) | ![Simulator menu after failure with a prior success](replay/v55-fallback-failed.png) |
+
+Two runs matched on logs and [all eight captures](replay/v55-display-observations.md). The checks rejected 18 altered observations and missing, substituted, additional or renamed screenshots. Both V54 trees, 5,676 V34–V54 starts, 238 earlier screenshots and 52 inherited test groups matched. All eight V33 files matched three saved builds. Eight single-file corruption checks were rejected.
+
+### Reproduce V55
+
+Run from `platform/5DS.114` in the Magic Lantern fork with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands with a fresh capture directory per run.
+
+```sh
+make prism-v55-test ROM="$ROM"
+# Individual tests with screenshot collection
+python3 -B phase4/test_startup_marker.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_clear.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_scheduling.py build/prism-v33 "$ROM"
+```
+
+### V55 camera checklist
+
+- [x] Verify both V54 trees, earlier logs and images, and V33 package identity.
+- [x] Trace the three transfer cleanup paths and verify clean follow-up transfers.
+- [x] Check marker reads, filtered diagnostic values and retained success across two sweeps.
+- [x] Follow short and row requests through sampling, callbacks and synchronous returns. Carry a final sample error into queued service.
+- [x] Compare menu pixels independently of the marker and include eight simulator captures.
+- [ ] **Next offline work.** Follow the callers after return 1, including retries and propagation to the drive worker. Locate ordinary submission points relative to sampling and the source of repeated sample events. Check marker reset and other consumers.
+- [ ] Identify file mode and drive status producers, real prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Establish peer timing, retries, key 2 format, natural notification overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V55 host tests, analysis, validation, simulator captures and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V54 sample selection and queued work
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v54-camera-checklist) · [8 simulator screenshots](replay/v54-display-observations.md)

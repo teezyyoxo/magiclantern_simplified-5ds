@@ -761,3 +761,10 @@ prism-v54-test:
 	python3 -B phase4/test_startup_sweep.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_drain.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_sample_status.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V55 follows repeated samples, error clearing and short and row queues.
+.PHONY: prism-v55-test
+prism-v55-test:
+	python3 -B phase4/test_startup_marker.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_clear.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_scheduling.py "$(PRISM_V33_OUT)" "$(ROM)"
