@@ -691,3 +691,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Checked [the first follow-up sample](phase4/README.md#what-the-first-follow-up-sample-measures) through local retries and [FileMgr replies](phase4/README.md#which-drive-replies-release-filemgr) in both orders.
 - Repeated 384 offline starts with 112 verified menus per run. Updated the [checklist](phase4/README.md#v53-camera-checklist) and added [8 simulator screenshots](phase4/replay/v53-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V54 sample selection and queued work
+
+- Followed [the sample sweep and alignment checks](phase4/README.md#how-the-sweep-selects-a-position) through success, no selection and retry exhaustion.
+- Checked [request service after event bit 32 clears](phase4/README.md#when-queued-requests-resume) and [the effect of interrupt status on the next sample](phase4/README.md#how-an-error-affects-the-next-sample).
+- Repeated 200 offline starts with 128 verified menus per run. Updated the [checklist](phase4/README.md#v54-camera-checklist) and added [8 simulator screenshots](phase4/replay/v54-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.

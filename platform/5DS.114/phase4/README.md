@@ -2,6 +2,107 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V54 sample selection and queued work
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v54-camera-checklist) · [8 simulator screenshots](replay/v54-display-observations.md)
+
+The transfer task finishes its sample sweep and any alignment checks before clearing event bit 32. In the scheduler replay, short requests posted during the sweep raised bit 4 and stayed queued until bit 32 cleared. A separate error-status test showed that a normal second interrupt could still lead to another local reinitialization. The simulated menu looked the same across different alignment outcomes.
+
+### How the sweep selects a position
+
+`test_startup_sweep.py` continues the V52 transfer task at a controlled pause after the 19 startup transactions. The routine compares 292 bytes at each of 128 positions in each of four groups. A match produces 0 and a mismatch produces 1. The test supplies the buffer contents, controller service, queues and waits. The firmware performs the comparisons, filtering, selection and alignment checks.
+
+1. The filter visits positions 1 through 126. It changes a match between two mismatches to a mismatch. Two adjacent matches survived in the tested window.
+2. The next pass records the first two transitions in each group. For a completed interval it calculates the width and the midpoint, rounding down. Further transitions did not change that record.
+3. With no second transition in any group, the routine releases the buffer and returns `0xFFFFFFFF`. That includes a table of all matches.
+4. For a mismatch interval bounded by matches, the earliest starting position wins. Ties kept the lower group index. The next check uses the group two places away modulo four and the selected midpoint. With only bounded match intervals, the tested selection retained the initial group index 3.
+
+Group and position indices start at zero. In the competing case, groups 1 and 2 first changed at position 14. Group 1 changed back at 35, so the check used position 24 in group 3. In the wrap case the selection went from group 3 to group 1. An independent scan of the filtered rows checked the two transition positions, initial value, width, midpoint and interval type.
+
+| Input pattern | Source → checked group | Position | Additional comparisons | Marker at return |
+| --- | --- | ---: | ---: | ---: |
+| All matches | None | — | 0 | 0 |
+| Single transition | None | — | 0 | 0 |
+| Isolated match between mismatches | None after filtering | — | 0 | 0 |
+| Earlier interval in group 3 | 3 → 1 | 24 | 1 | 1 |
+| Two adjacent matches in each group | 3 → 1 | 11 | 1 | 1 |
+| Competing intervals | 1 → 3 | 24 | 1 | 1 |
+| First check shifted, next equal | 1 → 3 | 24 | 2 | 1 |
+| First check shifted, next two different | 1 → 3 | 24 | 3 | 0 |
+
+**Alignment.** A one-halfword shift in the 16-byte region starting at offset `0x70` led to adjustment 6. A further mismatch led to adjustment 7. A matching check set the marker at `0x5B94` and returned 0. The three-check failure returned `0xFFFFFFFF` with the marker clear. Both paths requested that event bit 32 be cleared. These values describe the observed branch decisions. The physical meaning of the settings remains open.
+
+### When queued requests resume
+
+`test_startup_drain.py` uses the V53 scheduler and keeps the startup task at its 42 ms cleanup boundary. The transfer task is already waiting for the first controller response. An asynchronous caller posts ordinary short requests through the firmware submission routine at selected waits. The replay runs the queue operations, interrupt handlers, semaphore operations, transfers and callbacks. It supplies task context restoration, the clock, peripheral data and interrupt arrivals.
+
+| Schedule | Request posts (ms) | Bit 32 cleared (ms) | Callback times (ms) |
+| --- | --- | ---: | --- |
+| Uniform data, empty queue | — | 1,578 | — |
+| Uniform data, three requests | 42, 810, 1,575 | 1,578 | 1,580, 1,582, 1,584 |
+| One extra alignment check | 42, 1,578 | 1,581 | 1,583, 1,585 |
+| Same check, interrupt 222 first | 42, 1,066 | 1,068 | 1,070, 1,072 |
+
+In the first three schedules, interrupt 270 arrived 2 ms after each controller request and interrupt 222 followed 1 ms later. That gives 512 × 3 ms plus the initial 42 ms, with another 3 ms for an alignment check. In the last schedule, 222 arrived after 1 ms and its token was available when 270 arrived after 2 ms. All times use a simulated clock with no charge for instructions. They are examples of ordering, with no measured 5DS latency or natural arrival rate.
+
+With work pending, the event word held 36 during sampling, then 4 after the clear. The task consumed the requests in posting order. All 32 short request records were free at the next queue scan, the command queue was empty and the event word was zero. The empty-queue and three-request runs reached the clear at the same time. The timing experiment used asynchronous submissions and left the other queues empty.
+
+### How an error affects the next sample
+
+`test_startup_sample_status.py` supplies interrupt 222 status words for two consecutive samples. A normal status of 1 after status 2 left the recorded error flag at `0x5B38` set. Both semaphore takes returned 0. The task still entered local device reinitialization twice, each time receiving a ready response on the first poll.
+
+| Interrupt status words | Flags at the two returns | Local reinitialization times (ms) |
+| --- | --- | --- |
+| 1, 1 | 0, 0 | None |
+| 2, 1 | 1, 1 | 45, 50 |
+| 1, 2 | 0, 1 | 48 |
+| 2, 2 | 1, 1 | 45, 50 |
+
+The first supplied buffer matched and the second differed. The comparison returned 0 then 1 in all four cases. The flag remained set through the second comparison when either interrupt reported an error. The test stops there. It leaves the eventual clear, real data freshness and independent recovery open.
+
+### V54 validation and screenshots
+
+| Replay | Starts per run | Checked outcome |
+| --- | ---: | --- |
+| Isolated sweep | 128 | 65,536 comparisons plus 128 alignment checks, 64 marked successes, 128 verified menus |
+| Scheduler and queue | 8 | 4,096 comparisons plus 4 alignment checks, 14 queued requests serviced |
+| Two consecutive samples | 64 | 128 successful sample takes, 80 local reinitializations |
+| **Total** | **200** | **128 menus and 72 earlier observations** |
+
+The isolated sweep and status tests covered both heap paths, ARM and Thumb entry, both earlier completion orders and notice kinds 0 and 14. For each scheduler scenario, one start used the nested heap, ARM entry, bit `0x10` first and notice kind 14. The other used the default heap, Thumb entry, the opposite order and kind 0. The scheduler and status tests stopped before rendering.
+
+| First alignment check matched | All three alignment checks failed |
+| --- | --- |
+| ![Simulated Shoot menu after a match](replay/v54-nested-center.png) | ![Simulated Shoot menu after three unsuccessful checks](replay/v54-fallback-failed.png) |
+
+Two runs produced matching logs and [eight matching screenshots](replay/v54-display-observations.md). Sixteen altered observations were rejected. The screenshot checks rejected missing, extra, renamed and substituted files. Both V53 trees, 5,476 V34–V53 starts, 230 earlier screenshots and 52 inherited test groups matched. All eight V33 files matched three previous builds. Eight single-file corruption checks were rejected.
+
+### Reproduce V54
+
+Run from `platform/5DS.114` in the Magic Lantern fork with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands with a fresh capture directory per run.
+
+```sh
+make prism-v54-test ROM="$ROM"
+# Individual tests with screenshot collection
+python3 -B phase4/test_startup_sweep.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_drain.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_sample_status.py build/prism-v33 "$ROM"
+```
+
+### V54 camera checklist
+
+- [x] Verify both V53 trees, earlier logs and images, and V33 package identity.
+- [x] Follow all 512 samples through filtering, transition selection, paired-group checks and alignment retries.
+- [x] Verify event bit 32 clearing and short request processing with the scheduler and both interrupt orders.
+- [x] Check interrupt 222 error status, semaphore results and local reinitialization across two samples.
+- [x] Compare rendered pixels and alignment results independently. Include eight simulator captures.
+- [ ] **Next offline work.** Find what clears the sample error flag and what consumes the alignment marker. Trace normal callers during sampling, synchronous waits and other queues. Check which timings have evidence from ordinary startup.
+- [ ] Identify file mode and drive status producers, real prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Establish peer timing, retries, key 2 format, natural notification overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V54 host tests, analysis, validation, simulator captures and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V53 startup timing and drive replies
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v53-camera-checklist) · [8 simulator screenshots](replay/v53-display-observations.md)

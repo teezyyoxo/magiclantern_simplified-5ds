@@ -754,3 +754,10 @@ prism-v53-test:
 	python3 -B phase4/test_startup_pipeline.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_followup.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_replies.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V54 follows the 512 samples, alignment checks and pending requests.
+.PHONY: prism-v54-test
+prism-v54-test:
+	python3 -B phase4/test_startup_sweep.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_drain.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_sample_status.py "$(PRISM_V33_OUT)" "$(ROM)"
