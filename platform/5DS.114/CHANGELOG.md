@@ -684,3 +684,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Checked [local abort transmission](phase4/README.md#what-the-abort-sender-finishes) and [drive skip flags with media present](phase4/README.md#when-filemgr-clears-the-skip-flags).
 - Repeated 336 offline starts with 176 verified menus, 64 timing observations and 96 pending drive replies per run. Updated the [checklist](phase4/README.md#v52-camera-checklist) and added [8 simulator screenshots](phase4/replay/v52-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V53 startup timing and drive replies
+
+- Traced [startup and device work on one clock](phase4/README.md#startup-and-device-work-on-one-clock), including the final 100 ms wait and interrupt 186.
+- Checked [the first follow-up sample](phase4/README.md#what-the-first-follow-up-sample-measures) through local retries and [FileMgr replies](phase4/README.md#which-drive-replies-release-filemgr) in both orders.
+- Repeated 384 offline starts with 112 verified menus per run. Updated the [checklist](phase4/README.md#v53-camera-checklist) and added [8 simulator screenshots](phase4/replay/v53-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.

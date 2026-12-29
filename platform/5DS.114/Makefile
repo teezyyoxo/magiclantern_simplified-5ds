@@ -747,3 +747,10 @@ prism-v52-test:
 	python3 -B phase4/test_startup_timeline.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_abort.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_media.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V53 follows timed device requests, the first follow-up sample and drive replies.
+.PHONY: prism-v53-test
+prism-v53-test:
+	python3 -B phase4/test_startup_pipeline.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_followup.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_replies.py "$(PRISM_V33_OUT)" "$(ROM)"

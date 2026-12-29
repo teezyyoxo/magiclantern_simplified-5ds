@@ -2,6 +2,92 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V53 startup timing and drive replies
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v53-camera-checklist) · [8 simulator screenshots](replay/v53-display-observations.md)
+
+Startup can finish its one-second wait with a transfer still in progress or with all 19 transfers complete and the device worker in its last wait. Both orders occurred with the same task priorities. The simulator controls the response times. Ordinary 5DS latency and the likelihood of either order remain unknown.
+
+### Startup and device work on one clock
+
+`test_startup_pipeline.py` connects the device worker, FpgaDMA and the startup task on the same DryOS timer list. The replay follows the direct write and readiness reads, then the native queue operations, transfer callbacks and repeated waits up to startup cleanup. The three task priorities are 17, 21 and 25 respectively. Startup enters its wait when first scheduled. The GPIO check passes on its first sample.
+
+| Interval per controller request | Ready read | Interrupt 186 at | Queued requests finished | Startup cleanup at | Device state at cleanup |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 2 ms | 1 | 11 ms | 19 | 42 ms | Earlier signal consumed |
+| 1 ms | 1 | 50 ms | 19 | 50 ms | Signal during final wait |
+| 1 ms | 1 | Absent | 19 | 121 ms | Final wait expired |
+| 42 ms | 1 | Absent | 19 | 982 ms | Final wait expired |
+| 42 ms | 5 | Absent | 16 | 1,000 ms | Transfer 17 pending |
+| 43 ms | 1 | Absent | 19 | 1,000 ms | Final wait pending |
+| 43 ms | 1 | 950 ms | 19 | 950 ms | Signal during final wait |
+| 48 ms | 1 | Absent | 18 | 1,000 ms | Transfer 19 pending |
+
+With readiness on read one, the final wait begins after 21 responses. At 42 ms each, that is 882 ms. A further 100 ms fits. At 43 ms each it begins at 903 ms, leaving 97 ms. A signal at 950 ms changes the outcome. At the same 42 ms interval, four extra reads and four 10 ms delays also put startup first. These are examples under a uniform simulated interval. The replay charges no time for instructions and excludes simultaneous deadlines.
+
+**Queue use.** Interrupt 270 released the controller wait. The transfer callback then released the device worker, which could submit another request before the old record returned to the pool. The low point was 30 of 32 free records across all eight schedules. No queue exhaustion occurred.
+
+**Final signal.** Interrupt 186 supplied a separate semaphore. Both a successful take and timeout status 9 led to event bit 32, the initialization flag and the outer signal. In 80 starts the transfer task began its next sample before startup resumed. In the other 48 starts the startup wait returned 9 and cleanup deleted the startup semaphore with either a transfer (32) or the final wait (16) pending. The test stops there. It does not run a late return through the V51 diagnostic.
+
+### What the first follow-up sample measures
+
+`test_startup_followup.py` repeats the 2 ms interval case with cleanup at 42 ms and parks the sequencer there. The transfer task has already started the first 292-byte sample. Interrupt 270 at 44 ms releases the controller wait. Interrupt 222 has a separate semaphore. At 43 ms it leaves a signal for the second take, while at 45 ms it wakes a waiting task. Without 222, the second wait has a deadline of 1,044 ms.
+
+On expiry, the task ran local device reinitialization and polled for readiness up to 50 times. The first ready reply ended polling at 1,046 ms. Readiness on the third poll ended it at 1,070 ms. Fifty unsuccessful polls with 10 ms delays ended at 1,644 ms. Each poll used the same 2 ms controller interval.
+
+**The sample result describes the comparison.** After all 50 unsuccessful polls, a prefilled matching buffer still returned 0 after 73 words. Changing word 37 returned 1 at that word. The test supplied buffer contents independently of interrupt arrival. It cannot establish whether hardware delivered fresh data. Event bit 32 remained set at the observation point. This local retry gives no evidence of a camera watchdog, a system reset or peer recovery.
+
+### Which drive replies release FileMgr
+
+`test_startup_replies.py` continues V52 preparation with two drives present. It supplies event 15 at the registered callback after prepare, then follows message 6 through the actual FileMgr queue and worker. Each reply sets that drive's done flag and requests five property updates. With both drives requested in mode 0, either order completes on the second reply. With only drive 1 or drive 2 requested, one reply suffices. When drive 2 was required and its reply was withheld, only `0x2000` remained after the other stage signal.
+
+Modes 1 and 2 took an additional comparison path with equal lookup results supplied. In the matched mode 2 pair, a drive 2 error changed the requested status from 1 to 2. Both runs released `0x2000` and reached the same menu. This establishes completion accounting. Media availability, the timing of real replies and persistence of property updates remain unverified. The earlier `0x80` completion preceded the replies in every case.
+
+| Drive 2 then drive 1 | Drive 2 reported an error |
+| --- | --- |
+| ![Reverse reply order in the simulator](replay/v53-nested-reverse.png) | ![Simulated menu after a drive error](replay/v53-fallback-error.png) |
+
+### V53 validation and screenshots
+
+| Test | Starts per run | Observation |
+| --- | ---: | --- |
+| Startup timeline | 128 | 80 with follow-up started, 48 with device work pending |
+| First follow-up sample | 128 | 112 comparisons including 64 after timeout, 16 waiting for interrupt 222 |
+| Drive replies | 128 | 112 verified menus, 16 waiting for drive 2 |
+| **Total** | **384** | **112 menus and 272 earlier observations** |
+
+Each of the 24 schedules covered both heap paths, ARM and Thumb entry, both earlier completion orders and startup notice kinds 0 and 14. Two runs produced matching logs and [eight matching screenshots](replay/v53-display-observations.md). Twenty-one altered observations failed their checks. Missing, additional, renamed and substituted screenshots were rejected.
+
+Both V52 trees, 5,092 V34–V52 starts, 222 earlier screenshots and 52 inherited test groups matched. All eight V33 files matched three prior builds. Each single-file corruption check was rejected.
+
+The simulator supplies task records, context restoration, worker retirement, clock readings, peripheral values, interrupt entry and selected services. It runs the task bodies, queue operations and deadlines within those limits. The drive replay is separate from the timing experiments.
+
+### Reproduce V53
+
+Run from `platform/5DS.114` in the Magic Lantern fork with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands with a fresh capture directory for each run.
+
+```sh
+make prism-v53-test ROM="$ROM"
+# Individual tests with screenshot collection
+python3 -B phase4/test_startup_pipeline.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_followup.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_replies.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V53 camera checklist
+
+- [x] Verify both V52 trees, earlier logs and screenshots, and V33 package identity.
+- [x] Connect direct checks, queue handoff and repeated waits on one timer list. Measure free records and identify outstanding work at startup cleanup.
+- [x] Trace interrupt 186, the final 100 ms wait and event bit 32. Separate interrupts 270 and 222 during the first sample.
+- [x] Follow local retry through readiness and exhaustion. Compare matching and changed buffers after timeout.
+- [x] Replay drive replies in both orders, with one requested drive, a reported error and a missing second reply. Check the queue, property calls and menu.
+- [ ] **Next offline work.** Follow the remaining sample loop, how results are used, when bit 32 clears and what happens to queued work. Check error status and which delays have evidence from ordinary startup.
+- [ ] Identify the producers of file mode and drive status, actual prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Establish 5DS peer timing, retries, key 2 format, natural overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V53 host tests, analysis, validation, simulator captures and documentation for the personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V52 transfer timing and drive readiness
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v52-camera-checklist) · [8 simulator screenshots](replay/v52-display-observations.md)
