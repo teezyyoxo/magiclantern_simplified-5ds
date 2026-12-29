@@ -21,6 +21,9 @@ class Fields(Owners):
     decoding = False
     copies = 0
     drive_values = (1, 1, 1)
+    presence_values = (0, 0, 0)
+    status_values = (1, 1, 1)
+    file_mode = 0
 
     @property
     def shared_count(self):
@@ -56,9 +59,10 @@ class Fields(Owners):
                         (0xfe34d714, 0xfe34d8b2)):
             for _ in range(count):
                 self.resolved, self.publications, self.offsets = [], [], []
-                # V50 keeps all eleven values constant. V51 varies the
-                # three group-three fields at specific delivery boundaries.
-                self.cpu.mem_write(BODY, bytes(6)+bytes((0, 1))*3+bytes((0, 0, 2))+bytes(5)
+                # V52 also varies presence, the two-byte status fields and mode.
+                status = b"".join(n.to_bytes(2, "big") for n in self.status_values)
+                self.cpu.mem_write(BODY, bytes(3)+bytes(self.presence_values)+status
+                                   +bytes((self.file_mode, 0, 2))+bytes(5)
                                    +bytes(self.drive_values)+bytes(16))
                 Defaults.call(self, 0xfe34efb9, (pm, BODY), None,
                               (0xfe3f44e8, (None, 0xfe9fb7f8, 312), self.copy),
@@ -69,7 +73,8 @@ class Fields(Owners):
                 # The three two-byte fields advance R4 once before update.
                 v.require(self.offsets == [3, 4, 5, 7, 9, 11, 12, 14, 20, 21, 22], "field positions")
                 v.require([self.load(self.extra[k]) for k in TARGETS.values()] ==
-                          [0, 0, 0, 1, 1, 1, 0, 2, *self.drive_values], "decoded owner values")
+                          [*self.presence_values, *self.status_values, self.file_mode, 2, *self.drive_values],
+                          "decoded owner values")
         self.native, self.decoding = saved, False
 
     def step(self, cpu, pc, size, data):

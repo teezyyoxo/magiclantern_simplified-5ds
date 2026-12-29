@@ -2,6 +2,116 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V52 transfer timing and drive readiness
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v52-camera-checklist) · [8 simulator screenshots](replay/v52-display-observations.md)
+
+**The order in which the waits start matters.** The controller and startup each have a one-second timeout. In the schedule with a 100 ms poll delay, startup began waiting first. At one second it deleted its semaphore while the controller task and the device worker were both asleep. When both one-second timers expired together, the controller task ran first.
+
+The timer test supplied the clock and device inputs. It shows how startup can finish first without overriding the scheduler. We have no measurement of how long a 5DS takes to respond. The complete initialization, shared timer, serial and drive tests below are separate replays.
+
+### Who completes the device request
+
+The device worker creates a priority-21 task named `FpgaDMA`. The initializer creates two 32-entry queues and three eight-entry queues. It puts 32 short request records into the free queue and eight longer records into another pool. Event bit 4 tells the transfer task to service the short queue.
+
+1. Before the queued requests, initialization issues a direct write and checks for a read result of `0x11`. A mismatch leads to a 10 ms delay, including after the fifth unsuccessful read.
+2. Each of the next 19 calls creates its own semaphore. The worker posts a descriptor with a callback and waits up to five seconds. The transfer task takes that descriptor, starts the controller operation and waits up to one second on a different semaphore.
+3. The registered handler for interrupt 270 clears the controller status and signals its semaphore. The transfer task invokes the descriptor callback. That callback stores the result and signals the five-second wait. The transfer task returns the descriptor to its pool.
+4. The final queued read is compared with `0x0B0B`. Another 100 ms wait follows on a third device semaphore, associated with interrupt 186. The test supplied a timeout for that last wait in every profile. The initialization flag still became 1.
+
+| Supplied input | Direct reads | 10 ms delays | Calls to handler 270 | Observed outcome |
+| --- | ---: | ---: | ---: | --- |
+| Ready on first read | 1 | 0 | 21 | All 19 callbacks ran |
+| Ready on fifth read | 5 | 4 | 25 | All 19 callbacks ran |
+| Five mismatches | 5 | 5 | 25 | The check logged failure and the caller continued |
+| Error status on the last queued read | 1 | 0 | 21 | The handler flagged the status and the read returned the supplied value |
+| Timeout on the last queued read | 1 | 0 | 20 | No final interrupt. The callback delivered zero from the simulated data register and the comparison logged a mismatch |
+
+The readiness poll succeeded on sample one. The queue services, allocation, delay results, selected register values, interrupt arrival and switches were supplied. The test ran the submission code, task body, controller operation, interrupt handler, callback and return paths. Across 80 starts, the test checked 1,520 queued callbacks. The flag alone cannot establish successful device communication.
+
+### Three waits on one timer list
+
+The second test used DryOS scheduling and semaphore operations for the first queued write. The task priorities were 17 for device initialization, 21 for the transfer task and 25 for startup. We restored contexts at the selected switches. The harness supplied the ready task records, queue handoff, time readings and any interrupt arrival. Times below are measured from the first simulated wait or delay.
+
+| Schedule | Startup due | Controller due | Transaction due | Observation |
+| --- | ---: | ---: | ---: | --- |
+| Aligned, no interrupt | 1,000 ms | 1,000 ms | 5,000 ms | Both one-second waits expired. The transfer task ran first, processed its timeout and woke the device worker. |
+| Startup starts 20 ms later | 1,020 ms | 1,000 ms | 5,000 ms | The transfer timed out. The first transaction returned while startup still waited. |
+| Worker sleeps for 100 ms first | 1,000 ms | 1,100 ms | 5,100 ms | Startup returned 9 and deleted its semaphore with both other waits still pending. |
+| Same sleep, supplied interrupt before expiry | 1,000 ms | 1,100 ms | 5,100 ms | The handler woke the transfer task. The first transaction returned while startup still waited. |
+
+The sleep is the delay primitive used at the midpoint of the readiness poll. We isolated it from the direct checks and subsequent work to test ordering. These 64 starts stop at cleanup or the first transaction return. They establish neither the real start offsets nor whether all remaining work finishes before cleanup.
+
+### What the abort sender finishes
+
+The third test continued V51's controlled diagnostic with the worker suspended. It entered the request and word handlers with simulated registers and idle input. With no request, the abort remained queued. After two output words the slot was active and the cursor was four bytes into the frame. With four clock completions the slot became free, the read cursor advanced and a further idle request produced no repeat. With the sender disabled the queue stayed empty.
+
+All 64 starts reached the same simulated menu. The test rechecked the worker state and retained code 29 after rendering. The local transfer gives no evidence of an acknowledgment, cancellation, watchdog operation or reset on the peer.
+
+| Two words emitted, slot active | Four clock completions, slot free |
+| --- | --- |
+| ![Simulated menu while local transmission is incomplete](replay/v52-nested-partial.png) | ![Simulated menu after the local sender released the slot](replay/v52-nested-complete.png) |
+
+### When FileMgr clears the skip flags
+
+We delivered kind-13 properties with drives 1 and 2 enabled and present. Drive 3 was disabled and absent. The count completed before prepare in all 128 starts. The tests supplied the property values and retained the service boundary at each drive request. No storage operations ran.
+
+| File mode | Drive values | Status with bit 1 set | Flags after message 0 | Flags after prepare | Requests |
+| ---: | --- | --- | --- | --- | --- |
+| 0 | 000 | None | 111 | 111 | None |
+| 0 | 111 | None | 000 | 000 | 1 and 2 |
+| 0 | 010 | None | 101 | 101 | 2 |
+| 0 | 000 | Drive 1 | 111 | 011 | 1 |
+| 0 | 000 | Drive 2 | 111 | 101 | 2 |
+| 1 | 010 | None | 000 | 000 | 1 and 2 |
+| 2 | 000 | Drive 1 | 000 | 000 | 1 and 2 |
+| 1 | 000 | None | 111 | 111 | None |
+
+Each digit represents one drive in order. A zero drive value set its skip flag. In the tested modes 1 and 2, message 0 cleared all three flags if an enabled drive was unskipped or a present drive had the tested status bit. Mode 1 retained the flags when both enabled drives were skipped and that bit was clear. During prepare, status bit 1 (mask `0x02`) cleared the individual flag, requested status zero and drive value one, and allowed that drive's request.
+
+When both drives were skipped, prepare completed immediately. When a request went out, the test stopped with only `0x2000` outstanding because no drive reply was supplied. These cases do not establish an independent completion of `0x80`.
+
+### V52 validation and screenshots
+
+| Test | Starts per run | Verified menus | Earlier observations |
+| --- | ---: | ---: | ---: |
+| Device initialization and transfer task | 80 | 80 | 0 |
+| Shared timer list | 64 | 0 | 64 |
+| Diagnostic serial output | 64 | 64 | 0 |
+| Present drives and skip flags | 128 | 32 | 96 |
+| **Total** | **336** | **176** | **160** |
+
+Each schedule covered both heaps, ARM and Thumb entry, both earlier completion orders and startup notice kinds 0 and 14. Two runs produced matching logs and [eight identical simulator images](replay/v52-display-observations.md). Sixteen altered observations were rejected. The screenshot checks rejected missing, renamed, additional and substituted files.
+
+We compared both V51 parent trees, 4,756 previous V34–V51 starts, 214 earlier screenshots and 52 inherited test groups. The V33 package matched all eight files in three previous builds. Eight single-file corruption checks failed as expected.
+
+### Reproduce V52
+
+Run in `platform/5DS.114` of the Magic Lantern fork with Python 3, Unicorn 2.1.4, the verified V33 package and private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands with a fresh capture directory per run.
+
+```sh
+make prism-v52-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_fpga.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_timeline.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_abort.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_media.py build/prism-v33 "$ROM"
+```
+
+### V52 camera checklist
+
+- [x] Recheck both V51 commits, previous tests and screenshots, and V33 package identity.
+- [x] Follow the direct readiness checks, all 19 queued transfers, handler 270 and descriptor callbacks.
+- [x] Compare three DryOS waits with aligned and staggered origins. Check the result with and without an interrupt.
+- [x] Trace the abort through the local serial handlers and verify the suspended worker after rendering.
+- [x] Compare skip flag clearing and prepare requests with two drives present.
+- [ ] **Next offline work.** Connect the direct checks, actual queue handoff and repeated waits on one timeline. Follow interrupt 186 and event bit 32, including the final wait and completion timing. Determine which delays can arise during ordinary startup.
+- [ ] Trace the sources of the file mode and drive status values and actual replies to prepare. Check which events can independently complete `0x80` or `0xC00`.
+- [ ] Establish 5DS peer timing, retries, key 2 format, natural overlap and acknowledgment of the abort. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V52 host tests, analysis, validation, simulator captures and documentation for the personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V51 device waits and diagnostic delivery
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v51-camera-checklist) · [8 simulator screenshots](replay/v51-display-observations.md)

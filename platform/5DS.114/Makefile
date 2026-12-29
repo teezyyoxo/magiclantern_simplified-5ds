@@ -739,3 +739,11 @@ prism-v51-test:
 	python3 -B phase4/test_startup_device_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_report.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_changes.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V52 follows the transfer task, three timers, local abort output and drive flags.
+.PHONY: prism-v52-test
+prism-v52-test:
+	python3 -B phase4/test_startup_fpga.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_timeline.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_abort.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_media.py "$(PRISM_V33_OUT)" "$(ROM)"

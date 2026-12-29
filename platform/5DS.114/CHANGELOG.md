@@ -677,3 +677,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Traced [worker suspension and the abort request](phase4/README.md#worker-suspension-and-the-abort-request). Compared [drive values during delivery](phase4/README.md#drive-values-during-delivery).
 - Checked 304 starts per run. The transfer tests stopped at 64 timing observations and the other 240 starts reached verified menus. Updated the [checklist](phase4/README.md#v51-camera-checklist) and added [8 simulator screenshots](phase4/replay/v51-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-29 · V52 transfer timing and drive readiness
+
+- Followed [19 queued requests](phase4/README.md#who-completes-the-device-request) through the transfer task and compared [three simultaneous waits](phase4/README.md#three-waits-on-one-timer-list).
+- Checked [local abort transmission](phase4/README.md#what-the-abort-sender-finishes) and [drive skip flags with media present](phase4/README.md#when-filemgr-clears-the-skip-flags).
+- Repeated 336 offline starts with 176 verified menus, 64 timing observations and 96 pending drive replies per run. Updated the [checklist](phase4/README.md#v52-camera-checklist) and added [8 simulator screenshots](phase4/replay/v52-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with host tests, analysis, validation, simulator captures and documentation for the personal fork.
