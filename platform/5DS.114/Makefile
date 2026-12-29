@@ -824,3 +824,12 @@ prism-v61-test:
 	python3 -B phase4/test_startup_waiter.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_file_resume.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_worker_events.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V62 checks property queue timing, controller completions and FileMgr resumption.
+.PHONY: prism-v62-test
+prism-v62-test:
+	python3 -B phase4/test_startup_power_change.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_property_queues.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_next_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_resume_control.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_later_tuning.py "$(PRISM_V33_OUT)" "$(ROM)"

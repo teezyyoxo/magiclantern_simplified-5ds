@@ -2,6 +2,127 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V62 property queues and FileMgr resumption
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v62-camera-checklist) · [8 simulator screenshots](replay/v62-display-observations.md)
+
+**FileMgr only resumed when the test explicitly requested it.** In the 38 ms replay, the late completion left a semaphore token for the suspended task. Four seconds later the idle callback woke the newer DMA worker. FileMgr stayed suspended. An explicit DryOS resume let it read the completed result and post another request. An independent startup source for that resume remains unknown.
+
+The property replay answered a separate timing question. The power subscriber's request reached a serial transmit slot while the drive key was active. The property manager handled the final acknowledgment before FileMgr released its lock. A physical peer response remains unverified.
+
+### Property request and queue order
+
+The ordered test presents `0x8000001D` values `1 → 1 → 2 → 1 → 2 → 1 → 2`. The initial value and its repeat produce no power change. Each subsequent transition requests a four-byte zero for `0x80020001`. A second drive registration precedes the third transition. The power subscriber still sends once per change.
+
+Message 6 carries four words, `1`, the requested key, length `4` and value `0`. The test executes the first two group-four registration rows. Row 1 installs the owner that reads the low byte and appends a zero byte. The serial builder adds length, group and item, giving `05 04 01 00 00`.
+
+| Ordered case | Observed result |
+| --- | --- |
+| Before installing the owner | The manager logs `0xB08` and frees the request. |
+| Enabled, slot 0 | The slot becomes ready, both length fields are 6, the index advances to 1 and the signal word becomes `0xC0003`. |
+| Transmit gate closed | The builder copies the two data bytes and skips the ring. |
+| Inhibit set | The builder returns before the copy. |
+| Enabled, slot 49 | The same payload is queued and the index wraps to 0. |
+
+The ordered test accepts sends at the service boundary. A second test uses the actual message builder, queue operations, context switches and waiting workers from the same startup. It supplies a key pointer, value 2 after value 1, size 4 and notification flag 1. The earlier registration and first value use the ordered fixture. The sender's priority and the point where it yields are controlled. The two workers keep their startup priorities.
+
+| Execution order | Pending acknowledgments with one / two drive nodes |
+| --- | --- |
+| Property manager at priority 20 handles message 2. It posts to FileMgr, queues its own change, then queues the power and drive acknowledgments. | 3 / 4 at the end of the walk |
+| The same worker handles message 6. The change is freed while the shared drive key is active. | 3 / 4 |
+| The manager processes the power acknowledgment and one or two drive acknowledgments. | 1 / 1 |
+| FileMgr at priority 25 handles message 1 and posts its acknowledgment. The manager preempts FileMgr and retires the key. | 0 / 0 before FileMgr unlocks |
+
+With sender priority 19, the builder returned before the manager ran. At 25, the sender regained control with only FileMgr's acknowledgment pending. In these two cases the test then moved the sender to priority 26. Starting at 26 allowed both workers to finish before the builder returned. Both heaps and both registration counts gave the same processing order. The replay supplies envelope storage and lock results. It does not establish which task publishes this change on a camera.
+
+### The next controller completions
+
+V61 left FileMgr and the newer DMA task waiting on the same controller semaphore again. V62 supplies one reply per outstanding start at the indicated interval, or allows both kernel deadlines to expire. The clock starts at the initial setup. Device arbitration and ownership of a real reply remain unknown.
+
+| Interval | FileMgr reply | DMA reply | Readiness retry if the value is zero | Diagnostic if the value is 17 | Comparisons by then |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 43 ms | 1,086 ms | 1,090 ms | 1,096 ms, after DMA reply | 6,086 ms | 115 |
+| 44 ms | 1,088 ms | 1,113 ms | 1,098 ms, before DMA reply | 6,088 ms | 112 |
+| 46 ms | 1,148 ms | 1,159 ms | 1,158 ms, before DMA reply | 6,148 ms | 108 |
+| 47 ms | 1,151 ms | 1,182 ms | 1,161 ms, before DMA reply | 6,151 ms | 105 |
+
+- **Value 17.** FileMgr queues a request while sampling continues. With one-ms block completions and the same supplied controller interval, the queued request is still pending at the 5,000 ms deadline. Activity is 2 and event bits `0x24` are set. These tests stop at diagnostic `0x451`.
+- **Value zero.** FileMgr enters a 10 ms delay. In the 43 ms case the replay stops at the next sample before the retry is due. In the other three cases the retry starts before the DMA reply, and both tasks wait together again after the next block.
+- **No replies to this pair.** Both 1,000 ms takes return 9. FileMgr observes the existing register value, `0x0B0B` at 43 and 44 ms or zero at 46 and 47 ms. Sampling continues through another supplied block. The test establishes what software read from emulator memory. It cannot determine whether the controller supplies current data after a timeout.
+
+### FileMgr after the late completion
+
+The resume controls use V61's separate 38 ms schedule with four initial readiness misses. The earlier diagnostic had already set the report flag. The tests retain FileMgr's context at the suspension switch and monitor the original event throughout the continuation.
+
+| Elapsed time | Observed transition |
+| ---: | --- |
+| 6,114 ms | FileMgr reaches `0x451`. The repeat diagnostic suspends it. |
+| 21,120 ms | The DMA callback stores zero and gives the request semaphore. Its count is 1. Both the earlier poster and FileMgr remain suspended. Activity reaches zero and requests a 4,000 ms timer. |
+| 25,120 ms | In the timer case the test delivers the requested callback. It posts bit 8 to the current event. The newer worker issues the idle command. |
+| 25,158 ms | The supplied reply completes the idle command. The newer worker sleeps again. The posted token and both suspensions remain. |
+
+**Explicit control.** At 21,120 ms or after idle service at 25,158 ms, the test calls the resume service with FileMgr's recorded task ID. DryOS clears its suspension. FileMgr returns from the diagnostic, deletes the semaphore with its token still posted, reads the zero result and posts the next request. The newer worker takes control with event bit 4 and activity 1. The earlier poster stays suspended. The control stops at this handoff.
+
+### Activity after another sweep
+
+One millisecond after normal FileMgr and DMA sleep, the test dispatches `fpga_tuning` by name through the populated registry. The callback posts bit 32 to the current handle. Only the newer worker runs. Each run adds 512 comparisons. The original event has no observed writes from the second setup through the final wait.
+
+| Initial posts | Activity before, during and after the added sweep | Final simulated time | Timer |
+| --- | --- | ---: | --- |
+| Combined into one sweep | 1 → 2 → 1 | 4,160 ms | No new idle timer |
+| Serviced in separate sweeps | 0 → 1 → 0 | 15,723 ms | Existing timer canceled and a new one requested |
+
+The added sweep balances its own increment. The existing count of one survives. Both the named dispatch time and the completion schedule were supplied. A natural producer for the first worker's old event and an independent release of that count remain open.
+
+### V62 validation
+
+| Test | Starts per pass | Primary checks |
+| --- | ---: | --- |
+| `power_change` | 64 | 448 shared notifications, 320 changes and 128 populated transmit slots |
+| `property_queues` | 12 | 78 envelope deliveries and 12 active-key retirements |
+| `next_wait` | 24 | 32 replies and 16 expirations in the paired waits, 8 later request deadlines |
+| `resume_control` | 4 | 4 late completions, 2 idle callbacks and 4 explicit resumes |
+| `later_tuning` | 4 | 4 named dispatches and 2,048 additional comparisons |
+| **Total** | **108** | **76 verified menu starts per pass** |
+
+| First-poll readiness | Last queued transaction times out in the ordered replay |
+| --- | --- |
+| ![Simulated Shoot Preferences with nested heap](replay/v62-nested-ready.png) | ![Simulated Shoot Preferences with default heap](replay/v62-fallback-timeout.png) |
+
+Both passes matched. The [eight simulator screenshots](replay/v62-display-observations.md) come from the ordered `power_change` runs. Their display inputs are identical. Worker and controller timings come from the other tests. Negative checks rejected 36 changed observations, eight image substitutions and missing, extra or renamed captures.
+
+Both V61 parent trees, 6,968 V34–V61 startup cases, 294 earlier screenshots and 52 inherited test groups matched the saved evidence. All eight V33 files matched three saved builds. The verifier rejected eight single-file corruptions.
+
+### Reproduce V62
+
+Run in `platform/5DS.114` with Python 3.10 or later, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation ran the five commands directly. Use a fresh capture directory per pass.
+
+```sh
+make prism-v62-test ROM="$ROM"
+# Individual commands with screenshot collection
+python3 -B phase4/test_startup_power_change.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_property_queues.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_next_wait.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_resume_control.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_later_tuning.py build/prism-v33 "$ROM"
+```
+
+### V62 camera checklist
+
+- [x] Trace the power request, owner registration, transmit gates, payload and wraparound.
+- [x] Follow publication, change and acknowledgment delivery on both stock worker queues under three sender priorities.
+- [x] Continue the repeated controller wait with ready, zero and expiry outcomes. Follow the ready cases to the queued deadline.
+- [x] Check the delayed completion and idle callback for automatic resumption. Compare explicit FileMgr resumes before and after idle service.
+- [x] Trace another named tuning request, the original event and the remaining activity count through worker sleep.
+- [x] Repeat all five tests, check both galleries and the V61 baselines, and verify the unchanged V33 package.
+- [ ] **Next offline work.** Identify the actual publisher and flag for `0x8000001D`, follow peer handling of group 4 item 1 and check the independent sources of task resumption. Follow the next request after the explicit resume. Check later shutdown or cancellation for release of the original event and activity count.
+- [ ] Establish controller arbitration, reply identity, readiness, latency and post-timeout data validity. Trace the sector lookup, media update gate and cache visibility.
+- [ ] Establish drive status, file mode, prepare reply timing and independent completion of `0x80` or `0xC00`. Check peer timing, retries, key 2 format, notification overlap and abort acknowledgment.
+- [ ] Seek independent cancellation, watchdog or reset evidence. Resolve lost events, GUI record reuse, callback capacity, media writes, live memory and LCD lifetime.
+- [ ] Review the V7b incident and define recovery and abort criteria before any separately authorized trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V62 offline tests, analysis, validation, screenshots and documentation for the personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V61 property delivery and DMA worker waits
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v61-camera-checklist) · [8 simulator screenshots](replay/v61-display-observations.md)
