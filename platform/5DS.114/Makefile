@@ -796,3 +796,12 @@ prism-v58-test:
 	python3 -B phase4/test_startup_tuning.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_wake_idle.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_freshness.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V59 checks startup scheduling, drive enable, activity release and sector consumers.
+.PHONY: prism-v59-test
+prism-v59-test:
+	python3 -B phase4/test_startup_drive_enable.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_pair_data.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_release.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_concurrent.py "$(PRISM_V33_OUT)" "$(ROM)"

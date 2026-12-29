@@ -2,6 +2,12 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
+## V59 concurrent sampling and sector consumers
+
+[V59](phase4/README.md#v59-concurrent-sampling-and-sector-consumers) reproduced two startup posts to the same sampling event in a timed replay. One sweep finished with one activity count outstanding. The result depended on the supplied controller timing. Separate checks followed the drive enable word, DMA cache operations and the bytes used by two sector consumers.
+
+[Updated checklist](phase4/README.md#v59-camera-checklist) · [8 simulator screenshots](phase4/replay/v59-display-observations.md) · **Camera tests remain on hold.**
+
 ## V58 sampling, drive reuse and idle recovery
 
 [V58](phase4/README.md#v58-sampling-drive-reuse-and-idle-recovery) found two initializer calls and one sampling request per ordered start. After a startup timeout the second call could enter setup while the first worker was paused. Releasing a slot preserved the drive object. A later setup cleared its read failure. After idle, work continued through five readiness misses. A successful sector count alone could not establish which bytes changed.

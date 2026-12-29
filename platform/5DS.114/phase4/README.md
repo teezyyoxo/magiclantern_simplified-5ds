@@ -2,6 +2,145 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V59 concurrent sampling and sector consumers
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v59-camera-checklist) · [8 simulator screenshots](replay/v59-display-observations.md)
+
+**The two startup callers can post to the same sampling event in the replay.** With the supplied controller latency changing from 47 to 2 ms, both initializers finished their 19 requests. The second post arrived during the first sweep. The worker completed one sweep and left one activity count outstanding. No tuning command was injected. Whether a camera can produce these timings remains open.
+
+### Two startup posts on one clock
+
+V58 parked the first worker during FileMgr registration. `test_startup_concurrent.py` keeps the startup, property, FileMgr and DMA queues on one lookup table. It continues the original timer list across the one-second startup timeout. At the first drive constructor it charges a supplied FileMgr delay using a real timed task sleep before the second flag read. The first worker and controller can run during that delay.
+
+The first worker has completed 19 requests but is still in its final 100 ms wait when startup times out. Its sampling post precedes a late give to the deleted startup semaphore. The V51 diagnostic path suspends that worker. The replay supplies diagnostic output, task lookup context and acceptance of the diagnostic message. It follows the remaining tasks without delivering that message to a peer.
+
+Each row ran twice. Times are in milliseconds from the start of the simulated schedule. The fourth column records bit 32 posts, including the first worker's post.
+
+| Controller latency before and after the FileMgr delay | FileMgr delay | Second flag read | Post times | Observation |
+| --- | ---: | ---: | --- | --- |
+| 43 throughout | 4 | 1,004 | 1,003 | Flag set. Drive call skips setup |
+| 47 throughout | 88 | 1,088 | 1,087 | Flag set. Drive call skips setup |
+| 43 throughout | 1 | 1,001 | 1,003 | New worker begins sampling while the earlier controller reply is due at 1,044 |
+| 47 throughout | 3 | 1,003 | 1,087 | Controller reply still pending until 1,097 |
+| 47 then 2 | 3 | 1,003 | 1,087 and 1,145 | 19 samples compared by the second post |
+| 47 then 2 | 42 | 1,042 | 1,087 and 1,184 | 32 samples compared by the second post |
+
+When FileMgr reads zero, it creates a second set of queues, an event and a second DMA task. The initial DMA task stays on its original event. The first initializer reads the current event handle when posting, so its request reaches the new task. The second initializer has already passed the flag check and posts to that same event.
+
+In the two schedules with two posts, the second sequence finished its queued requests at 1,045 or 1,084 ms. Both 100 ms waits expired. The second post raised the count from 1 to 2 while bit 32 was already set. The new task completed 512 comparisons, cleared the bit and released one count at 2,623 ms. No idle timer was armed at that boundary. FileMgr stays at the constructor return while the last comparisons run.
+
+**Limits.** The test supplies free objects, task records, successful duplicate task and handler registrations, service responses and interrupt times. It uses the existing property and file task replays. The elapsed FileMgr time is a model input. In the two fixed-latency overlap cases the test stops when the sampling path requests the controller while another reply is pending. It assigns no completion order to those competing requests. Neither a natural repeat rate nor an independent recovery follows from these observations.
+
+### When activity is released
+
+`test_startup_release.py` places the registered callback on a separate stack at three instruction boundaries at 1,581 ms. This controlled test isolates the effect of event ordering from the startup schedules above.
+
+| Callback placement | Pending bit and count before callback | Sweeps | Final count | Timer service |
+| --- | --- | ---: | ---: | --- |
+| Before clearing bit 32 | Set, 1 | 1 | 1 | None |
+| After clearing the bit, before decrement | Clear, 1 | 2 | 0 | Armed at 3,117 ms |
+| After decrement | Clear, 0 | 2 | 0 | Armed and cancelled at 1,581 ms, rearmed at 3,117 ms |
+
+The worker decrements once after clearing the sampling event. A post before that clear can share the pending bit. After the clear a new post survives for the next iteration. The tests show when a balanced count returns to zero. They found no independent release of the count left by the first case.
+
+### Drive enable through release and setup
+
+`test_startup_drive_enable.py` verifies the startup data copy and loads the first drive's initialized word at `0xEE94` from that image. It starts at zero. The worker runs both drive start and stop routines, with the short register operations and delay services supplied. The test checks their arguments and the stores to the pin register and enable word. Start requests delays of 1, 50 and 30 before storing 1. Stop changes the pin state and stores 0.
+
+- Initial prepare enabled the drive. Command 10 released the slot and left the word at 1. A later attach ran start again even with 1 already present.
+- Failed identification stopped the drive. A duplicate prepare reported phase 5 status 0 with enable still zero and the device stop word at `+0x50` still 1.
+- Another release preserved zero. Successful attachment restored enable and cleared the stop word.
+
+This first-drive word is separate from the controller enable register at `0xD209066C` and from the read failure word at `+0x54`. The 64 starts include 176 later commands and 128 setup calls. The host supplies later command arrivals, drive services, identification outcomes and later bridge returns.
+
+### DMA allocation and cache operations
+
+Both sector tests execute the allocation and free wrappers used by the consumers. For 512 and 1,024 bytes the allocator requests 576 and 1,088 bytes respectively. The underlying allocation service supplies storage. The wrapper aligns the address to 32 bytes, runs a data cache invalidation loop on the aligned address between two barriers and sets bit `0x40000000` in the returned address. The tests observe 16 or 32 consecutive line operations per allocation.
+
+The transfer engine receives that alias and the byte count on both attempts. A data synchronization barrier precedes controller start. Both consumers access the alias after the read returns. Free removes the alias bit and uses the stored original pointer. The traced allocation invalidation ran once before both attempts. No second call to that loop appeared on retry.
+
+Unicorn uses separate mappings for the address checks. The host supplies bytes to the alias and checks a separate pattern at the aligned address. This verifies which addresses the firmware uses. It cannot establish physical aliasing, cache coherence or which bytes a real DMA engine would replace.
+
+### Which partition entry is used
+
+`test_startup_consumer.py` runs the first drive's partition reader through its one-sector read, mode 4 queue, failed first row, retry and parsing. The first attempt supplies a partition starting at sector 24 with length 120. A complete valid retry supplies start 48 and length 200. The blank control supplies no data on either attempt. The host supplies a normal retry completion in all cases.
+
+| Retry response | Retry bytes supplied | Result after a count of one |
+| --- | ---: | --- |
+| Ready on poll 1 | 512 valid bytes | Selected 48 and 200 |
+| All five polls miss | 512 valid bytes | Selected 48 and 200 |
+| All five miss | First 256 bytes only | Selected 24 and 120 from the first attempt |
+| All five miss | None | Selected 24 and 120 from the first attempt |
+| All five miss | None, blank control | Rejected the signature |
+| All five miss | 512 with a bad signature | Rejected the signature |
+| All five miss | 512 with unsupported type | Rejected the type |
+
+The parser starts at offset 510, checks the signature and, when it matches, reads the first partition record at offsets 446–461. A 256-byte prefix leaves both areas intact. The consumer can reject some invalid contents even when the count is correct. A valid earlier entry passed these checks in the model.
+
+### The relative two-sector check
+
+`test_startup_pair_data.py` supplies a partition start of 24 and requests two sectors there. All ten runs returned a sector count of two after five readiness misses on retry. The following check compares a word from buffer offset 1,000 with a supplied lookup value. The test leaves the media update gate at zero and stops with an error if execution reaches the media update call.
+
+| Supplied contents or service | Observed action |
+| --- | --- |
+| Complete retry with matching word | Compared equal, no edit |
+| First sector replaced, second sector retains the first attempt's word | Replaced bytes 1,000–1,003 in RAM |
+| Both attempts leave the zero-filled buffer untouched | Replaced the same four bytes in RAM |
+| Nonzero halfword at offset 17 | Skipped the second-sector copy and comparison |
+| Lookup reports failure | Returned an error without editing the buffer |
+
+These cases use a separate read from the partition test. The host selects the starting offset, lookup result, payloads and completion signals. No write to media was executed. The tests show how downstream code treats the supplied contents. Physical stale reads and persistence of the RAM edit remain unverified.
+
+### V59 validation
+
+| Test | Starts per pass | Verified observation |
+| --- | ---: | --- |
+| `drive_enable` | 64 | Worker commands, enable transitions and menu |
+| `consumer` | 14 | 28 block completions, 224 cache line operations and partition outcomes |
+| `pair_data` | 10 | 20 block completions, 320 cache line operations and RAM edits |
+| `release` | 6 | 12 sampling posts, 10 sweeps and timer operations |
+| `concurrent` | 12 | 16 startup sample posts and four completed sweeps with two posts each |
+
+Both passes matched across 106 starts each. The 64 menu cases cover both heaps, ARM and Thumb entry, both notification orders and notice kinds 0 and 14. Each remaining profile uses two complementary starts. One uses nested heap, ARM entry, bit `0x10` first and kind 14. The other uses the default heap, Thumb entry, opposite order and kind 0.
+
+| Duplicate prepare while disabled | Release and successful reattachment |
+| --- | --- |
+| ![Simulated menu after failed identification and a duplicate prepare](replay/v59-nested-failed.png) | ![Simulated menu after the drive was enabled again](replay/v59-fallback-again.png) |
+
+The [eight menu screenshots](replay/v59-display-observations.md) matched on both runs. The drive assertions establish the different states behind the identical menus. The checks rejected 20 altered observations, eight substituted images and missing, extra or renamed files.
+
+Both V58 parent trees, 6,662 V34–V58 startup cases, 270 prior captures and 52 inherited groups matched the saved baselines. All eight V33 files matched three saved builds. The verifier rejected eight single-file corruptions.
+
+### Reproduce V59
+
+Run from `platform/5DS.114` with Python 3, Unicorn 2.1.4, the verified V33 package and the private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands with a fresh capture directory on each pass.
+
+```sh
+make prism-v59-test ROM="$ROM"
+# Individual tests with screenshot collection
+python3 -B phase4/test_startup_drive_enable.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_consumer.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_pair_data.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_release.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_concurrent.py build/prism-v33 "$ROM"
+```
+
+### V59 camera checklist
+
+- [x] Verify the V58 parents, earlier logs, prior screenshots and the unchanged V33 files.
+- [x] Run both startup callers on one timer list with elapsed FileMgr time. Check event ownership, diagnostic suspension, repeated posts and the sweep result.
+- [x] Compare repeat delivery before the event clear, after the clear and after the activity release.
+- [x] Trace drive enable and stop through slot release, failed identification, duplicate prepare and reattachment.
+- [x] Verify DMA allocation, cache line range, alias use, partition selection and the two-sector RAM comparison.
+- [x] Repeat all five groups and check eight menu captures independently of drive status.
+- [ ] **Next offline work.** Check duplicate task and interrupt registration behavior, controller serialization and the source of the latency change. Follow FileMgr beyond the constructor during sampling and trace the original waiting DMA task.
+- [ ] Trace ordinary tuning and release callers, outstanding count lifetime, the lookup value and the origin of the media update gate. Check available evidence for transfer completion, physical aliasing and cache visibility.
+- [ ] Establish file mode, drive status, prepare reply timing and independent completion of `0x80` or `0xC00`.
+- [ ] Verify peer timing, retries, key 2 format, natural notification overlap and abort acknowledgment. Seek independent cancellation, watchdog or reset evidence.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V59 host tests, analysis, validation, simulator captures and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V58 sampling, drive reuse and idle recovery
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v58-camera-checklist) · [8 simulator screenshots](replay/v58-display-observations.md)
