@@ -2,6 +2,109 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V51 device waits and diagnostic delivery
+
+**December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v51-camera-checklist) · [8 simulator screenshots](replay/v51-display-observations.md)
+
+**Startup can delete its semaphore while the device worker is still waiting for a transfer.** The first device transaction used a five-second wait. Startup used a separate one-second wait. With completion still outstanding at one second, DryOS woke startup and left the worker asleep. The actual device latency and the offset between those waits remain unknown.
+
+**A visible menu can coexist with a suspended worker.** In a separate replay of the V50 late return, the diagnostic suspended the device worker. The sequencer continued. With the sender enabled, the property manager queued an abort request. The simulated peer never replied. The screenshots establish what the local renderer displayed under those conditions.
+
+### Which task runs at the deadline
+
+We used the captured priorities, a supplied low-priority task and the DryOS ready rows. Activation selected the priority-17 worker over the priority-25 sequencer. The tests ran the delay and semaphore primitives and the shared timer list. The harness supplied clock readings and restored task contexts at switch boundaries. Both waits start at the same simulated time to isolate their durations.
+
+| Timer service and remaining work | Selected first | Startup wait result | Tokens at deletion |
+| --- | --- | ---: | ---: |
+| 100 ms or one nanosecond before one second | Worker | 0 | 0 |
+| At one second or one nanosecond later, both timers due | Worker | 9 | 1 |
+| Worker resumes at 100 ms and is still runnable at one second | Worker | 9 | 1 |
+
+When both tasks became ready, the higher-priority worker gave the semaphore before startup could delete it. Expiry preserved the timeout result even with a token available. The two one-nanosecond offsets test the comparison in software. They do not measure the camera clock. This test isolates the 100 ms poll delay and the final give. The worker's other services and retirement were supplied.
+
+### The longer device wait
+
+On a successful poll, initialization calls the same transaction wrapper 19 times. The wrapper creates a separate semaphore, submits a request with a callback and waits up to 5,000 ms on that semaphore. This is distinct from both the midpoint delay and the later 100 ms take in V49.
+
+V51 entered the first of those calls, checked the request descriptor, and ran the two waits and their timers. The transfer queue, buffer allocation, signal service and interrupt arrival were supplied. The response controls invoked the callback recorded in the descriptor.
+
+| First transfer completion | Observation |
+| --- | --- |
+| Just before one second | The callback woke the worker. With subsequent work modeled as immediate, startup returned 0. |
+| After expiry, before rescheduling | Both tasks were ready. The worker ran first. With subsequent work modeled as immediate, startup returned 9 and deleted a semaphore holding one token. |
+| Still outstanding at cleanup | The sequencer deleted its own semaphore. The worker remained on the other semaphore with its five-second timer still armed. |
+| Supplied just after cleanup | The callback woke the worker. The first transfer returned the supplied result and released its own semaphore. The replay stopped before the second transfer. |
+
+The last two schedules reached cleanup without manually selecting the sequencer over a ready worker. A later transfer response is sufficient to explain how the worker could still be running after deletion. We have no measurement of whether the first or any subsequent 5DS transaction actually spans this interval. These tests stop at cleanup or first transfer return. The diagnostic test below starts separately from V50's controlled late return.
+
+### Worker suspension and the abort request
+
+1. Startup registered the diagnostic handler. When the worker tried to give the already deleted semaphore, the handler identified the current task and submitted value 29 for `0x80030002`.
+2. The handler requested suspension of the worker. DryOS removed its priority-17 ready entry, recorded suspended state 2 and selected the sequencer. The startup mask was still `0x106080`.
+3. The manager processed the diagnostic after the first sequencer registration. The existing owner retained 29 and translated it into an abort request for `0x80030001`. V37 tested this translation with a directly supplied value. V51 used the packet created by the registered handler and followed the second owner.
+4. That owner submitted a group-3, kind-3 notice. With the initialized sender gate enabled, the transmit cursor advanced and the RAM signal word changed. With the gate disabled, neither changed. Neither schedule included a peer or a physical transport.
+
+The replay modeled task-name lookup, logging, diagnostic output, allocation and acceptance of both manager posts. It dispatched the captured packets in order and restored the selected sequencer context. It used a separate task lookup for the worker. The worker stayed suspended through the menu check. The local queue entry establishes no peer action, cancellation, watchdog operation or reset.
+
+### Drive values during delivery
+
+The next test changed the three group-three drive values in the kind-13 body. The previous test held them at 1. Each update supplied a full body to the decoder, with the same eleven selected fields as V50. The changes were scheduled between manager registrations or file dispatches. The test kept the presence fields clear.
+
+| Change | Values read by drives 1, 2 and 3, in order | Final skip flags |
+| --- | --- | --- |
+| Zero between the first two manager registrations | `0`, `0`, `0` | 1, 1, 1 |
+| Zero after subscription, before drain | `00`, `00`, `00` | 1, 1, 1 |
+| Zero then one before drain | `111`, `111`, `111` | 0, 0, 0 |
+| Restore one after the first drive reads zero | `011`, `111`, `111` | 1, 0, 0 |
+| Restore one after all three read zero | `011`, `011`, `011` | 1, 1, 1 |
+| Change to zero after all three read one | `10`, `10`, `10` | 1, 1, 1 |
+
+Each digit represents one delivery. Queued pointers shared the current values, so restoring one before drain hid the transient zero. Once a zero set a skip flag, later ones left that flag set through the tested drain. In all six schedules the count completed before prepare. A naturally occurring partial update and the effect with media present remain open.
+
+### V51 validation and screenshots
+
+| Test | Starts per run | Verified menus | Earlier observation points |
+| --- | ---: | ---: | ---: |
+| Shared clock and task priorities | 80 | 80 | 0 |
+| First transfer and startup wait | 64 | 0 | 64 |
+| Worker diagnostic and manager delivery | 64 | 64 | 0 |
+| Drive changes during registration and drain | 96 | 96 | 0 |
+| **Total** | **304** | **240** | **64** |
+
+Each schedule covers both heaps, ARM and Thumb entry, both earlier completion orders and startup notice kinds 0 and 14. The 64 transfer tests deliberately stop before FileMgr construction. In 32 of them, the first transaction was outstanding at deletion.
+
+| Abort queued, ready on sample 20,001 | Sender disabled, poll limit reached |
+| --- | --- |
+| ![Simulator after the abort request entered the transmit queue](replay/v51-nested-queued-ready.png) | ![Simulator with the disabled sender and the worker suspended](replay/v51-nested-disabled-limit.png) |
+
+The [eight captures](replay/v51-display-observations.md) have identical pixels. We compared the two runs by log and PNG bytes and checked both V50 parent trees, 4,452 earlier V34–V50 starts, 206 prior screenshots and 52 inherited test groups. Eight V33 files matched three earlier builds. Validation rejected all eight single-file corruptions, 16 altered test observations and missing, extra, renamed or substituted screenshots.
+
+### Reproduce V51
+
+Run from `platform/5DS.114` in the Magic Lantern fork with Python 3, Unicorn 2.1.4, the verified V33 package and private EOS 5DS 1.1.4 ROM1. Windows validation used the individual commands. Choose a fresh capture directory per run.
+
+```sh
+make prism-v51-test ROM="$ROM"
+# Equivalent individual runs with screenshot collection
+python3 -B phase4/test_startup_clocked.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_device_wait.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_report.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_changes.py build/prism-v33 "$ROM"
+```
+
+### V51 camera checklist
+
+- [x] Revalidate both V50 parents, previous startup and display checks and V33 identity.
+- [x] Compare the worker delay, transfer wait and startup deadline on one timer list. Check which task resumes first.
+- [x] Trace the registered diagnostic to worker suspension and the abort request to the local serial queue.
+- [x] Change the three drive values before subscription and during drain. Check each delivery and the count completion.
+- [ ] **Next offline work.** Trace the transfer worker and completion source, including the remaining transactions and start times of both waits. Check whether ordinary device traffic can span cleanup. Follow the abort notice beyond enqueue and seek independent recovery evidence.
+- [ ] Check drive changes with media present and trace what clears the skip flags. Establish real 5DS peer order and retries for `0x4006`, `0x4007` and kind 13, the live key 2 format and any independent stage-one `0x80` completion.
+- [ ] Resolve natural overlap, peer timing, independent `0xC00` delivery after a duplicate, watchdog or reset evidence, abort delivery and peer cancellation.
+- [ ] Resolve lost events, GUI record reuse, callback capacity, media writes, transfer ambiguity, live memory, cache and LCD lifetime. Review V7b and define recovery and abort criteria before a separately authorized camera trial. V8b remains the latest hardware milestone.
+
+Codex assisted with V51 host tests, analysis, validation, screenshots and documentation for the personal forks. The V33 package is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V50 worker deadline and FileMgr delivery
 
 **December 28, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v50-camera-checklist) · [8 simulator screenshots](replay/v50-display-observations.md)

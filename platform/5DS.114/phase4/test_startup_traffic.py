@@ -27,6 +27,7 @@ START = [(0x203c, 0x20b0), (0x1c90, 0x1ca0), (0x80000b88, 0x80000c28),
 class Traffic(Tasks):
     scenario = "normal"
     queued_defaults = 22
+    posts_during_drain = 0
     both = False
     early = False
     pausing = False
@@ -202,6 +203,7 @@ class Traffic(Tasks):
         total = self.queued_defaults + len(pair)
         v.require(self.load(FQUEUE+16) == 2000+(total << 16), "file queue")
         self.check_file()
+        total += self.posts_during_drain
         direct = 8-int(self.delay_start)-(2 if self.cut is not None else 0)
         v.require(self.activated == [(MANAGER, 1), (FILE_THREAD, 1)]
                   and self.started == [(MANAGER, PROP), (FILE_THREAD, FILE)]

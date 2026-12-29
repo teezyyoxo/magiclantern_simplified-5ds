@@ -670,3 +670,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Checked [repeated publications](phase4/README.md#registration-and-repeated-publications), [eleven kind-13 fields](phase4/README.md#kind-13-and-queue-depth) and [the stage-three owner](phase4/README.md#the-last-property-owner).
 - Verified 400 starts per run with 336 menus, 32 expected waits and 32 diagnostic stops. Updated the [checklist](phase4/README.md#v50-camera-checklist) and added [8 simulator screenshots](phase4/replay/v50-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.
+
+## 2026-12-28 · V51 device waits and diagnostic delivery
+
+- Tested [DryOS scheduling](phase4/README.md#which-task-runs-at-the-deadline) and [the first transaction](phase4/README.md#the-longer-device-wait) on the same timer list as the startup wait.
+- Traced [worker suspension and the abort request](phase4/README.md#worker-suspension-and-the-abort-request). Compared [drive values during delivery](phase4/README.md#drive-values-during-delivery).
+- Checked 304 starts per run. The transfer tests stopped at 64 timing observations and the other 240 starts reached verified menus. Updated the [checklist](phase4/README.md#v51-camera-checklist) and added [8 simulator screenshots](phase4/replay/v51-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, screenshots and documentation for the personal fork.

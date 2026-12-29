@@ -731,3 +731,11 @@ prism-v50-test:
 	python3 -B phase4/test_startup_owners.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_fields.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_deferred.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V51 compares timer ordering, device waits, diagnostic delivery and drive changes.
+.PHONY: prism-v51-test
+prism-v51-test:
+	python3 -B phase4/test_startup_clocked.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_device_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_report.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_changes.py "$(PRISM_V33_OUT)" "$(ROM)"
