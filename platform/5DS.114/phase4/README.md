@@ -2,6 +2,117 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V63 drive reports and resumed sampling
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v63-camera-checklist) · [8 simulator screenshots](replay/v63-display-observations.md)
+
+**Two serial reports can update the same drive property.** A grouped report clears the notification flag before walking subscribers. A direct report passes the trailing flag through. Both can generate the power request. Only the flagged direct drive report opened a subscriber acknowledgment count in these tests.
+
+**FileMgr completed the remaining 17 requests after an explicit resume.** In all ten runs, a second pass compared 512 samples and activity returned to zero. The first DMA worker remained asleep. An automatic resume and a physical peer response remain unverified.
+
+### Drive publication and serial output
+
+The tests use the V33 menu startup, the group-one owner for `0x8000001D`, the first two group-four owner rows and the original queues. A listener sends message 10 to the property manager at priority 20. FileMgr at priority 25 receives message 1 for each drive update. The emulator supplies storage, lock results and the six reports below. In the group-two report the test isolates the drive entry among 26 lookups. The other 25 records have no modeled subscribers.
+
+| Input in order | Value and trailing flag | Observed action | Outgoing transfer |
+| --- | --- | --- | --- |
+| Group 2 item 13 | 1, flag 0 | Byte 3 of the body establishes drive state 1 | None |
+| Group 2 item 13 | 2, flag 1 | The grouped update passes flag 0 and length 4 | Power request |
+| Group 1 item 32 | 1, flag 0 | The direct update passes flag 0 and length 1 | Power request |
+| Group 1 item 32 | 2, flag 1 | The direct update passes flag 1 and length 1 | Power request, then drive acknowledgment |
+| Group 4 item 1 | 3, flag 0 | The owner updates `0x80020001` | None |
+| Group 4 item 1 | 5, flag 1 | The owner updates the same property and posts message 5 with token 0 | Group-four acknowledgment |
+
+For the flagged drive change the manager processed its own message 6 with three acknowledgments outstanding. Adding a second drive registration raised the count to four. Both drive nodes used the latest token. The manager processed the power and drive acknowledgments first. FileMgr's acknowledgment let the manager retire the key before FileMgr unlocked. The extra node left the serial output unchanged.
+
+The interrupt test repeats the serial installation after the menu using the startup arguments. It delivers each frame through the registered request and word interrupts. The fixture sender yields after the listener queues the notice. The test then supplies a low request level and clocks every output word with zero input. These were the complete transfers, including padding.
+
+| Transfer | Bytes in order | Per start |
+| --- | --- | ---: |
+| Power request | `06 05 04 01 00 00` | 3 |
+| Drive acknowledgment | `08 06 00 00 01 20 00 00` | 1 |
+| Group-four acknowledgment | `08 06 00 00 04 01 00 00` | 1 |
+
+The two inbound group-four values are test inputs. They show how the registered owner handles a report. They provide no evidence that a physical peer answers the request, which report it uses, how long it waits or whether it retries.
+
+### FileMgr after the explicit resume
+
+The V62 queued case reaches diagnostic `0x451` at 6,114 simulated ms. The late completion at 21,120 ms leaves FileMgr suspended. V63 continues the explicit resume control either immediately or after the requested idle callback and its controller reply. All subsequent controller completions take 38 ms and each sampling block takes 1 ms in this model.
+
+**The controller setup changes the result.** The earlier fixture returned success for the pin and controller routines without running them. V63 compares that control with execution of both routines in the emulator. After idle the controller setup wrote 1 to the modeled enable register at `0xD209066C`. Only the first request took the enable path. The subsequent 16 requests and the sampling post all saw the register set.
+
+| Resume and supplied readiness | Polls after resume | First request | Last wrapper | Second sweep starts | New idle timer requested |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 21,120 ms, before idle | 0 | 38 ms | 21,766 ms | 21,866 ms | 41,834 ms |
+| 25,158 ms, first poll ready | 1 | 114 ms | 25,880 ms | 25,980 ms | 45,948 ms |
+| 25,158 ms, five misses | 5 | 316 ms | 26,082 ms | 26,182 ms | 46,150 ms |
+| Control with setup skipped, first poll ready | 18 | 114 ms | 27,096 ms | 27,272 ms | 47,240 ms |
+| Control with setup skipped, five misses each time | 90 | 316 ms | 30,530 ms | 30,908 ms | 50,876 ms |
+
+Both controls resumed at 25,158 ms with the register still zero. This caused a fresh readiness check before every request and again before sampling. Those repeated polls were a fixture effect. Each missed poll added a 10 ms wait after the reply. Even five misses let the worker continue with supplied replies and block data. Data freshness, actual readiness and hardware timing remain open.
+
+After the last wrapper the task waited 100 ms and posted bit 32. FileMgr then returned to an empty receive. At the start of each 128-comparison group the sampling code wrote zero and then one to the same enable register. All ten runs therefore ended with the register set, including the controls. The newer worker finished all 512 comparisons, released the last count and requested an idle timer. Both workers were waiting on their respective events. The original diagnostic poster remained suspended throughout.
+
+### Other wake and resume paths
+
+The argument-driven resume call from V62 belongs to a named task-control entry. It converts a supplied argument when one is present. The reviewed registration and call sites do not establish that startup supplies FileMgr's ID.
+
+A separate test follows two paired operations after the combined and separate startup sweeps. The conditional begin stores 1 for mode 2 and 0 for mode 1. Mode 1 produces no signal. Both the enabled conditional pair and an unconditional pair clear the held flag, acquire one count, signal bit 16 on the current event and release their own count. Dispatch is deferred until the pair returns. The newer worker clears the bit and sleeps again. The original event receives no writes.
+
+| Earlier sampling | Activity across each active pair | Timer behavior |
+| --- | --- | --- |
+| Two posts combined in one sweep | 1 → 2 → 1 | No new timer |
+| Two posts handled separately | 0 → 1 → 0 | The existing timer is canceled and another requested |
+
+The caller mode, pair timing and gap between begin and end are controlled. A natural shutdown or cancellation path that releases the outstanding count or signals the earlier event is still unknown.
+
+### V63 validation
+
+| Test | Starts per pass | Checks |
+| --- | ---: | --- |
+| `publish_drive` | 64 | 384 reports through the listener, 192 power requests and 128 serial acknowledgments |
+| `drive_serial` | 4 | 336 serial interrupts, 24 incoming frames and 20 outgoing transfers |
+| `resumed_setup` | 10 | 170 remaining requests and 10 complete second sweeps |
+| `paired_signal` | 4 | 4 inactive pairs and 8 bit-16 signals and clears |
+| **Total** | **82** | **68 verified menu starts per pass** |
+
+| Nested heap, first poll ready | Default heap, final transaction timeout |
+| --- | --- |
+| ![Shoot Preferences in the ready replay](replay/v63-nested-ready.png) | ![Shoot Preferences in the timeout replay](replay/v63-fallback-timeout.png) |
+
+Both passes matched. All [eight simulator screenshots](replay/v63-display-observations.md) came from the listener test. They show the same menu because the display inputs are fixed. The other tests record serial, queue and scheduler state. Negative checks rejected 47 altered observations, eight image substitutions and missing, extra or renamed captures.
+
+Both V62 parent trees, 7,076 V34–V62 startup cases, 302 earlier screenshots and 52 inherited test groups matched the saved evidence. All eight V33 files matched three saved builds. The verifier rejected eight single-file corruptions.
+
+### Reproduce V63
+
+Run from `platform/5DS.114` with Python 3.10 or later, Unicorn 2.1.4, the pinned V33 package and the private EOS 5DS 1.1.4 ROM1. Use a fresh capture directory for each pass.
+
+```sh
+make prism-v63-test ROM="$ROM"
+# Individual commands with screenshot collection
+python3 -B phase4/test_startup_publish_drive.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_drive_serial.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_resumed_setup.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_paired_signal.py build/prism-v33 "$ROM"
+```
+
+### V63 camera checklist
+
+- [x] Trace grouped and direct drive updates through the listener, owner, subscribers and both queues. Compare notification flags and duplicate registrations.
+- [x] Check group-four handling, outgoing words and retirement of all five serial slots per interrupt replay.
+- [x] Review the argument-driven resume caller and follow explicit FileMgr resumption through the remaining requests, sampling and sleep.
+- [x] Compare the two bit-16 producers, earlier event and outstanding count after combined and separate sweeps.
+- [x] Repeat the four tests, verify both galleries, compare prior results and recheck V33.
+- [ ] **Next offline work.** Trace the other grouped entries and the ordering of direct and grouped reports. Check whether a group-four report correlates with an outstanding request. Check data validity after the five misses. Follow the paired operations' callers and any independent shutdown, cancellation or task resume.
+- [ ] Establish whether the physical peer responds or retries, which producer runs at startup, what wakes the first worker and what releases the retained count.
+- [ ] Resolve controller arbitration, reply ownership, readiness, data after timeouts, sector lookup, media update conditions and cache visibility.
+- [ ] Resolve drive status, file mode, prepare timing, independent `0x80` and `0xC00` completion, key 2 format, overlap and abort acknowledgment.
+- [ ] Check independent watchdog and reset evidence, lost events, GUI record reuse, callback capacity, media writes, live memory and LCD lifetime.
+- [ ] Review the V7b incident and define recovery and abort criteria before any separately authorized trial. V8b remains the latest hardware milestone.
+
+Codex assisted with offline analysis, tests, validation, screenshots and documentation for both personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V62 property queues and FileMgr resumption
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v62-camera-checklist) · [8 simulator screenshots](replay/v62-display-observations.md)

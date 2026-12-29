@@ -754,3 +754,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Followed [two controller waits](phase4/README.md#the-next-controller-completions), the [idle callback and explicit FileMgr resume](phase4/README.md#filemgr-after-the-late-completion) and a [later tuning request](phase4/README.md#activity-after-another-sweep).
 - Repeated 108 starts with 76 verified menus per pass. Updated the [checklist](phase4/README.md#v62-camera-checklist) and added [8 simulator screenshots](phase4/replay/v62-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V63 drive reports and resumed sampling
+
+- Compared [two drive reports and the group-four owner](phase4/README.md#drive-publication-and-serial-output) through both queues and serial interrupts.
+- Followed [FileMgr after an explicit resume](phase4/README.md#filemgr-after-the-explicit-resume) and [two bit-16 producers](phase4/README.md#other-wake-and-resume-paths). An outstanding count survived both signals.
+- Repeated 82 starts including 68 verified menus per pass. Updated the [checklist](phase4/README.md#v63-camera-checklist) and added [8 simulator screenshots](phase4/replay/v63-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, simulator captures and documentation for the personal fork.

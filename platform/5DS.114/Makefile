@@ -833,3 +833,11 @@ prism-v62-test:
 	python3 -B phase4/test_startup_next_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_resume_control.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_later_tuning.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V63 checks grouped and direct drive reports, serial output, resumed sampling and event signals.
+.PHONY: prism-v63-test
+prism-v63-test:
+	python3 -B phase4/test_startup_publish_drive.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_drive_serial.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_resumed_setup.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_paired_signal.py "$(PRISM_V33_OUT)" "$(ROM)"
