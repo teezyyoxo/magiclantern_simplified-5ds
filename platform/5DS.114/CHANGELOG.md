@@ -896,3 +896,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both receive checks accepted a match on read 9,999 and returned failure on read 10,000. Register 14 supplied the receive stride.
 - Added [offline tests](phase4/README.md#v85-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v85-camera-checklist), progress chart and [eight screenshots](phase4/replay/v85-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V86 USB setup transfer results and final status
+
+- The full setup replay requested 295 block services and 335 register accesses. A valid final status still signaled completion after any one of three controlled transfer stops.
+- Added [offline tests](phase4/README.md#v86-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v86-camera-checklist), progress chart and [eight screenshots](phase4/replay/v86-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

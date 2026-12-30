@@ -969,3 +969,8 @@ prism-v84-test:
 .PHONY: prism-v85-test
 prism-v85-test:
 	python3 -B phase4/test_startup_usb_setup_receive.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V86 USB setup transfer results and final status
+.PHONY: prism-v86-test
+prism-v86-test:
+	python3 -B phase4/test_startup_usb_setup_chain.py "$(PRISM_V33_OUT)" "$(ROM)"

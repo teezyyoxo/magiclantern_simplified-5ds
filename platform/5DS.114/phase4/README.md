@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V86 USB setup transfer results and final status
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v86-camera-checklist) · [8 simulator screenshots](replay/v86-display-observations.md)
+
+**The full setup replay requested 295 block services and 335 register accesses. A valid final status still signaled completion after any one of three controlled transfer stops.**
+
+### Which result controls completion?
+
+The replay enters message 24 before the first preparation delay. It runs the transmit and receive functions from V84 and V85, the shared V83 poll, the setup reply checks and the final status routine. Allocation, buffer preparation, control operations, register values and individual block services remain simulated. No device receives data.
+
+| Controlled input | Outbound calls | Inbound calls | Register calls | Final status |
+| --- | ---: | ---: | ---: | ---: |
+| Ready throughout | 294 | 1 | 335 | 2 |
+| Header stopped at entry | 293 | 1 | 326 | 2 |
+| Receive stopped at entry | 1 | 0 | 24 | 2 |
+| Payload stopped after block one | 2 | 1 | 41 | 2 |
+
+The input was restored during the failure diagnostic. A successful simulated receive supplied the expected reply even when the header had failed. If the receive itself failed, the zeroed reply was rejected and the payload was skipped. After an accepted reply the full payload requested 293 blocks of 1,024 bytes. Stopping the payload before block two still led to the final status check.
+
+In each case the status service supplied valid flags and a value of 2. The driver recorded 2, set its enabled word and signaled the setup completion once. That signal alone cannot certify that every transfer finished. The separate control calls and requested sleeps are excluded from the register count.
+
+### V86 validation
+
+Each pass verified 64 menu starts. Each pass exercised 64 stopped receives plus four full message 24 paths. Assertions checked the service order and transfer arguments, the block counts and final driver words. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v86-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v86-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v86-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v86-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_setup_chain.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V86 camera checklist
+
+- [x] Connect header, reply and payload transfer decisions to the message 24 completion.
+- [x] Check the full block count and a line change during each transfer with a valid final status.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the two block wrappers through their queue selection, wait arguments and callbacks.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V85 USB receive limits and reply stride
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v85-camera-checklist) · [8 simulator screenshots](replay/v85-display-observations.md)
