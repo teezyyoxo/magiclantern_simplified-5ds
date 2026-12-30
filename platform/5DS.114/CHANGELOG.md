@@ -938,3 +938,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Startup signaled mask 0x4000 on first and repeat calls. The USB ready and reply checks still depended on separate register reads.
 - Added [offline tests](phase4/README.md#v92-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v92-camera-checklist), progress chart and [eight screenshots](phase4/replay/v92-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V93 USB status samples at the retry limits
+
+- Dropping both inputs after the ready read did not cancel a valid reply. A retried reply had ten times the initial poll limit and no final diagnostic sample.
+- Added [offline tests](phase4/README.md#v93-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v93-camera-checklist), progress chart and [eight screenshots](phase4/replay/v93-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

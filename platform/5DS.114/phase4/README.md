@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V93 USB status samples at the retry limits
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v93-camera-checklist) · [8 simulator screenshots](replay/v93-display-observations.md)
+
+**Dropping both inputs after the ready read did not cancel a valid reply. A retried reply had ten times the initial poll limit and no final diagnostic sample.**
+
+### What happens if an input drops?
+
+The first successful ready read lowers both simulated input words. A reply arriving on the next flag read still reached the status check. Zero through three rejected status words followed by 2 produced the same final enabled state. In this path the routine checks the direct input on entry and keeps polling after that change.
+
+### Last accepted sample
+
+| Flag and attempt | Last matching read accepted | On exhaustion |
+| --- | ---: | --- |
+| Ready, initial | 10,001 | Extra diagnostic sample |
+| Reply, initial | 10,001 | Extra sample and registered input check |
+| Ready, retry | 10,001 | Failure without another sample |
+| Reply, retry | 100,001 | Failure without another sample |
+
+Each retry case begins with a rejected word of 3. Supplying the correct bit on an initial diagnostic sample did not rescue the result. The registered input only changed the initial reply diagnostic level, 3 when low and 6 when high. All four exhausted checks left the status sentinel at 7. The initial reply case was run at both levels.
+
+### V93 validation
+
+Each pass verified 64 menu starts. The menu cases checked 256 line changes. Nine full status checks separately ran the original polling loops and verified every input read. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v93-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v93-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v93-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v93-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_late_flags.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V93 camera checklist
+
+- [x] Test live status polling across line changes, rejected words and the last permitted ready and reply reads.
+- [x] Check initial and retry exhaustion with the two input addresses kept separate.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Locate the controller sample that supplies a flag when the return port changes during completion.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V92 USB input registration and startup event
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v92-camera-checklist) · [8 simulator screenshots](replay/v92-display-observations.md)

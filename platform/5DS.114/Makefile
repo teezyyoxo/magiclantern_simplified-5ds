@@ -1005,3 +1005,8 @@ prism-v91-test:
 .PHONY: prism-v92-test
 prism-v92-test:
 	python3 -B phase4/test_startup_usb_line_selection.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V93 USB status samples at the retry limits
+.PHONY: prism-v93-test
+prism-v93-test:
+	python3 -B phase4/test_startup_usb_late_flags.py "$(PRISM_V33_OUT)" "$(ROM)"
