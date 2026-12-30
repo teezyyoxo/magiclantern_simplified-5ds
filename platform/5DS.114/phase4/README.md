@@ -2,6 +2,52 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V197 Timer message delivery under queue pressure
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v197-camera-checklist) · [8 simulator screenshots](replay/v197-display-observations.md)
+
+**When the first send failed, the timer path released the first envelope and submitted a replacement around the same message 8 payload.**
+
+The test starts after the V195 diagnostic return and invokes the registered entry directly. It checks each 16-byte envelope for the same manager, message 8, payload address and length 24. The first payload word is zero.
+
+| Supplied result | Observed callback path | Return |
+| --- | --- | --- |
+| Payload allocation misses | No queue call | 5 |
+| First send succeeds | One envelope | 0 |
+| First send returns 9, second succeeds | Free first envelope, submit another with wait argument 0 | 0 |
+| First send returns 9, second returns 7 | Free both envelopes in order | 7 |
+
+The saved timer handle and selection were unchanged after the three submission cases. The callback made at most two queue calls in these cases.
+
+### V197 validation
+
+Each pass verified 64 menu starts. The replay checked 256 timer firings including 128 fallback submissions and 64 allocation misses per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v197-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v197-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v197-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v197-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_timer.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V197 camera checklist
+
+- [x] Run the registered timer callback through the queue wrappers.
+- [x] Check message contents, both queue calls and release order for four outcomes.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Change the manager state during the message 8 sleep and check the repost decision.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V196 Manager timer at the second timeout
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v196-camera-checklist) · [8 simulator screenshots](replay/v196-display-observations.md)

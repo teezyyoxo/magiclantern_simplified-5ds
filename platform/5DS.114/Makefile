@@ -1527,3 +1527,8 @@ prism-v195-test:
 .PHONY: prism-v196-test
 prism-v196-test:
 	python3 -B phase4/test_startup_usb_recovery_repeat.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V197 Timer message delivery under queue pressure
+.PHONY: prism-v197-test
+prism-v197-test:
+	python3 -B phase4/test_startup_usb_recovery_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
