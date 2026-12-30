@@ -938,3 +938,8 @@ prism-v78-test:
 .PHONY: prism-v79-test
 prism-v79-test:
 	python3 -B phase4/test_startup_usb_flag_owners.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V80 USB scan and interrupt timing
+.PHONY: prism-v80-test
+prism-v80-test:
+	python3 -B phase4/test_startup_usb_flag_timing.py "$(PRISM_V33_OUT)" "$(ROM)"

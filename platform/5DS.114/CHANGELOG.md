@@ -860,3 +860,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Eight command paths read bit 0x4000 before writing it back. The reply paths read 0x2000 separately. None of the tested writes established what first raised either flag.
 - Added [offline tests](phase4/README.md#v79-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v79-camera-checklist), progress chart and [eight screenshots](phase4/replay/v79-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V80 USB scan and interrupt timing
+
+- The startup scan rereads the reply flag before posting message 21. An interrupt can post the same message during a status request. The worker checks the flag again when it handles the message.
+- Added [offline tests](phase4/README.md#v80-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v80-camera-checklist), progress chart and [eight screenshots](phase4/replay/v80-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

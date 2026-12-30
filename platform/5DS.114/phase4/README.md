@@ -2,6 +2,71 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V80 USB scan and interrupt timing
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v80-camera-checklist) · [8 simulator screenshots](replay/v80-display-observations.md)
+
+**The startup scan rereads the reply flag before posting message 21. An interrupt can post the same message during a status request. The worker checks the flag again when it handles the message.**
+
+### Who produces the notification?
+
+The initialization path writes two setup values, reads all 31 logical registers and then reads logical register 24 a second time. Only that last sample decides whether to post message 21. The interrupt registration for line 170 follows the scan. The registered handler also posts message 21, without first reading the flag. Neither notification carries a saved status word.
+
+| First scan of register 24 | Final sample | Message 21 |
+| --- | --- | --- |
+| Ready only or reply only | Neither bit or ready only | No |
+| Ready only or reply only | Reply only or both bits | Yes |
+
+### Arrival during a status request
+
+The test starts worker message 26, pauses immediately after its four command writes and runs the registered interrupt handler on another stack. The worker finishes the current status read and signals completion with message 21 still queued. The replay then lets the same worker receive the new message.
+
+- With 0 or 0x4000 at dispatch, the reply branch is skipped.
+- With 0x2000 or 0x6000, the worker follows the reply branch. With the input enabled and the bit still present on the next poll, it reads all four reply registers and writes 0x2000 back.
+
+This shows why an interrupt alone cannot establish a fresh reply. The worker observes the register again after the first request has already written its reply mask. The test supplies the intervening interrupt, a FIFO and the sampled bits. The identity of the physical interrupt source and timing of any flag changes remain open.
+
+### Timing bounds
+
+The native loop tests its counter before each read. For each limit, a match on the final permitted read succeeds and a match scheduled one read later is never reached. No sleep occurs inside the poll loop itself.
+
+| Poll | Last permitted read | Average cost for this loop alone to take 15 seconds |
+| --- | ---: | ---: |
+| Ready, initial or retry | 10,001 | 1.500 ms |
+| Reply, initial | 10,001 | 1.500 ms |
+| Reply after invalid status | 100,001 | 0.150 ms |
+
+The last column is rounded arithmetic. Other register operations and scheduling also consume time. V77 demonstrated deadline expiry with supplied costs. Neither replay measures the time taken by the real controller.
+
+### V80 validation
+
+Each pass verified 64 menu starts. Each pass covered 512 startup scans, 256 interrupt overlaps and six full-length poll cases totaling 240,006 reads. The full-length cases ran once per pass after the menu checks. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v80-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v80-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v80-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v80-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_flag_timing.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V80 camera checklist
+
+- [x] Compare USB scan, interrupt and worker timing and test both inclusive poll limits.
+- [x] Distinguish pending message 21 from a fresh reply and test last-read success against exhaustion.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace diagnostic message 14 from its 50 ms sleep through output handling and return to the queue.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V79 USB flag readers and writebacks
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v79-camera-checklist) · [8 simulator screenshots](replay/v79-display-observations.md)
