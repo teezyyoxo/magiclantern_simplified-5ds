@@ -69,6 +69,16 @@ class Callback(Joined):
         self.enter(0xfe2db0a7)
         self.dispatch(24)
         v.require(self.callbacks == [(ARM_TIMER, 2)] and self.load(WATCH) == 59, "registered timer")
+        self.setup_manager()
+        # Invoke the registered callback explicitly at its nominal delay.
+        # Four independent inputs share the timestamp. The sleep service
+        # records a requested delay without simulating wall-clock time.
+        self.now += 15000
+        for state, other, replies in ((2, 0, (1, 1, 0)), (1, 0, (1,)), (2, 1, ()), (2, 0, (0,))):
+            self.exercise(state, other, replies)
+        self.linking = self.firing = False
+
+    def setup_manager(self):
         self.code.extend(NATIVE)
         self.firing = True
         self.visits = []
@@ -91,13 +101,6 @@ class Callback(Joined):
         self.invoke(0xfe2b49f9, MANAGER)
         v.require(self.load(MANAGER+8) == FSM and self.load(FSM+16) == 0xfe9f7b40,
                   "state machine registration")
-        # Invoke the registered callback explicitly at its nominal delay.
-        # Four independent inputs share the timestamp. The sleep service
-        # records a requested delay without simulating wall-clock time.
-        self.now += 15000
-        for state, other, replies in ((2, 0, (1, 1, 0)), (1, 0, (1,)), (2, 1, ()), (2, 0, (0,))):
-            self.exercise(state, other, replies)
-        self.linking = self.firing = False
 
     def invoke(self, entry, *args):
         v.require(self.inject(entry, *args) == STOP, "callback entry")

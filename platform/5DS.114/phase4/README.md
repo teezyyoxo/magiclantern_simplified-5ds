@@ -2,6 +2,156 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V66 callback decisions and late completions
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v66-camera-checklist) · [8 simulator screenshots](replay/v66-display-observations.md)
+
+**The late USB completion did not wake the suspended sender.** V65 stopped at diagnostic entry. V66 continued into the registered handler, which suspended the task. Completing request 24 before or after suspension left one completion pending. The sender continued only after an explicit resume in the test.
+
+**The callback can finish while DMA activity remains outstanding.** Under the supplied schedule, a property reply with status byte 1 caused message 8 to repeat. A later reply cleared the selector count and reached the registered callback. Combined sampling still left one DMA activity outstanding. The two counts serve different operations.
+
+### Selector 2 and the three-second wait
+
+The menu test exercises the decision that V65 supplied as a service result. Each of 64 verified menu starts covers 14 inputs. Each row below starts with a fresh set of words. The two adjacent words are listed in address order.
+
+| Decision | Starting count | Adjacent words | Observed result |
+| --- | ---: | --- | --- |
+| Acquire | 0 | 0, 0 | Request `0x4100005F`. A successful reply with status 0 raises the count to 1. A timeout or status 1 leaves it at 0. |
+| Acquire | 1 | 0, 0 | Raise to 2 without a request. |
+| Acquire | 0 | 1, 0 or 0, 1 | Raise to 1 without a request. |
+| Release | 0 or 2 | 0, 0 | Stay at zero or decrement to 1 without a request. |
+| Release | 1 | 1, 0 | Drop to zero without a request. |
+| Release | 1 | 0, 1 | Request `0x41000000`. A successful reply with status 0 clears the count. |
+| Release | 1 | 0, 0 | Request the same word. A timeout or status 1 retains the count. Successful waits with status 0 or 2 clear it. |
+
+The first set of tests supplies the wait result and reply byte. A separate test uses the stock receiver, event operations, task waiter and timer service. It supplies the property delivery and its timing. The property event is distinct from both DMA events.
+
+1. The receiver stored all four test words. A word starting with `0x40` left the flag clear. Words starting with `0x41` set the event flag with mask `0x01` and copied bits 23–16 to the result word.
+2. Each request cleared the flag with mask `0x01` before requesting a four-byte change to `0x80020009`. An early acquisition reply set the bit before the wait. An early release reply with status 1 did the same. Both waits returned 0, but the release decision returned 1.
+3. With the task blocked, expiration at 3,000 ms removed the waiter. A status-0 reply delivered after expiry but before dispatch set the bit. The resumed wait still returned 9 and the selector count stayed at 1.
+4. The following release cleared the bit and blocked again. A status-2 reply 1 ms before its deadline completed the wait with result 0 and cleared the count.
+
+The 3,000 ms event wait, 15,000 ms USB completion wait, separate 15,000 ms callback delay and 4,000 ms idle timer have different owners. The tests vary one order at a time.
+
+### Manager messages and the registered callback
+
+The simulator uses the installer segment that registers the target, the state machine and worker from V65, and a separate manager lock. It supplies the initial records, enable conditions and service results. With property `0x80030016` set to 1, the manager queues message 4. The selected setup path acquires selector 2 before sending USB request 24. The manager holds its lock across these operations. The driver selects mode 2, registers the timer, then the manager sets its first field to 2.
+
+The two manager fields below are at offsets `+0x0C` and `+0x10`. Their initial values are zero. The test invokes the registered timer entry at the nominal delay. The later callback invocations are explicit controls.
+
+| Input | First field | Second field | Effect |
+| --- | ---: | ---: | --- |
+| Message 4 completes | 2 | 0 | Selector count 1, USB mode 2 |
+| Message 8, release reply status 1 | 2 | 0 | Requests a 100 ms sleep, queues 8 again and keeps the count at 1 |
+| Reposted 8, release reply status 0 | 2 | 0 | Drops the count to 0 and calls the registered target with 0 |
+| Channel 1 message 1, then 1 again | 2 | 1 | Only the first delivery changes the field |
+| Channel 1 message 0 | 2 | 2 | The next timer control skips the selector decision and calls the target |
+| Channel 1 message 2 | 2 | 0 | The final timer control sees zero count and calls the target without another property request |
+
+The first target call starts with two supplied previous values of 1. It updates both to 0 and reaches one downstream notification with arguments `(3, 24, 0, 0)`. The next two calls see an unchanged first value and return before forwarding. The immediate service results and the zero auxiliary handle are controlled. Sleep requests are recorded without advancing wall time.
+
+#### When a repeated value stops early
+
+Five more calls per start isolate the registered target with input 0. These are direct controls outside the manager queue. “Saved” and “applied” describe two words in the simulator. The service results are supplied in call order.
+
+| Saved, applied before | Service results used | Saved, applied after | Forwarded |
+| --- | --- | --- | --- |
+| 1, 0 | None | 0, 0 | No |
+| 1, 1 | 1 | 0, 1 | No |
+| 0, 1 retained from the previous row | None | 0, 1 | No |
+| 1, 1 | 0, 1, 0 | 0, 0 | Yes |
+| 1, 1 | 0, 1, 1 | 0, 0 | Yes |
+
+The second call saved 0 before its first service returned 1. The third call used the resulting state without resetting either word. Even with all service results now set to 0, the duplicate returned at the first comparison. It never consulted a service. In the final two controls both values of the third result allowed forwarding for input 0. What produces these service results during startup remains open.
+
+### Paired channel delivery
+
+The isolated controls above omit partner messages. The second manager test starts at the registered listener and lets it enqueue both packets before the worker runs. Each packet has its own envelope and payload. The order of property inputs is supplied.
+
+| Input | Manager queue in delivery order | Result |
+| --- | --- | --- |
+| `0x80030016 = 1` | 4 on channel 0 | Acquires selector 2 and completes USB request 24. |
+| `0x80030017 = 1` | 1 on channel 1, then 1 on channel 0 | The first message sets the second field to 1. The partner releases the selector count. |
+| `0x80030019 = 0x10` | 0 on channel 1 | The second field becomes 2. |
+| `0x80030017 = 0` | 2 on channel 1, then 2 on channel 0 | Clears the second field. The partner requests acquisition. A supplied status 1 causes one sleep request and one repost of 2 on channel 0. Status 0 then raises the count to 1. |
+| Explicit timer entry | 8 | Releases the selector count. |
+| `0x80030016 = 0` | 5 on channel 0 | Clears the first field, enters cleanup and sends USB request 25. Mode stays 2 until completion, then clears. |
+
+These manager messages use a different queue from USB30Drv. The sender of **USB30Drv command 2** is still unidentified. Neither the property inputs nor their timing were observed on a camera.
+
+### Late completion and cleanup
+
+The test lets the 15,000 ms wait for request 24 expire first. It supplies a priority-24 sender in the next unused task record so the native task lookup can resolve its handle. The earlier startup diagnostic has already been published. This repeat path skips publication and suspends the current sender.
+
+The worker finishes either before the sender reaches the handler or after the task has been suspended. In both cases the worker frees the request, driver status becomes 2 and the newer DMA worker clears its event. The sender remains suspended with mode 0, no registered callback timer and one pending completion. The first DMA event receives no writes.
+
+Only the explicit resume control takes the sender through the diagnostic return. It reads status 2, selects mode 2 and registers the callback timer. The completion count is still 1. The test then calls cleanup, which sends request 25 and waits on the same completion handle.
+
+| Request 24 completes | Request 25 worker runs | Count just before cleanup take | Count after both finish | Starts |
+| --- | --- | ---: | ---: | ---: |
+| Before suspension | Before take | 1 | 0 | 4 |
+| Before suspension | After take | 1 | 1 | 4 |
+| After suspension | Before take | 1 | 0 | 4 |
+| After suspension | After take | 1 | 1 | 4 |
+
+When the worker goes first, it signals an already pending completion and the count remains 1 until the take. When the take goes first, cleanup returns with request 25 still queued. The worker's later signal leaves a completion pending. Both takes return success. These are balanced test cases across both heaps and both sampling schedules. They do not establish relative frequency on hardware.
+
+The selector reply event has an explicit clear before the next request. In these USB runs the pending semaphore completion survives the diagnostic return until cleanup takes it. Independent resumption, what the next operation does with a remaining completion and physical scheduling remain open.
+
+### V66 validation
+
+| Test | Starts per pass | Observations per pass |
+| --- | ---: | --- |
+| `usb_decision` | 64 | 896 decisions and 512 property requests after verified menus |
+| `usb_reply` | 4 | 32 receiver deliveries, 16 requests, eight blocked waits and four expirations |
+| `usb_session` | 4 | Four setups, four reposts, 12 manager calls to the target and four forwarded changes, plus 20 direct target controls |
+| `usb_channels` | 4 | 20 property inputs, 36 deliveries, four repeated acquisitions and four cleanups |
+| `usb_late` | 16 | 16 suspensions and explicit resumes, eight pending completions after cleanup |
+| **Total** | **92** | **64 verified menu starts per pass** |
+
+| Nested heap, first poll ready | Default heap, final transaction timeout |
+| --- | --- |
+| ![Shoot Preferences after selector decisions with a ready controller](replay/v66-nested-ready.png) | ![Shoot Preferences after selector decisions with a queued timeout](replay/v66-fallback-timeout.png) |
+
+The [eight simulator screenshots](replay/v66-display-observations.md) come from the decision test. The display inputs are fixed, so the menu pixels match even when the controller schedules differ. Queue, event, task and callback results are checked separately.
+
+All five tests matched across two passes and a third run from the checkout. Negative checks rejected 172 altered observations, eight image substitutions and missing, extra or renamed captures. The V65 callback fixture now exposes its manager setup for reuse. Its original test output matched. The two V65 parent trees, 7,334 earlier starts from V34–V65, 326 prior screenshots and 52 inherited groups matched the saved evidence. The eight V33 files matched three saved builds. The verifier rejected eight single-file corruptions.
+
+### Reproduce V66
+
+Run from `platform/5DS.114` with Python 3.10 or later, Unicorn 2.1.4, the pinned V33 package and the private EOS 5DS 1.1.4 ROM1. Set `ROM` to its local path and `CAPTURES` to a fresh directory path for each pass.
+
+```sh
+make prism-v66-test ROM="$ROM"
+# Individual commands with screenshot collection
+python3 -B phase4/test_startup_usb_decision.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_reply.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_usb_session.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_usb_channels.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_usb_late.py build/prism-v33 "$ROM"
+# Supplementary check with five independent fixtures
+python3 -B phase4/test_usb_observations.py build/prism-v33 "$ROM"
+```
+
+The supplementary test uses five additional starts outside the 92-start total. It restores every altered observation before execution continues.
+
+### V66 camera checklist
+
+- [x] Trace the selector-2 counter, property requests, response byte and timed event waits.
+- [x] Follow both manager fields through isolated and paired deliveries, registration, retry and cleanup.
+- [x] Verify changed and repeated values at the registered callback target, including separate saved and applied values.
+- [x] Follow the diagnostic to sender suspension and compare both worker orders around an explicit resume and cleanup.
+- [x] Repeat the five tests, compare both galleries and the README progress bars, validate earlier results and recheck V33.
+- [ ] **Next offline work.** Trace the sources and timing of the three manager properties and the selector reply. Identify the callback service results when the saved and applied values differ. Check request correlation and what happens to a pending completion on the next operation. Identify any independent sender resume and the source of USB30Drv command 2.
+- [ ] Check independent shutdown, cancellation, FileMgr resumption, original worker wake-up and release of the retained activity.
+- [ ] Check full subscriber registration, natural report order, peer responses and retries.
+- [ ] Resolve controller arbitration, reply ownership, physical DMA freshness, data after timeouts, sector lookup, media update conditions and cache visibility.
+- [ ] Resolve drive status, file mode, prepare timing, independent `0x80` and `0xC00` completion, key 2 format, overlap and abort acknowledgment.
+- [ ] Check independent watchdog and reset evidence, lost events, GUI record reuse, callback capacity, media writes, live memory and LCD lifetime.
+- [ ] Review the V7b incident and define recovery and abort criteria before any separately authorized trial. V8b remains the latest hardware milestone.
+
+Codex assisted with offline analysis, tests, validation, simulator screenshots, progress tracking and documentation for both personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V65 USB completion and recovery
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v65-camera-checklist) · [8 simulator screenshots](replay/v65-display-observations.md)

@@ -860,3 +860,12 @@ prism-v65-test:
 	python3 -B phase4/test_startup_usb_pending.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_close.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_callback.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V66 checks callback decisions, paired manager delivery and late completion.
+.PHONY: prism-v66-test
+prism-v66-test:
+	python3 -B phase4/test_startup_usb_decision.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_reply.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_session.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_channels.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_late.py "$(PRISM_V33_OUT)" "$(ROM)"

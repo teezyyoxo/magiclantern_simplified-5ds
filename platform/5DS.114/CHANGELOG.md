@@ -775,3 +775,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Followed the [second end](phase4/README.md#cleanup-and-the-second-end-call) and the [timer callback](phase4/README.md#what-the-callback-delivers). Recovery remains open.
 - Added five host tests covering 84 starts per pass, with 64 verified menus. Added the Prism progress chart and updated the [checklist](phase4/README.md#v65-camera-checklist) and [8 simulator screenshots](phase4/replay/v65-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, simulator captures, progress tracking and documentation for the personal fork.
+
+## 2026-12-30 · V66 callback decisions and late completions
+
+- Traced the [selector and event wait](phase4/README.md#selector-2-and-the-three-second-wait), [callback target](phase4/README.md#manager-messages-and-the-registered-callback) and [paired channel delivery](phase4/README.md#paired-channel-delivery).
+- Compared [four orderings around sender suspension and cleanup](phase4/README.md#late-completion-and-cleanup). The sender needed an explicit resume in the replay. Independent recovery remains open.
+- Added five host tests with 92 starts per pass and a separate test of 172 altered observations. Shared the V65 manager fixture. Updated the [checklist](phase4/README.md#v66-camera-checklist), README progress chart and [eight simulator screenshots](phase4/replay/v66-display-observations.md). V33 remains unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, simulator captures, progress tracking and documentation for the personal fork.
