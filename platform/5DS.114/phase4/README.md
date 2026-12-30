@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V159 USB reactivation before setup resumes
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v159-camera-checklist) · [8 simulator screenshots](replay/v159-display-observations.md)
+
+**Re-enabling took the pending stop signal. The next active call skipped the wait, and the suspended setup caller still required explicit resume in this replay.**
+
+### Does the new enable release setup?
+
+The inactive driver had one pending signal after stop. A new enable set the driver active, queued 22 and took that signal. The worker supplied a replacement. Calling enable once more left the count at one and produced no new queue or completion actions.
+
+Neither task continued after the wake requests or the four subsequent scheduler checks. The same explicit resume control reached the saved continuation with the driver active.
+
+### V159 validation
+
+Each pass verified 64 menu starts and 4 worker starts. Each pass checked four reactivations, four active repeats and eight wake requests. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v159-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v159-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v159-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v159-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_stop_repeat.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V159 camera checklist
+
+- [x] Repeat enable after command 23 completes before setup resumes.
+- [x] Check a second command 22 turn, the active repeat and both suspended tasks.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the posted client sequence with the selector supplied before resume.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V158 USB stop with the setup caller suspended
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v158-camera-checklist) · [8 simulator screenshots](replay/v158-display-observations.md)

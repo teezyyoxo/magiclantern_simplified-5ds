@@ -1334,3 +1334,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Enable and stop completed with the selector still zero. Wake requests and four scheduler checks left the setup caller suspended.
 - Added [offline tests](phase4/README.md#v158-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v158-camera-checklist), progress chart and [eight screenshots](phase4/replay/v158-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V159 USB reactivation before setup resumes
+
+- Re-enabling took the pending stop signal. The next active call skipped the wait, and the suspended setup caller still required explicit resume in this replay.
+- Added [offline tests](phase4/README.md#v159-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v159-camera-checklist), progress chart and [eight screenshots](phase4/replay/v159-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

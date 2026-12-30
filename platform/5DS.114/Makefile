@@ -1337,3 +1337,8 @@ prism-v157-test:
 .PHONY: prism-v158-test
 prism-v158-test:
 	python3 -B phase4/test_startup_usb_stop_resume.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V159 USB reactivation before setup resumes
+.PHONY: prism-v159-test
+prism-v159-test:
+	python3 -B phase4/test_startup_usb_stop_repeat.py "$(PRISM_V33_OUT)" "$(ROM)"
