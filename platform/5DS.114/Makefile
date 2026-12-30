@@ -1040,3 +1040,9 @@ prism-v98-test:
 .PHONY: prism-v99-test
 prism-v99-test:
 	python3 -B phase4/test_startup_usb_reschedule.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V100 Late USB completion and client waits
+.PHONY: prism-v100-test
+prism-v100-test:
+	python3 -B phase4/test_startup_usb_cutover.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_client_wait.py "$(PRISM_V33_OUT)" "$(ROM)"

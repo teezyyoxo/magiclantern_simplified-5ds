@@ -980,3 +980,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With selector 2, reply 1 incremented a counter and sent client message 10. A failed post used a second service with the same buffer. Reply 13 reset the counter.
 - Added [offline tests](phase4/README.md#v99-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v99-camera-checklist), progress chart and [eight screenshots](phase4/replay/v99-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V100 Late USB completion and client waits
+
+- Two client waits took the late setup signal with their own commands still queued. The original setup caller stayed suspended until explicit resume.
+- Added [offline tests](phase4/README.md#v100-validation) with 76 starts per pass. Updated the [checklist](phase4/README.md#v100-camera-checklist), progress chart and [eight screenshots](phase4/replay/v100-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

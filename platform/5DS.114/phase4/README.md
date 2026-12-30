@@ -2,6 +2,80 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V100 Late USB completion and client waits
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v100-camera-checklist) · [8 simulator screenshots](replay/v100-display-observations.md)
+
+**Two client waits took the late setup signal with their own commands still queued. The original setup caller stayed suspended until explicit resume.**
+
+### Can a late notification recover the caller?
+
+The V91 replay dispatches the caller when its 15,000 ms timer expires. The driver is still in the work service. The report suspends the caller with no signal pending. This round runs the USB interrupt handler at that point, before letting the driver finish. It posts message 21 to the emulated driver queue.
+
+At 20,040 ms of requested sleep, setup records status 2 and signals once. The driver then handles the queued notice. The replay supplies the reply 13 callback and context observed during V98 registration.
+
+| Input at notification dispatch | What the worker did | Pending signals | Setup caller |
+| --- | --- | ---: | --- |
+| Reply absent | Released the notice and left the two client words at 7 and 9 | 1 | Suspended |
+| Reply present at both checks | Read and acknowledged reply 13, then cleared both words | 1 | Suspended |
+
+The replay also queued four channel events and advanced the timer by a further 1,000, 15,000 and 180,000 ms in sequence. The manager still held its lock. The sender continued only after the test issued a separate resume. Clearing client state did not make the caller runnable.
+
+### Who can take the signal?
+
+V99 identified the client messages produced by reply 1. A separate test starts from the reply 13 case above, then supplies one of those messages at the client receive boundary. It sets a matching object marker, enables the driver path and supplies state 2 at 52F8. The test supplies those messages separately from reply 13.
+
+| Client message | Driver command posted | Wait argument | Signal count before and after | Command when wait returned |
+| --- | --- | ---: | --- | --- |
+| 10 | 27 | 10,000 | 1 to 0 | Queued |
+| 11 | 26 | 10,000 | 1 to 0 | Queued |
+
+Both calls used the setup completion handle. Each wait took the one available signal before the worker could process the new command. The test checked the queue slot, message number and original task state at the return from the wrapper. The command was still queued after the explicit resume control. A successful wait on this handle alone cannot identify which command finished.
+
+### What the timing evidence supports
+
+- V91 reproduced a suspended caller with immediate dispatch. The earlier deferred dispatch reached the same state with a different signal count at the time of the report.
+- V92–V95 separated the startup event from the two USB flags. A late change could still affect the result up to the controller load. The initial status checks accepted read 10,001 and the retried reply check accepted read 100,001. The replay does not measure how long a physical read takes.
+- V96–V99 traced the notification recheck, reply table, registration, removal and active client post. The notification handler could read the reply words after all polls missed if its input remained high. The freshness of those words remains unknown.
+
+### Progress through V100
+
+The checklist moved from 147 of 187 to 157 of 197 completed items. The ten new checks record offline evidence. All 40 previously open items remain open, including eight in the platform phase. The chart measures documented work. It does not estimate the chance of a successful camera boot.
+
+### Camera decision
+
+No tested path resumed the caller independently. The two later waits can consume its signal under the supplied conditions. The next evidence needed is a normal startup sequence that establishes the client state and ordering, plus a separate recovery path. The V7b incident remains unresolved.
+
+### V100 validation
+
+Each pass verified 64 menu starts and 12 worker starts. The main test ran eight notification cases. The companion test ran four more worker starts with the combined schedule and both heap choices. All 21 Prism workflow tests passed including the separate synthetic import. The V90 input and recovery regressions reproduced both earlier logs and all eight menu captures. Across V91 through V100, three passes covered 1,920 menu starts and 48 worker starts. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v100-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v100-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v100-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v100-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_cutover.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_client_wait.py build/prism-v33 "$ROM"
+```
+
+### V100 camera checklist
+
+- [x] Check the suspended setup caller through a queued notification, a client reset and two later waits.
+- [x] Verify that client messages 10 and 11 can take the setup signal before commands 27 and 26 run.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace whether the client can reach these waits during normal startup with a valid object and a pending setup signal, then follow both queued commands to their next waiter.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V99 USB client messages after a reply
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v99-camera-checklist) · [8 simulator screenshots](replay/v99-display-observations.md)
