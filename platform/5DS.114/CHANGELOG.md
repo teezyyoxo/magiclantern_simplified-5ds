@@ -1052,3 +1052,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The release paths cleared the published mode but retained the selector. A separate setter wrote the selector alone.
 - Added [offline tests](phase4/README.md#v111-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v111-camera-checklist), progress chart and [eight screenshots](phase4/replay/v111-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V112 USB selector publication and cleanup
+
+- Both setup wrappers selected 2 only after reading status 2 with the gate enabled. Manager cleanup cleared the mode and retained that selection.
+- Added [offline tests](phase4/README.md#v112-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v112-camera-checklist), progress chart and [eight screenshots](phase4/replay/v112-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

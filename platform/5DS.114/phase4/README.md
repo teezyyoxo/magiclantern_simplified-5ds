@@ -2,6 +2,53 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V112 USB selector publication and cleanup
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v112-camera-checklist) · [8 simulator screenshots](replay/v112-display-observations.md)
+
+**Both setup wrappers selected 2 only after reading status 2 with the gate enabled. Manager cleanup cleared the mode and retained that selection.**
+
+### When is a selection published?
+
+The supplied setup service returns success. The wrapper then reads the real driver status field. Both wrappers see mode and selector zero initially, with the alternate driver already prepared.
+
+| Gate and result | FE310EFA | FE310F3C |
+| --- | --- | --- |
+| Disabled | Write 1 twice through fallback | Write 1 then report |
+| Enabled, status 1 | Write 1 twice through fallback | Write 1 then report |
+| Enabled, status 2 | Write 2 and log | Write 2 and log |
+
+The status read comes after the setup call. A caller still inside its report has yet to make that read. Cleanup at FE310F88 released the enabled services and cleared the mode. The selector and both state fields retained their values across the simulated service returns.
+
+### V112 validation
+
+Each pass verified 64 menu starts. Each pass compared 384 setup decisions and 384 cleanup calls, including the exact selector write order. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v112-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v112-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v112-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v112-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_selector_choice.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V112 camera checklist
+
+- [x] Check setup return ordering and the manager cleanup stores.
+- [x] Compare the fallback and reporting paths for a disabled gate and status 1.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the client close branch that calls the selector setter directly.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V111 USB selector and mode releases
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v111-camera-checklist) · [8 simulator screenshots](replay/v111-display-observations.md)

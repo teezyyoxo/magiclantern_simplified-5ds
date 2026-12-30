@@ -1102,3 +1102,8 @@ prism-v110-test:
 .PHONY: prism-v111-test
 prism-v111-test:
 	python3 -B phase4/test_startup_usb_selector_store.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V112 USB selector publication and cleanup
+.PHONY: prism-v112-test
+prism-v112-test:
+	python3 -B phase4/test_startup_usb_selector_choice.py "$(PRISM_V33_OUT)" "$(ROM)"
