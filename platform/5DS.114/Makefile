@@ -1497,3 +1497,8 @@ prism-v189-test:
 .PHONY: prism-v190-test
 prism-v190-test:
 	python3 -B phase4/test_startup_usb_recovery_decision.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V191 Alternate callback delivery
+.PHONY: prism-v191-test
+prism-v191-test:
+	python3 -B phase4/test_startup_usb_recovery_post.py "$(PRISM_V33_OUT)" "$(ROM)"
