@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V131 Alternate USB state edges
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v131-camera-checklist) · [8 simulator screenshots](replay/v131-display-observations.md)
+
+**Two entries set and clear the alternate state. Only a change invokes the registered listener.**
+
+### Which callback runs?
+
+The first two entries in the five-row table select the alternate set and clear handlers. Registration immediately sends the current state and context. The test then drives set, set, clear, clear, set, clear from each starting level.
+
+Starting at 0 produced four changes. Starting at 1 produced three. Every table call returned the same fifth handle, including the duplicate inputs. This separates the state edge from the third entry that invokes the message 11 path.
+
+### V131 validation
+
+Each pass verified 64 menu starts. Both initial levels were exercised with 768 total event deliveries and 128 immediate callbacks. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v131-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v131-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v131-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v131-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_alt_table.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V131 camera checklist
+
+- [x] Replay both alternate state edges and their duplicates.
+- [x] Compare the immediate registration value with subsequent deliveries.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check how the fifth event table and its initial state are created.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V130 USB selector and independent recovery
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v130-camera-checklist) · [8 simulator screenshots](replay/v130-display-observations.md)

@@ -1197,3 +1197,8 @@ prism-v129-test:
 .PHONY: prism-v130-test
 prism-v130-test:
 	python3 -B phase4/test_startup_usb_enable_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V131 Alternate USB state edges
+.PHONY: prism-v131-test
+prism-v131-test:
+	python3 -B phase4/test_startup_usb_alt_table.py "$(PRISM_V33_OUT)" "$(ROM)"

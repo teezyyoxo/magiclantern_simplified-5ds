@@ -1166,3 +1166,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The selected client completed enable while the original setup caller stayed suspended. Only the explicit resume control produced the additional open.
 - Added [offline tests](phase4/README.md#v130-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v130-camera-checklist), progress chart and [eight screenshots](phase4/replay/v130-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V131 Alternate USB state edges
+
+- Two entries set and clear the alternate state. Only a change invokes the registered listener.
+- Added [offline tests](phase4/README.md#v131-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v131-camera-checklist), progress chart and [eight screenshots](phase4/replay/v131-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
