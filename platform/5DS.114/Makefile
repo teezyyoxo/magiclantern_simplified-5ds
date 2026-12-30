@@ -1091,3 +1091,9 @@ prism-v108-test:
 .PHONY: prism-v109-test
 prism-v109-test:
 	python3 -B phase4/test_startup_usb_client_sequence.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V110 USB completion reuse and startup recovery
+.PHONY: prism-v110-test
+prism-v110-test:
+	python3 -B phase4/test_startup_usb_client_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_delayed_client.py "$(PRISM_V33_OUT)" "$(ROM)"

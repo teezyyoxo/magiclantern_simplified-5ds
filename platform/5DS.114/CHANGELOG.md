@@ -1040,3 +1040,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With both callbacks installed before timeout, the two initial close packets were the only client posts until explicit resume. The late completion stayed pending.
 - Added [offline tests](phase4/README.md#v109-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v109-camera-checklist), progress chart and [eight screenshots](phase4/replay/v109-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V110 USB completion reuse and startup recovery
+
+- Cold startup did not reproduce signal reuse. With delayed registration, command 22 took the pending signal only after explicit resume. In separate controls, commands 26 and 27 each left another signal without waking the original caller.
+- Added [offline tests](phase4/README.md#v110-validation) with 76 starts per pass. Updated the [checklist](phase4/README.md#v110-camera-checklist), progress chart and [eight screenshots](phase4/replay/v110-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

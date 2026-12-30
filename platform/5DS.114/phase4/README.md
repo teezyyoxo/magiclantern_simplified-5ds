@@ -2,6 +2,95 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V110 USB completion reuse and startup recovery
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v110-camera-checklist) · [8 simulator screenshots](replay/v110-display-observations.md)
+
+**Cold startup did not reproduce signal reuse. With delayed registration, command 22 took the pending signal only after explicit resume. In separate controls, commands 26 and 27 each left another signal without waking the original caller.**
+
+### Does the startup sequence itself reuse the signal?
+
+The uninterrupted V106 start produced two close packets. In V109, leaving the state callbacks installed across the 15-second timeout produced no new client packet until explicit resume. The driver completed at 20,040 ms of requested sleep, leaving a signal available while the setup caller remained suspended.
+
+This round also delays registration until after the driver signals. The alternate state is zero and the setup driver state is now 1. The callbacks build client packets 3 and 2. The test hands the actual packet bytes to the client receive boundary in order. It supplies the driver resource handle from V106 and leaves the selector under firmware control.
+
+| When the client handles the initial pair | Selector | Client result | Available signals |
+| --- | ---: | --- | ---: |
+| Caller still suspended | 0 | No driver handle selected. Constructor reaches report 0x52C. | 1 |
+| After explicit resume | 2 | Publishes the object, sends command 22 and returns from its wait with 22 still queued. | 0 |
+
+These are separate runs. In the first, the client observation stops at the report. In the second, the explicit resume also posts another message 2. Only the first two packets are consumed. The selector changes when the caller returns through FE310F14–FE310F1E. The wait for command 22 takes the signal with argument 10,000, before either of the later client waits studied in V100.
+
+**Conclusion.** Registration timing alone was insufficient to reproduce reuse while the caller was suspended. A different source of selector state or an independently active client would change the conditions. Neither was observed in this cold startup sequence.
+
+### What happens when commands 26 and 27 finally run?
+
+The V100 controls supply an existing object, client state and either message 11 or 10. These are separate from the cold registration checks. In both cases the client took the pending setup signal while its own driver command was still queued. V110 resumes the driver worker and follows the queue, release and semaphore operations.
+
+| Driver command | Worker input | After worker dispatch | Original caller |
+| --- | --- | --- | --- |
+| 26 | Valid status 2 | Queue empty, one available signal | Suspended |
+| 27 | Direct input high, ready on second read | Queue empty, one available signal | Suspended |
+
+The completion count therefore went from 1 to 0 to 1 in each run. Timer steps of 1, 10,000, 15,000 and 180,000 ms and scheduler checks left the task suspended without a timer. Only the explicit resume control reached the caller continuation. A pending signal and an empty queue cannot establish that the original caller continued.
+
+### Independent recovery checks
+
+Four earlier regression runs reproduced their saved results. The supervision replay followed 20 suspended cases through 9,180 simulated timer interrupts without startup progress. The reset replay covered 20 supplied reboot requests, 20 task exceptions, 20 interrupt exceptions and eight registered controls. The FileMgr replay reached the next post in four explicit resume controls. The diagnostic dispatch test again checked two states at the 50 ms sleep.
+
+These checks exercise separate paths. They establish neither a reset request from the stalled USB caller nor a physical watchdog deadline. The V100 four-case client wait regression also reproduced its earlier log.
+
+### V101–V110 screenshot index
+
+Each gallery contains eight simulator captures with the same menu inputs. The state observations come from the replay assertions. The screenshots check that the menu still renders identically.
+
+| Gallery | Investigation |
+| --- | --- |
+| [V101](replay/v101-display-observations.md) | Object check before messages 10 and 11 |
+| [V102](replay/v102-display-observations.md) | Object publication during open |
+| [V103](replay/v103-display-observations.md) | Command 22 and the first enable wait |
+| [V104](replay/v104-display-observations.md) | Both immediate state callbacks |
+| [V105](replay/v105-display-observations.md) | Status update and caller continuation |
+| [V106](replay/v106-display-observations.md) | Cold initialization order |
+| [V107](replay/v107-display-observations.md) | Command 26 and the status decision |
+| [V108](replay/v108-display-observations.md) | Command 27 and the close request |
+| [V109](replay/v109-display-observations.md) | State delivery across timeout |
+| [V110](replay/v110-display-observations.md) | Delayed registration and recovery |
+
+### Camera decision
+
+Across V101–V110, the tracker went from 157 of 197 to 167 of 207. The 40 open items include eight in the platform phase. The added checks narrow the conditions for reuse. They do not establish normal camera timing or a recovery mechanism. Camera testing remains on hold.
+
+### V110 validation
+
+Each pass verified 64 menu starts and 12 worker starts. The main replay checked eight worker starts after the V108 menu controls. The companion replay added four delayed registration starts across two heap choices. Across the ten rounds the three passes covered 1,920 menu starts and 48 worker starts. All 21 Prism workflow tests passed including the separate synthetic import. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v110-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v110-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v110-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v110-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_client_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_delayed_client.py build/prism-v33 "$ROM"
+```
+
+### V110 camera checklist
+
+- [x] Follow delayed registration and both queued commands through their actual waits and completions.
+- [x] Check whether any tested client dispatch or driver completion resumes the suspended setup caller.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace selector changes from other tasks during the wait, then follow command 22 through its scan and check which waiter takes its completion.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V109 USB state delivery across a suspended caller
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v109-camera-checklist) · [8 simulator screenshots](replay/v109-display-observations.md)
