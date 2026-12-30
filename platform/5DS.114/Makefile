@@ -1262,3 +1262,8 @@ prism-v142-test:
 .PHONY: prism-v143-test
 prism-v143-test:
 	python3 -B phase4/test_startup_usb_pair_release.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V144 USB driver registration on duplicate open
+.PHONY: prism-v144-test
+prism-v144-test:
+	python3 -B phase4/test_startup_usb_pair_handles.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -1244,3 +1244,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The close helper accepted a marked earlier object when explicitly given that pointer. It restored shared callbacks while the published client pointer stayed unchanged.
 - Added [offline tests](phase4/README.md#v143-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v143-camera-checklist), progress chart and [eight screenshots](phase4/replay/v143-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V144 USB driver registration on duplicate open
+
+- Both callback rows were replaced on the second open. The client objects held the same driver pointer.
+- Added [offline tests](phase4/README.md#v144-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v144-camera-checklist), progress chart and [eight screenshots](phase4/replay/v144-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
