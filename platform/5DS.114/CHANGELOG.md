@@ -884,3 +884,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - One setup wait can request 500 sleeps of 20 ms before returning failure. The full replay counted five million register reads and 10 seconds of requested sleep.
 - Added [offline tests](phase4/README.md#v83-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v83-camera-checklist), progress chart and [eight screenshots](phase4/replay/v83-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V84 USB transmit readiness and block waits
+
+- Transmit uses two different polling rules. The first rejected a match on read 10,000. The next still accepted a match on read 10,006.
+- Added [offline tests](phase4/README.md#v84-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v84-camera-checklist), progress chart and [eight screenshots](phase4/replay/v84-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

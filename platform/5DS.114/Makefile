@@ -959,3 +959,8 @@ prism-v82-test:
 .PHONY: prism-v83-test
 prism-v83-test:
 	python3 -B phase4/test_startup_usb_setup_poll.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V84 USB transmit readiness and block waits
+.PHONY: prism-v84-test
+prism-v84-test:
+	python3 -B phase4/test_startup_usb_setup_send.py "$(PRISM_V33_OUT)" "$(ROM)"
