@@ -2,6 +2,71 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V67 selector registration and reply matching
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v67-camera-checklist) · [8 simulator screenshots](replay/v67-display-observations.md)
+
+**All three group lists include the selector reply. In the replay a status-zero reply completed the wait even when its low word described the opposite operation.**
+
+### Which registration includes the reply
+
+The single-key helper and the group installer both supply the same receiver and handle callback. The single-key helper selects only `0x80040052`. The group installer chooses a list using the three low input bits. Each call below starts with its own mask.
+
+| Mask in decimal | Word count | First key |
+| --- | ---: | --- |
+| 0 | 0 | No registration |
+| 1 or 5 | 40 | `0x80020009` |
+| 2, 3, 6 or 7 | 44 | `0x80020009` |
+| 4 | 41 | `0x80020009` |
+
+All three lists include `0x80030019` at zero-based index 29 and omit `0x80030016` and `0x80030017`. The registration service stops at its call boundary. The test compares every copied word and then calls the handle callback twice with 57 and 58. The second delivery replaces the first.
+
+A separate static review found another installer with two overlapping lists for the manager inputs. The startup caller passes the same argument to the earlier installer and then to the manager installer. Their call order alone does not determine when a worker can run.
+
+### What the receiver uses
+
+After the four V66 waits, each additional request starts with its normal event clear. The supplied response arrives during the change service, before the wait. The test verifies the outgoing word, receiver store, acknowledgment, event history, wait result and selector count.
+
+| Request | Response | Wait | Decision | New count |
+| --- | --- | ---: | ---: | ---: |
+| Acquire | `0x41000000` | 0 | 0 | 1 |
+| Release | `0x4100005F` | 0 | 0 | 0 |
+| Acquire | `0x41010000` | 0 | 1 | 0 |
+| Acquire | `0x41020000` | 0 | 0 | 1 |
+| Release | `0x4101005F` | 0 | 1 | 1 |
+| Release | `0x4102005F` | 0 | 0 | 0 |
+
+The acquire request uses low word `0x005F`. Release uses zero. In these six cases the receiver distinguished the status byte despite the opposite low word. The replay starts at property delivery and cannot tell us whether the producer filters or serializes those replies.
+
+### V67 validation
+
+Each pass verified 64 menu starts and 4 worker starts. The registration test exercised 512 group choices, 64 one-key registrations and 128 handle deliveries. Four continuations of the V66 property test checked 24 additional replies. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v67-display-observations.md) records identical display inputs under four controller schedules and both heap choices. Worker checks run separately from the display checks.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v67-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v67-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v67-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_routes.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V67 camera checklist
+
+- [x] Check the selector registration lists, saved handle and receiver decisions for both directions.
+- [x] Run all eight low-bit masks and compare status bytes 0, 1 and 2 using the inherited wait and event.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the callback getters and output write when saved and applied values differ. Follow the next USB selection and check the two property producers, actual reply timing and independent resumption.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V66 callback decisions and late completions
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v66-camera-checklist) · [8 simulator screenshots](replay/v66-display-observations.md)

@@ -869,3 +869,8 @@ prism-v66-test:
 	python3 -B phase4/test_startup_usb_session.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_channels.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_late.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V67 selector registration and reply matching
+.PHONY: prism-v67-test
+prism-v67-test:
+	python3 -B phase4/test_startup_usb_routes.py "$(PRISM_V33_OUT)" "$(ROM)"

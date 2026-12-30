@@ -782,3 +782,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Compared [four orderings around sender suspension and cleanup](phase4/README.md#late-completion-and-cleanup). The sender needed an explicit resume in the replay. Independent recovery remains open.
 - Added five host tests with 92 starts per pass and a separate test of 172 altered observations. Shared the V65 manager fixture. Updated the [checklist](phase4/README.md#v66-camera-checklist), README progress chart and [eight simulator screenshots](phase4/replay/v66-display-observations.md). V33 remains unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, simulator captures, progress tracking and documentation for the personal fork.
+
+## 2026-12-30 · V67 selector registration and reply matching
+
+- All three group lists include the selector reply. In the replay a status-zero reply completed the wait even when its low word described the opposite operation.
+- Added [offline tests](phase4/README.md#v67-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v67-camera-checklist), progress chart and [eight screenshots](phase4/replay/v67-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
