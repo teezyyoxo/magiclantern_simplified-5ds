@@ -1332,3 +1332,8 @@ prism-v156-test:
 .PHONY: prism-v157-test
 prism-v157-test:
 	python3 -B phase4/test_startup_usb_stop_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V158 USB stop with the setup caller suspended
+.PHONY: prism-v158-test
+prism-v158-test:
+	python3 -B phase4/test_startup_usb_stop_resume.py "$(PRISM_V33_OUT)" "$(ROM)"

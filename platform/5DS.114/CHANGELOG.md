@@ -1328,3 +1328,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With a returning stop diagnostic, both post outcomes allowed cleanup and alternate selection. Dispatching a delayed accepted stop preserved the new selection.
 - Added [offline tests](phase4/README.md#v157-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v157-camera-checklist), progress chart and [eight screenshots](phase4/replay/v157-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V158 USB stop with the setup caller suspended
+
+- Enable and stop completed with the selector still zero. Wake requests and four scheduler checks left the setup caller suspended.
+- Added [offline tests](phase4/README.md#v158-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v158-camera-checklist), progress chart and [eight screenshots](phase4/replay/v158-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
