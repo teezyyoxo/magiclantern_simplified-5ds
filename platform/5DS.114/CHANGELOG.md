@@ -1298,3 +1298,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 23 ran once, set the stop marker and signalled the same completion the caller had just taken.
 - Added [offline tests](phase4/README.md#v152-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v152-camera-checklist), progress chart and [eight screenshots](phase4/replay/v152-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V153 USB client stop from the posted close
+
+- The client consumed packet five and took the command 27 signal with command 23 still queued. The stop worker left a new signal.
+- Added [offline tests](phase4/README.md#v153-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v153-camera-checklist), progress chart and [eight screenshots](phase4/replay/v153-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

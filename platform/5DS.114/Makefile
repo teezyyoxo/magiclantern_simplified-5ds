@@ -1307,3 +1307,8 @@ prism-v151-test:
 .PHONY: prism-v152-test
 prism-v152-test:
 	python3 -B phase4/test_startup_usb_stop_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V153 USB client stop from the posted close
+.PHONY: prism-v153-test
+prism-v153-test:
+	python3 -B phase4/test_startup_usb_stop_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
