@@ -1557,3 +1557,8 @@ prism-v201-test:
 .PHONY: prism-v202-test
 prism-v202-test:
 	python3 -B phase4/test_startup_usb_manager_start.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V203 Worker creation cleanup
+.PHONY: prism-v203-test
+prism-v203-test:
+	python3 -B phase4/test_startup_usb_manager_cleanup.py "$(PRISM_V33_OUT)" "$(ROM)"
