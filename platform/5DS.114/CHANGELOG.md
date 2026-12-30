@@ -1424,3 +1424,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker requested queue deletion and sequence release with the USB selector and mode still zero.
 - Added [offline tests](phase4/README.md#v173-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v173-camera-checklist), progress chart and [eight screenshots](phase4/replay/v173-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V174 Manager row selection
+
+- The active index selected one of three pairs of settings. An unset index logged twice and supplied two zeroes.
+- Added [offline tests](phase4/README.md#v174-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v174-camera-checklist), progress chart and [eight screenshots](phase4/replay/v174-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

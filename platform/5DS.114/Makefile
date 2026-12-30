@@ -1412,3 +1412,8 @@ prism-v172-test:
 .PHONY: prism-v173-test
 prism-v173-test:
 	python3 -B phase4/test_startup_usb_final_release.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V174 Manager row selection
+.PHONY: prism-v174-test
+prism-v174-test:
+	python3 -B phase4/test_startup_usb_source_action.py "$(PRISM_V33_OUT)" "$(ROM)"
