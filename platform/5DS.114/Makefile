@@ -1242,3 +1242,8 @@ prism-v138-test:
 .PHONY: prism-v139-test
 prism-v139-test:
 	python3 -B phase4/test_startup_usb_alt_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V140 Alternate USB repeated delivery
+.PHONY: prism-v140-test
+prism-v140-test:
+	python3 -B phase4/test_startup_usb_alt_replay.py "$(PRISM_V33_OUT)" "$(ROM)"

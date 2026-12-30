@@ -1220,3 +1220,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker restored eligibility for bit 28 after its callback. Bit 16 selected one of two register pairs.
 - Added [offline tests](phase4/README.md#v139-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v139-camera-checklist), progress chart and [eight screenshots](phase4/replay/v139-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V140 Alternate USB repeated delivery
+
+- A second pending bit survived the simulated mask interval and produced another message 11 when the interrupt ran again. Withdrawing it prevented the repeat.
+- Added [offline tests](phase4/README.md#v140-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v140-camera-checklist), progress chart and [eight screenshots](phase4/replay/v140-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
