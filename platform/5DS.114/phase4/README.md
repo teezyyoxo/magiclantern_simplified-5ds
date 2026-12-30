@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V145 USB callback delivery after replacement
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v145-camera-checklist) · [8 simulator screenshots](replay/v145-display-observations.md)
+
+**Both installed rows sent message 5 with the supplied argument. Clearing the owner gate suppressed delivery.**
+
+### What reaches the client?
+
+Each callback used flag 83 with argument 1 and copied a distinct event argument into the second word of a 36-byte message 5. Calling the installed completion routine used the same flag. The client queue kept the final argument 32.
+
+The inactive owner returned from both event routines and the completion routine without further flag or queue services. The queue result checks the callback gate independently of how the transport chooses the row.
+
+### V145 validation
+
+Each pass verified 64 menu starts. Each pass verified 128 active callback deliveries and 128 inactive comparisons. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v145-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v145-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v145-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v145-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_pair_owner.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V145 camera checklist
+
+- [x] Exercise the two callbacks after replacement.
+- [x] Check the argument, client flag operations and inactive owner control.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Inspect the individual row transitions on ordinary close.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V144 USB driver registration on duplicate open
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v144-camera-checklist) · [8 simulator screenshots](replay/v144-display-observations.md)

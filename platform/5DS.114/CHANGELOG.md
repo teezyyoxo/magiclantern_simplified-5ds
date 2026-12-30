@@ -1250,3 +1250,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both callback rows were replaced on the second open. The client objects held the same driver pointer.
 - Added [offline tests](phase4/README.md#v144-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v144-camera-checklist), progress chart and [eight screenshots](phase4/replay/v144-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V145 USB callback delivery after replacement
+
+- Both installed rows sent message 5 with the supplied argument. Clearing the owner gate suppressed delivery.
+- Added [offline tests](phase4/README.md#v145-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v145-camera-checklist), progress chart and [eight screenshots](phase4/replay/v145-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

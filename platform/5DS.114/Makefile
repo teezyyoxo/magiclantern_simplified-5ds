@@ -1267,3 +1267,8 @@ prism-v143-test:
 .PHONY: prism-v144-test
 prism-v144-test:
 	python3 -B phase4/test_startup_usb_pair_handles.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V145 USB callback delivery after replacement
+.PHONY: prism-v145-test
+prism-v145-test:
+	python3 -B phase4/test_startup_usb_pair_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
