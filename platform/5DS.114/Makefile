@@ -984,3 +984,8 @@ prism-v87-test:
 .PHONY: prism-v88-test
 prism-v88-test:
 	python3 -B phase4/test_startup_usb_setup_sources.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V89 USB setup sleep totals across two channel waits
+.PHONY: prism-v89-test
+prism-v89-test:
+	python3 -B phase4/test_startup_usb_setup_deadline.py "$(PRISM_V33_OUT)" "$(ROM)"

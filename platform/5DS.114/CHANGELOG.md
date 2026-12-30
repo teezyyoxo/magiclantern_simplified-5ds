@@ -914,3 +914,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With the simulated return port held unchanged across missed interrupts, both USB flag checks could pass on an earlier register 13 value. The hardware source of either flag remains open.
 - Added [offline tests](phase4/README.md#v88-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v88-camera-checklist), progress chart and [eight screenshots](phase4/replay/v88-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V89 USB setup sleep totals across two channel waits
+
+- Two exhausted channel waits requested 20,040 ms of sleep in one setup. This exceeds the outer 15-second wait even with no assigned cost for the ten million register reads.
+- Added [offline tests](phase4/README.md#v89-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v89-camera-checklist), progress chart and [eight screenshots](phase4/replay/v89-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

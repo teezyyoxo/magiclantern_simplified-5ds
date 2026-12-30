@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V89 USB setup sleep totals across two channel waits
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v89-camera-checklist) · [8 simulator screenshots](replay/v89-display-observations.md)
+
+**Two exhausted channel waits requested 20,040 ms of sleep in one setup. This exceeds the outer 15-second wait even with no assigned cost for the ten million register reads.**
+
+### Can requested sleep alone cross the deadline?
+
+Yes, with the input held high and neither channel ready in the model. The message 24 helper attempted the channel 2 receive even after the channel 0 header failed. Both attempts entered the stock V83 wait and returned failure. The reply buffer remained empty, so setup skipped the payload. The caller still sampled a supplied valid status of 2 and gave completion.
+
+| Input at the second wait | Header reads | Receive reads | Total 20 ms requests | Total requested |
+| --- | ---: | ---: | ---: | ---: |
+| Disabled at entry | 5,000,000 | 0 | 502 | 10,040 ms |
+| Enabled, no channel match | 5,000,000 | 5,000,000 | 1,002 | 20,040 ms |
+
+The control lowers the simulated input during the last header sleep and restores it at the disabled-line diagnostic. There is no second channel read in that control. In both runs the register service returns zero during polling. Each wait requests one sleep per 10,000 reads. Preparation and the final status delay contribute one more 20 ms request each.
+
+### Scope of the timing result
+
+Both counters execute in the replay. The test captures durations at the sleep service and assigns no latency to reads, logging or scheduling. If every requested delay elapses in full, the longer sequence reaches 15 seconds on sleep 750, the 249th sleep of the receive wait. Real delays can differ. V82 showed that an earlier wake can shorten a sleep. The V89 test does not run the manager timer or establish that either channel stays unavailable on a camera.
+
+### V89 validation
+
+Each pass verified 64 menu starts. The 64 menu cases checked the short stopped receive. Two separate long cases counted every batch and sleep, checked the channel masks in order and verified the status and final signal. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v89-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v89-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v89-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v89-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_setup_deadline.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V89 camera checklist
+
+- [x] Run two exhausted channel waits inside one message 24 and count sleep requests through completion.
+- [x] Compare a disabled second channel check with an enabled line and no matching channel bits.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Apply both sleep traces to the live sender timer and test whether a task wake can release the suspended caller.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V88 USB flag samples and controller history
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v88-camera-checklist) · [8 simulator screenshots](replay/v88-display-observations.md)
