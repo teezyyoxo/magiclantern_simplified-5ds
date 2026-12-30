@@ -1427,3 +1427,8 @@ prism-v175-test:
 .PHONY: prism-v176-test
 prism-v176-test:
 	python3 -B phase4/test_startup_usb_source_deferral.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V177 Manager sample provider
+.PHONY: prism-v177-test
+prism-v177-test:
+	python3 -B phase4/test_startup_usb_source_setting.py "$(PRISM_V33_OUT)" "$(ROM)"

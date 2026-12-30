@@ -1442,3 +1442,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Two odd settings bypassed the optional sample when the configuration word was zero. Other pairs ran the sample first.
 - Added [offline tests](phase4/README.md#v176-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v176-camera-checklist), progress chart and [eight screenshots](phase4/replay/v176-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V177 Manager sample provider
+
+- The sampled word controlled the request. Only a sample of 1 and a transition reply of 1 deferred preparation.
+- Added [offline tests](phase4/README.md#v177-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v177-camera-checklist), progress chart and [eight screenshots](phase4/replay/v177-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
