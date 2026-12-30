@@ -962,3 +962,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - After 10,001 misses the notification handler read the reply words if the registered input stayed high. A low input at the recheck stopped that read.
 - Added [offline tests](phase4/README.md#v96-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v96-camera-checklist), progress chart and [eight screenshots](phase4/replay/v96-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V97 USB reply routing and local updates
+
+- Two reply types selected callbacks, one stored a combined word and two sent driver messages. No direct route in the tested table sent driver command 2.
+- Added [offline tests](phase4/README.md#v97-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v97-camera-checklist), progress chart and [eight screenshots](phase4/replay/v97-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

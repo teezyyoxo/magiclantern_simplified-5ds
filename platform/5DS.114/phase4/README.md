@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V97 USB reply routing and local updates
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v97-camera-checklist) · [8 simulator screenshots](replay/v97-display-observations.md)
+
+**Two reply types selected callbacks, one stored a combined word and two sent driver messages. No direct route in the tested table sent driver command 2.**
+
+### Which replies could reach another task?
+
+Each case reads four words, acknowledges the reply mask and then dispatches on the first word. The remaining three test values are 11, 22 and 33. This checks the next destination and leaves the setup status at 7.
+
+| First word | Observed destination |
+| --- | --- |
+| 1 | Callback at driver +72 with its saved context |
+| 3 | Handler FE49C4DE with the driver client and reply arguments |
+| 4, 5 | Separate services FE49BE50 and FE49BF6C |
+| 12 | Stored 22 in the low half and 33 in the high half of the local result |
+| 13 | Callback at driver +80 with its saved context and argument 2 |
+| 14, 15 | Driver sender with commands 18 and 17 respectively |
+| 0, 2, 6–11, 16, 65535 | Returned without another service call |
+
+Argument 2 on the callback path is a parameter to a function. The two direct sends use the driver message builder. The source of driver command 2 remains open.
+
+### V97 validation
+
+Each pass verified 64 menu starts. Each pass checked 1,152 dispatches with known reply words. The test intercepted downstream calls at their first instruction. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v97-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v97-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v97-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v97-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_line_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V97 camera checklist
+
+- [x] Map all 16 reply table entries and the out-of-range return path.
+- [x] Check the two callback arguments and the commands posted for reply types 14 and 15.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the actual registration and cleanup of the two callback slots used by replies 1 and 13.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V96 notification reply timing after a missed flag
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v96-camera-checklist) · [8 simulator screenshots](replay/v96-display-observations.md)

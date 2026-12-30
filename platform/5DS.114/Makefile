@@ -1025,3 +1025,8 @@ prism-v95-test:
 .PHONY: prism-v96-test
 prism-v96-test:
 	python3 -B phase4/test_startup_usb_inflight.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V97 USB reply routing and local updates
+.PHONY: prism-v97-test
+prism-v97-test:
+	python3 -B phase4/test_startup_usb_line_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
