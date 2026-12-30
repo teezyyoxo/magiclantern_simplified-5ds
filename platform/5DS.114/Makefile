@@ -1442,3 +1442,8 @@ prism-v178-test:
 .PHONY: prism-v179-test
 prism-v179-test:
 	python3 -B phase4/test_startup_usb_source_route.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V180 Setup preparation and timer ownership
+.PHONY: prism-v180-test
+prism-v180-test:
+	python3 -B phase4/test_startup_usb_source_state.py "$(PRISM_V33_OUT)" "$(ROM)"
