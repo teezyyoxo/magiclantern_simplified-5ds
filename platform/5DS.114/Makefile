@@ -1417,3 +1417,8 @@ prism-v173-test:
 .PHONY: prism-v174-test
 prism-v174-test:
 	python3 -B phase4/test_startup_usb_source_action.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V175 Setup configuration filters
+.PHONY: prism-v175-test
+prism-v175-test:
+	python3 -B phase4/test_startup_usb_source_filter.py "$(PRISM_V33_OUT)" "$(ROM)"

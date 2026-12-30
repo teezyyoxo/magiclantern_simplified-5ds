@@ -1430,3 +1430,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The active index selected one of three pairs of settings. An unset index logged twice and supplied two zeroes.
 - Added [offline tests](phase4/README.md#v174-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v174-camera-checklist), progress chart and [eight screenshots](phase4/replay/v174-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V175 Setup configuration filters
+
+- Bit 4 of the first configuration field or a second field equal to 4, 6, 7 or 8 returned early before preparation.
+- Added [offline tests](phase4/README.md#v175-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v175-camera-checklist), progress chart and [eight screenshots](phase4/replay/v175-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
