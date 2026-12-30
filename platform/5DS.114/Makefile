@@ -1051,3 +1051,8 @@ prism-v100-test:
 .PHONY: prism-v101-test
 prism-v101-test:
 	python3 -B phase4/test_startup_usb_client_gate.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V102 USB client object publication
+.PHONY: prism-v102-test
+prism-v102-test:
+	python3 -B phase4/test_startup_usb_client_open.py "$(PRISM_V33_OUT)" "$(ROM)"
