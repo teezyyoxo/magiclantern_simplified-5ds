@@ -1322,3 +1322,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The stop diagnostic saw USB selected and the client still published with driver activity already clear. Both post outcomes reached the same boundary.
 - Added [offline tests](phase4/README.md#v156-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v156-camera-checklist), progress chart and [eight screenshots](phase4/replay/v156-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V157 USB alternate selection after a stop report
+
+- With a returning stop diagnostic, both post outcomes allowed cleanup and alternate selection. Dispatching a delayed accepted stop preserved the new selection.
+- Added [offline tests](phase4/README.md#v157-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v157-camera-checklist), progress chart and [eight screenshots](phase4/replay/v157-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

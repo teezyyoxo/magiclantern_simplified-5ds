@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V157 USB alternate selection after a stop report
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v157-camera-checklist) · [8 simulator screenshots](replay/v157-display-observations.md)
+
+**With a returning stop diagnostic, both post outcomes allowed cleanup and alternate selection. Dispatching a delayed accepted stop preserved the new selection.**
+
+### A conditional continuation
+
+The close ran through wait result 9, diagnostic 0x18C and a supplied return. Disconnect and release then ran. The client pointer cleared and the selector state became (1, 1, 0, 2) for both post outcomes.
+
+For the accepted post only, the worker dispatched command 23 after alternate startup. The stop marker changed to 1 while the selector state and the cleared pointer stayed unchanged. A selector change on this continuation cannot show that a suspended task can reach it independently.
+
+### V157 validation
+
+Each pass verified 64 menu starts. Each pass covered 128 returning reports and 64 delayed command 23 turns. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v157-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v157-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v157-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v157-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_stop_timer.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V157 camera checklist
+
+- [x] Follow a returning diagnostic through close and alternate selection.
+- [x] Inspect the selector and publication fields again after delayed stop dispatch.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Test whether successful stop completion restores a suspended setup caller.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V156 USB client state at the stop diagnostic
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v156-camera-checklist) · [8 simulator screenshots](replay/v156-display-observations.md)

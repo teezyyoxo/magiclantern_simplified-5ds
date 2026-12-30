@@ -1327,3 +1327,8 @@ prism-v155-test:
 .PHONY: prism-v156-test
 prism-v156-test:
 	python3 -B phase4/test_startup_usb_stop_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V157 USB alternate selection after a stop report
+.PHONY: prism-v157-test
+prism-v157-test:
+	python3 -B phase4/test_startup_usb_stop_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
