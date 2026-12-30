@@ -1122,3 +1122,8 @@ prism-v114-test:
 .PHONY: prism-v115-test
 prism-v115-test:
 	python3 -B phase4/test_startup_usb_selector_switch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V116 USB enable after a failed post or wait
+.PHONY: prism-v116-test
+prism-v116-test:
+	python3 -B phase4/test_startup_usb_enable_post.py "$(PRISM_V33_OUT)" "$(ROM)"

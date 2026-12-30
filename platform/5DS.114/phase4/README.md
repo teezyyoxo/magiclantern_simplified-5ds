@@ -2,6 +2,52 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V116 USB enable after a failed post or wait
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v116-camera-checklist) · [8 simulator screenshots](replay/v116-display-observations.md)
+
+**Enable marked the driver active before posting 22. A second call skipped the post in all four service outcomes.**
+
+### When does a retry send again?
+
+| First send | First wait | Observed before the second call |
+| --- | --- | --- |
+| Accepted | Success | Active word set |
+| Accepted | Timeout | Report 0x166, active word set |
+| Rejected | Success | Log 6 and release packet, active word set |
+| Rejected | Timeout | Release packet, report 0x166, active word set |
+
+Even the rejected post reached the wait on handle 71. The second entry logged once and returned in all four cases. That outcome rules out an automatic retry from a second enable alone while this word stays set. The successful wait after rejection is a control for a pre-existing signal.
+
+### V116 validation
+
+Each pass verified 64 menu starts. Each pass exercised 256 pairs of calls including 128 rejected sends and 128 wait timeouts. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v116-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v116-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v116-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v116-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_enable_post.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V116 camera checklist
+
+- [x] Compare rejected posts and failed waits with a second enable call.
+- [x] Check active state, packet release, wait and diagnostic order.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the accepted 22 into the worker and identify the signal after registration.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V115 USB driver retention across client reopen
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v115-camera-checklist) · [8 simulator screenshots](replay/v115-display-observations.md)

@@ -1076,3 +1076,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The reconstructed client skipped command 22 when the driver stayed active. Clearing the active word before the same reopen added a post and wait.
 - Added [offline tests](phase4/README.md#v115-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v115-camera-checklist), progress chart and [eight screenshots](phase4/replay/v115-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V116 USB enable after a failed post or wait
+
+- Enable marked the driver active before posting 22. A second call skipped the post in all four service outcomes.
+- Added [offline tests](phase4/README.md#v116-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v116-camera-checklist), progress chart and [eight screenshots](phase4/replay/v116-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
