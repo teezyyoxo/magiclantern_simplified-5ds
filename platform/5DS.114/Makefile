@@ -1107,3 +1107,8 @@ prism-v111-test:
 .PHONY: prism-v112-test
 prism-v112-test:
 	python3 -B phase4/test_startup_usb_selector_choice.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V113 USB client close and direct selector update
+.PHONY: prism-v113-test
+prism-v113-test:
+	python3 -B phase4/test_startup_usb_selector_restore.py "$(PRISM_V33_OUT)" "$(ROM)"

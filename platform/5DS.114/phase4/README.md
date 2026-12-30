@@ -2,6 +2,53 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V113 USB client close and direct selector update
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v113-camera-checklist) · [8 simulator screenshots](replay/v113-display-observations.md)
+
+**A marked client closing with a pending switch to driver 2 wrote selector 2 and posted another open. The current mode remained zero.**
+
+### Can the client select USB without another setup return?
+
+With an existing marked object the client receives message 3. The test sets both driver states to 2 and varies the pending switch and target fields at 9FC4 and 9FC8. A write observer distinguishes storing 2 again from leaving the selector untouched.
+
+| Pending switch | Selector write | Mode after close | Follow-up |
+| --- | --- | ---: | --- |
+| None | None | 0 | Release both |
+| Target 1 | 1 | 1 | Activate alternate |
+| Target 2 | 2 | 0 | Post client message 2 |
+
+The third row is an independent writer in this client path. It requires a valid object and a pending switch. V101 showed that an initial message 3 without an object went back to receive. Here message 2 is a client open, distinct from USB30Drv command 2.
+
+### V113 validation
+
+Each pass verified 64 menu starts. The replay followed 192 closes, including 64 calls to the direct setter with argument 2. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v113-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v113-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v113-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v113-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_selector_restore.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V113 camera checklist
+
+- [x] Identify the client branch that writes selector 2 outside setup.
+- [x] Compare ordinary close and both requested switch directions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Execute the object teardown and verify the callback slots and queued reopen packet.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V112 USB selector publication and cleanup
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v112-camera-checklist) · [8 simulator screenshots](replay/v112-display-observations.md)
