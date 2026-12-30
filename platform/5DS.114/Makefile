@@ -1167,3 +1167,8 @@ prism-v123-test:
 .PHONY: prism-v124-test
 prism-v124-test:
 	python3 -B phase4/test_startup_usb_client_pending.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V125 USB selector round trip and second enable
+.PHONY: prism-v125-test
+prism-v125-test:
+	python3 -B phase4/test_startup_usb_client_duplicate.py "$(PRISM_V33_OUT)" "$(ROM)"

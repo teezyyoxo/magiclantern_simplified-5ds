@@ -2,6 +2,49 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V125 USB selector round trip and second enable
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v125-camera-checklist) · [8 simulator screenshots](replay/v125-display-observations.md)
+
+**The client reached selector 2 again through a posted close and open. It issued a new command 22 because stopping USB had cleared its active word.**
+
+### Why this reopen posts again
+
+The earlier USB close stopped the driver through command 23. After the alternate sample returned 2, the state callback supplied close 3. Consuming that close retired the alternate object, set selector 2 and posted open 2. At this point the table still held USB state 2 and the USB active word was zero.
+
+The open reconstructed the object and reinstalled the USB callbacks. Both schedules then issued a new 22. Running the worker before or after a supplied wait success left the same visible client state. That state alone cannot tell which completion was consumed.
+
+The direct transition in V115 retained activity and skipped the send. This longer route explains how another wait becomes reachable.
+
+### V125 validation
+
+Each pass verified 64 menu starts. Each pass verified 128 round trips with 128 second enable packets. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v125-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v125-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v125-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v125-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_client_duplicate.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V125 camera checklist
+
+- [x] Complete the route from USB to the alternate driver and back.
+- [x] Check the second command 22 post with the worker before or after the supplied wait success.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Use the queue and semaphore implementation to follow the second signal after a late setup return.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V124 USB return request from command 26
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v124-camera-checklist) · [8 simulator screenshots](replay/v124-display-observations.md)

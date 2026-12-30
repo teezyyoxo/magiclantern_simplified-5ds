@@ -1130,3 +1130,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Status 2 caused the alternate state callback to queue close 3. Status 1 led to command 27 and kept the alternate client.
 - Added [offline tests](phase4/README.md#v124-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v124-camera-checklist), progress chart and [eight screenshots](phase4/replay/v124-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V125 USB selector round trip and second enable
+
+- The client reached selector 2 again through a posted close and open. It issued a new command 22 because stopping USB had cleared its active word.
+- Added [offline tests](phase4/README.md#v125-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v125-camera-checklist), progress chart and [eight screenshots](phase4/replay/v125-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
