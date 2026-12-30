@@ -836,3 +836,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A successful USB sample needs at least 12 separate register waits. One rejected status followed by a valid reply needs 24. Each wait has its own five-second limit.
 - Added [offline tests](phase4/README.md#v75-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v75-camera-checklist), progress chart and [eight screenshots](phase4/replay/v75-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V76 USB transfers through the controller worker
+
+- The controller waits one second per transfer. A missing interrupt still led to a callback in replay. Retaining the previous halfword forced a second status attempt.
+- Added [offline tests](phase4/README.md#v76-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v76-camera-checklist), progress chart and [eight screenshots](phase4/replay/v76-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

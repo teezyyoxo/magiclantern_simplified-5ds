@@ -917,3 +917,8 @@ prism-v74-test:
 .PHONY: prism-v75-test
 prism-v75-test:
 	python3 -B phase4/test_startup_usb_access_budget.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V76 USB transfers through the controller worker
+.PHONY: prism-v76-test
+prism-v76-test:
+	python3 -B phase4/test_startup_usb_bus_worker.py "$(PRISM_V33_OUT)" "$(ROM)"

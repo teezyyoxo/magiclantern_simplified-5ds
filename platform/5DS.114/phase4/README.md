@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V76 USB transfers through the controller worker
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v76-camera-checklist) · [8 simulator screenshots](replay/v76-display-observations.md)
+
+**The controller waits one second per transfer. A missing interrupt still led to a callback in replay. Retaining the previous halfword forced a second status attempt.**
+
+### Three waits at different levels
+
+The manager waits up to 15 seconds for its USB message. For each register operation the driver requests five seconds. The controller worker itself requests one second. The replay uses the copied controller default, independent stacks for producer, worker and interrupt, and one queued descriptor at a time. The work queue is supplied as nonempty and both side queues as empty. Queue and semaphore services are checked at their boundaries.
+
+| Input | Transfers | Observed result |
+| --- | ---: | --- |
+| First valid 2 | 12 | Enabled |
+| Two wrong flag reads in each loop, then 1 | 16 | Disabled |
+| Rejected 0x10001, then 2 | 24 | Enabled after retry |
+| Error interrupt with low word 2 | 12 | Error logged, low half delivered and 2 accepted |
+| No interrupt for high half after low half 2 | 24 | 0x20002 rejected, following 1 accepted |
+| No interrupt for final acknowledgement | 12 | 2 still accepted |
+
+### What the callback establishes
+
+On the ninth transfer in the missing-read case, the test leaves the simulated data port alone and supplies a controller timeout. The worker logs the failure, clears the status and extracts the halfword from the port. The preceding read had left 2 there. The callback therefore returns 2 again, despite the missing interrupt. The driver combines the halves into 0x20002. This exercises a real retry decision under a retained-port assumption. A physical device could update or clear the port differently.
+
+All 12 timely transfers at 999 ms each would use 11,988 ms before queue and scheduling costs. With 16 transfers, 938 ms each would take 15,008 ms. With 24, 625 ms each reaches the deadline. A late sender therefore need not imply a one-second controller timeout. The next test runs the timer against those cumulative costs.
+
+### V76 validation
+
+Each pass verified 64 menu starts. Per pass the test checked 6,400 descriptors and callbacks, 6,272 interrupt deliveries including 64 error indications, and 128 missing interrupts. All six cases returned the expected final status. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v76-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v76-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v76-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v76-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_bus_worker.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V76 camera checklist
+
+- [x] Connect the USB producer to the queued controller worker and verify callback data after a missing interrupt.
+- [x] Compare normal replies, an error interrupt, a missed high half and a missed acknowledgement.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the sender timer across each successful register access and compare both orders at the deadline.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V75 nested USB register waits
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v75-camera-checklist) · [8 simulator screenshots](replay/v75-display-observations.md)
