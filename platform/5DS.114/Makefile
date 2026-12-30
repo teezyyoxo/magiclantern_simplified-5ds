@@ -1257,3 +1257,8 @@ prism-v141-test:
 .PHONY: prism-v142-test
 prism-v142-test:
 	python3 -B phase4/test_startup_usb_pair_close.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V143 USB close helper and published client
+.PHONY: prism-v143-test
+prism-v143-test:
+	python3 -B phase4/test_startup_usb_pair_release.py "$(PRISM_V33_OUT)" "$(ROM)"
