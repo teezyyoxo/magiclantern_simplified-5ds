@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V139 Alternate USB re-enable after dispatch
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v139-camera-checklist) · [8 simulator screenshots](replay/v139-display-observations.md)
+
+**The worker restored eligibility for bit 28 after its callback. Bit 16 selected one of two register pairs.**
+
+### When is a second delivery possible?
+
+The handler takes the alternate lock, calls the registered client and samples bit 16. The pair at offsets 0x208 and 0x20C became 0x100000D1 and 0x100000C2 for a clear input, or 0x020000D1 and 0x020000C2 for a set input.
+
+Both paths cleared bit 28 in the main mask and bit 0 in the secondary mask. They set bits 16 and 17 in the word at offset 0x100 and returned the lock. This locates the re-enable operation after the client call.
+
+### V139 validation
+
+Each pass verified 64 menu starts. Each pass verified 128 complete event handlers split evenly between the two levels. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v139-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v139-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v139-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v139-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_alt_return.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V139 camera checklist
+
+- [x] Run the fifth event handler through its final mask updates.
+- [x] Check both input levels, the register pair and the returned channel lock.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Repeat the interrupt with a pending event held or withdrawn during dispatch.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V138 Alternate USB state machine delivery
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v138-camera-checklist) · [8 simulator screenshots](replay/v138-display-observations.md)

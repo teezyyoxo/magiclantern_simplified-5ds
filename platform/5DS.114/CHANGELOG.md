@@ -1214,3 +1214,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The copied dispatcher reached the alternate event handler through the fifth table. Both controls returned the body to the pool.
 - Added [offline tests](phase4/README.md#v138-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v138-camera-checklist), progress chart and [eight screenshots](phase4/replay/v138-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V139 Alternate USB re-enable after dispatch
+
+- The worker restored eligibility for bit 28 after its callback. Bit 16 selected one of two register pairs.
+- Added [offline tests](phase4/README.md#v139-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v139-camera-checklist), progress chart and [eight screenshots](phase4/replay/v139-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

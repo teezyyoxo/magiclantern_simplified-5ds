@@ -1237,3 +1237,8 @@ prism-v137-test:
 .PHONY: prism-v138-test
 prism-v138-test:
 	python3 -B phase4/test_startup_usb_alt_clear.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V139 Alternate USB re-enable after dispatch
+.PHONY: prism-v139-test
+prism-v139-test:
+	python3 -B phase4/test_startup_usb_alt_return.py "$(PRISM_V33_OUT)" "$(ROM)"
