@@ -1132,3 +1132,8 @@ prism-v116-test:
 .PHONY: prism-v117-test
 prism-v117-test:
 	python3 -B phase4/test_startup_usb_enable_scan.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V118 USB notice order during command 22
+.PHONY: prism-v118-test
+prism-v118-test:
+	python3 -B phase4/test_startup_usb_enable_order.py "$(PRISM_V33_OUT)" "$(ROM)"

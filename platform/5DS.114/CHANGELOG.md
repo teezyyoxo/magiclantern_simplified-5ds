@@ -1088,3 +1088,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 22 read register 24 twice. With the final bit clear the worker called the registration service and gave the driver signal even on a nonzero registration result.
 - Added [offline tests](phase4/README.md#v117-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v117-camera-checklist), progress chart and [eight screenshots](phase4/replay/v117-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V118 USB notice order during command 22
+
+- The final reply bit caused a command 21 post before interrupt registration. A failed notice send still allowed the enable completion.
+- Added [offline tests](phase4/README.md#v118-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v118-camera-checklist), progress chart and [eight screenshots](phase4/replay/v118-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
