@@ -1252,3 +1252,8 @@ prism-v140-test:
 .PHONY: prism-v141-test
 prism-v141-test:
 	python3 -B phase4/test_startup_usb_pair_open.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V142 Duplicate USB client close selection
+.PHONY: prism-v142-test
+prism-v142-test:
+	python3 -B phase4/test_startup_usb_pair_close.py "$(PRISM_V33_OUT)" "$(ROM)"
