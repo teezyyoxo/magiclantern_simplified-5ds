@@ -1277,3 +1277,8 @@ prism-v145-test:
 .PHONY: prism-v146-test
 prism-v146-test:
 	python3 -B phase4/test_startup_usb_pair_unregister.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V147 USB callback ownership across command 23
+.PHONY: prism-v147-test
+prism-v147-test:
+	python3 -B phase4/test_startup_usb_pair_event.py "$(PRISM_V33_OUT)" "$(ROM)"

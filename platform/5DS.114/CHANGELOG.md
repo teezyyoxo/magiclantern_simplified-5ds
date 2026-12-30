@@ -1262,3 +1262,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The ordinary close restored the completion callback and row 1. Row 2 remained unchanged at the observed return.
 - Added [offline tests](phase4/README.md#v146-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v146-camera-checklist), progress chart and [eight screenshots](phase4/replay/v146-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V147 USB callback ownership across command 23
+
+- The command 23 worker completed before client cleanup. Neither registered row changed during that worker turn.
+- Added [offline tests](phase4/README.md#v147-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v147-camera-checklist), progress chart and [eight screenshots](phase4/replay/v147-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
