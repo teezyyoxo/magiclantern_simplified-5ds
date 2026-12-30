@@ -1154,3 +1154,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The duplicate open made no additional wait. Message 10 then led to a command 27 wait that consumed the pending enable signal before 27 ran.
 - Added [offline tests](phase4/README.md#v128-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v128-camera-checklist), progress chart and [eight screenshots](phase4/replay/v128-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V129 USB enable and wake while setup stays suspended
+
+- The isolated enable completed and both tasks recorded a wake. The original sender stayed suspended until the explicit resume control.
+- Added [offline tests](phase4/README.md#v129-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v129-camera-checklist), progress chart and [eight screenshots](phase4/replay/v129-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

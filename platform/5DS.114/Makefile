@@ -1187,3 +1187,8 @@ prism-v127-test:
 .PHONY: prism-v128-test
 prism-v128-test:
 	python3 -B phase4/test_startup_usb_enable_next.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V129 USB enable and wake while setup stays suspended
+.PHONY: prism-v129-test
+prism-v129-test:
+	python3 -B phase4/test_startup_usb_enable_idle.py "$(PRISM_V33_OUT)" "$(ROM)"
