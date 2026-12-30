@@ -2,6 +2,81 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V90 USB setup deadlines and independent wake checks
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v90-camera-checklist) · [8 simulator screenshots](replay/v90-display-observations.md)
+
+**The setup timer expired during the second channel wait in replay. A late completion and separate task wakes left the caller suspended. Startup also selected different inputs for channel readiness and final status.**
+
+### Can the setup wait expire on sleep requests alone?
+
+Yes in the replay, if the input stays enabled while the two channel bits remain clear and every requested sleep runs in full. V89 collects the sleep requests inside a separate execution of message 24. V90 advances the clock by each request during preparation, transfer and final delay while the setup caller is waiting. The replay adds no per-read delay. It checks the actual timer list, semaphore and ready list after every tick.
+
+| Channel history | Requested delay | Manager result across four starts |
+| --- | ---: | --- |
+| Header exhausted, receive disabled at entry | 10,040 ms | Completion arrived with 4,960 ms left. All four callers returned normally. |
+| Header and receive both exhausted | 20,040 ms | Expiry on sleep 750. All four callers reached diagnostic `0x20C` and suspended. |
+
+In the longer case the 15,000 ms tick removes the waiter during the 249th receive sleep. The caller becomes ready at that point. This schedule runs the driver through completion before dispatching the caller. It preserves the failed helper result and supplies valid final status 2. The late signal leaves one unused token. A different dispatch order, shorter sleeps, busy loops and real bus latency can alter the outcome.
+
+### The two inputs have different addresses
+
+V83–V89 used `0xD20B0028` for both the simulated pointer and the final status check. Reviewing startup revealed a separate source for the pointer. The V90 input test runs the argument loads and registration stores on the initialization branch, starting with the slot cleared. It verifies that the shared channel helper receives `0xD20B0050`. The status routine reads `0xD20B0028` directly. Both sample bit 16.
+
+| Channel input | Status input | Block path with immediate readiness | Final driver word |
+| --- | --- | --- | ---: |
+| Low | Low | Neither transfer starts | 1 |
+| Low | High | Neither transfer starts | 2 |
+| High | Low | Full transfer path | 7 |
+| High | High | Full transfer path | 2 |
+
+The test initializes the status word to 7. A low status input skips the status transaction. In the full transfer case 7 is the unchanged initial value. With a low channel input the rejected reply had already set it to 1. A high status input supplies matching flags and a reply of 2. All four paths gave completion. The long control kept the two inputs high at their separate addresses, returned no channel match and again counted 20,040 ms of sleep requests. The pin observations covered 1,003 registered-input reads and one direct status read. This verifies the longer sequence with the registration used by the tested branch. The shorter timer comparison uses V89's controlled input transition.
+
+### Which events recovered setup?
+
+In the four expired runs the late completion remained available, four channel messages stayed queued and the manager lock remained held. The test separately delivered an ordinary kernel wake to the setup caller and to the earlier suspended poster. Each recorded one pending wake. Both remained suspended after the scheduler ran at successive increments of 1, 15,000 and 180,000 ms. Only the later explicit resume control let the caller continue.
+
+A wake can shorten an active sleep as V82 showed. The same operation here recorded a credit on a suspended task. It supplied no independent resume. No evidence from this test settles FileMgr recovery, a watchdog, a hardware reset or the cause of V7b.
+
+### What the eight rounds establish
+
+- V83–V85 measured the control flow of the setup waits and the different transmit and receive counters.
+- V86–V87 separated block completion from the manager's final signal. A receive can request a 60-second wait inside the outer 15-second window.
+- V88 showed why controller history matters when attributing either flag to a fresh reply. The physical producer is still unknown.
+- V89–V90 reproduced an expiry without assigning an artificial cost to each register access. This gives a concrete timing condition to investigate. No observation establishes its frequency on a camera.
+
+The next useful scheduling comparison is to dispatch the caller immediately at expiry while the second channel wait is still active, then let the driver finish. Keep the two input words separate in future tests.
+
+### V90 validation
+
+Each pass verified 64 menu starts and 8 worker starts. The eight worker starts covered both timing sequences in four startup configurations. A second test ran four independent input pairs plus the full two-wait case with separate inputs. All five cases signaled completion exactly once. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v90-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v90-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v90-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v90-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_setup_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_setup_inputs.py build/prism-v33 "$ROM"
+```
+
+### V90 camera checklist
+
+- [x] Apply the setup sleep requests to the sender timer and distinguish a pending wake from an actual resume.
+- [x] Verify the startup input registration, all four input combinations and a full two-wait run with separate inputs.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the live levels of both USB inputs, the controller source of register 0x99 and independent recovery while the driver is still waiting.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V89 USB setup sleep totals across two channel waits
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v89-camera-checklist) · [8 simulator screenshots](replay/v89-display-observations.md)

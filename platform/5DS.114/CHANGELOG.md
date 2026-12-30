@@ -920,3 +920,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Two exhausted channel waits requested 20,040 ms of sleep in one setup. This exceeds the outer 15-second wait even with no assigned cost for the ten million register reads.
 - Added [offline tests](phase4/README.md#v89-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v89-camera-checklist), progress chart and [eight screenshots](phase4/replay/v89-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V90 USB setup deadlines and independent wake checks
+
+- The setup timer expired during the second channel wait in replay. A late completion and separate task wakes left the caller suspended. Startup also selected different inputs for channel readiness and final status.
+- Added [offline tests](phase4/README.md#v90-validation) with 72 starts per pass. Updated the [checklist](phase4/README.md#v90-camera-checklist), progress chart and [eight screenshots](phase4/replay/v90-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
