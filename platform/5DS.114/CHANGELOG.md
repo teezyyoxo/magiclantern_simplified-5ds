@@ -1280,3 +1280,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Only client field 40 equal to 1 took the 200 ms sleep and reused the current object. Both other inputs replaced it.
 - Added [offline tests](phase4/README.md#v149-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v149-camera-checklist), progress chart and [eight screenshots](phase4/replay/v149-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V150 USB close before delayed reuse
+
+- When reuse was requested, close retained the object. Only service output 1 kept the reuse request for the next open.
+- Added [offline tests](phase4/README.md#v150-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v150-camera-checklist), progress chart and [eight screenshots](phase4/replay/v150-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

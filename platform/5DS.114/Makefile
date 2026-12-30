@@ -1292,3 +1292,8 @@ prism-v148-test:
 .PHONY: prism-v149-test
 prism-v149-test:
 	python3 -B phase4/test_startup_usb_pair_state.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V150 USB close before delayed reuse
+.PHONY: prism-v150-test
+prism-v150-test:
+	python3 -B phase4/test_startup_usb_pair_cycle.py "$(PRISM_V33_OUT)" "$(ROM)"
