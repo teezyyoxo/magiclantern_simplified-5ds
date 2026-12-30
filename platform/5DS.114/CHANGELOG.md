@@ -1226,3 +1226,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A second pending bit survived the simulated mask interval and produced another message 11 when the interrupt ran again. Withdrawing it prevented the repeat.
 - Added [offline tests](phase4/README.md#v140-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v140-camera-checklist), progress chart and [eight screenshots](phase4/replay/v140-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V141 Duplicate USB open service ownership
+
+- The second open published a different object and four new service handles. Both objects reported the same driver.
+- Added [offline tests](phase4/README.md#v141-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v141-camera-checklist), progress chart and [eight screenshots](phase4/replay/v141-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

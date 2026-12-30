@@ -2,6 +2,51 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V141 Duplicate USB open service ownership
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v141-camera-checklist) · [8 simulator screenshots](replay/v141-display-observations.md)
+
+**The second open published a different object and four new service handles. Both objects reported the same driver.**
+
+### Which resources belong to each open?
+
+| Field | First | Second |
+| --- | ---: | ---: |
+| Driver | 42 | 42 |
+| Object services | 92, 96, 94 | 192, 196, 194 |
+| Client flag | 90 | 190 |
+
+Both publications pointed to the second object after the duplicate. Both markers were present. The active driver skipped a second wait. Messages 10 and 11 each reached their selected branch on separate runs.
+
+### V141 validation
+
+Each pass verified 64 menu starts. Each pass exercised 128 duplicate opens and 128 follow-up message selections. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v141-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v141-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v141-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v141-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_pair_open.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V141 camera checklist
+
+- [x] Allocate distinct resources on consecutive opens.
+- [x] Check both client messages against the replacement object and compare markers.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Identify the object and service set used by the next ordinary close.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V140 Alternate USB repeated delivery
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v140-camera-checklist) · [8 simulator screenshots](replay/v140-display-observations.md)

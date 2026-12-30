@@ -1247,3 +1247,8 @@ prism-v139-test:
 .PHONY: prism-v140-test
 prism-v140-test:
 	python3 -B phase4/test_startup_usb_alt_replay.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V141 Duplicate USB open service ownership
+.PHONY: prism-v141-test
+prism-v141-test:
+	python3 -B phase4/test_startup_usb_pair_open.py "$(PRISM_V33_OUT)" "$(ROM)"
