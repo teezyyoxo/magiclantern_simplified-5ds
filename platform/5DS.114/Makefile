@@ -1061,3 +1061,8 @@ prism-v102-test:
 .PHONY: prism-v103-test
 prism-v103-test:
 	python3 -B phase4/test_startup_usb_client_start.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V104 Initial USB client packets from both drivers
+.PHONY: prism-v104-test
+prism-v104-test:
+	python3 -B phase4/test_startup_usb_client_queue.py "$(PRISM_V33_OUT)" "$(ROM)"

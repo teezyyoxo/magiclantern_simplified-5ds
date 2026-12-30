@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V104 Initial USB client packets from both drivers
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v104-camera-checklist) · [8 simulator screenshots](replay/v104-display-observations.md)
+
+**Startup registered the same callback with two drivers. Both called it immediately. Two zero states produced two close packets and no open request.**
+
+### Where does message 2 come from?
+
+The startup service from V92 records priority 25. It creates a pool for ten 36-byte packets, a queue with 16 entries and a task at FE5722A6. It registers one callback first with the alternate driver and then with the setup driver. Each registration calls back with the current driver state. The post checks use separate buffers.
+
+| Alternate state | Setup driver state | Packets in order | First open |
+| --- | --- | --- | --- |
+| 0 | 0 | 3, 3 | None |
+| 0 | 1 | 3, 2 | Second |
+| 1 | 0 | 2, 3 | First |
+| 1 | 1 | 2, 2 | First |
+
+With no object, message 3 returns to receive. A repeat call to the startup service skipped the already initialized client. It created no second pair of notifications. The matrix shows what the two state words mean to this client. It leaves their actual startup values to be established.
+
+### V104 validation
+
+Each pass verified 64 menu starts. Each pass checked 256 registrations of both callbacks, 512 client packets and 256 repeat calls. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v104-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v104-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v104-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v104-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_client_queue.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V104 camera checklist
+
+- [x] Trace both immediate callbacks and their startup messages.
+- [x] Check the queue, task entry, callback contexts and repeat initialization behavior.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Separate the late status write from the state notification sent by the returning setup caller.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V103 USB enable wait before commands 26 and 27
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v103-camera-checklist) · [8 simulator screenshots](replay/v103-display-observations.md)

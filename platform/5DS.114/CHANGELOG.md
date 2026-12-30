@@ -1004,3 +1004,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The first enable posted command 22 and waited on the setup handle. An already active driver skipped this earlier wait.
 - Added [offline tests](phase4/README.md#v103-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v103-camera-checklist), progress chart and [eight screenshots](phase4/replay/v103-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V104 Initial USB client packets from both drivers
+
+- Startup registered the same callback with two drivers. Both called it immediately. Two zero states produced two close packets and no open request.
+- Added [offline tests](phase4/README.md#v104-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v104-camera-checklist), progress chart and [eight screenshots](phase4/replay/v104-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
