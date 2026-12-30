@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V106 Cold USB registration from initialized data
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v106-camera-checklist) · [8 simulator screenshots](replay/v106-display-observations.md)
+
+**Both driver states started at zero and remained zero through registration. The two immediate callbacks produced close packets. Neither opened the client.**
+
+### Which V104 row fits an uninterrupted start?
+
+The replay restores the driver and selector fields from the initialized data copied from FEEAA720 to 4000. It clears the client owner block and executes the startup sequence from FE0F0B90 through the return of the client initialization call. It includes both driver constructors.
+
+| Field | Initial value | At client registration |
+| --- | ---: | ---: |
+| Alternate driver state | 0 | 0 |
+| Setup driver state | 0 | 0 |
+| Driver active word | 0 | 0 |
+| Selector | 0 | 0 |
+
+The setup driver requested a task at priority 25, a lock starting at 1, a completion semaphore starting at 0 and a ten-entry queue. The client task also used priority 25. The driver requested a 1,024-byte pool. With allocation available or unavailable, both registration calls produced message 3. The client consumed both and returned to receive.
+
+This narrows V100. The uninterrupted initialization path has neither the marked object nor an initial completion to reuse. A later status change alone still needs a notification to create the object. Equal task priorities do not determine a physical schedule.
+
+### V106 validation
+
+Each pass verified 64 menu starts. Both allocation paths ran in every menu start. The 128 registrations generated 256 close packets. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v106-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v106-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v106-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v106-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_client_switch.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V106 camera checklist
+
+- [x] Run both driver initialization paths before registering the client from cold data.
+- [x] Check queue creation, the shared semaphore initial count and the two immediate callback packets with and without a driver pool.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow command 26 through the worker and test whether its caller can commit to an earlier status.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V105 USB setup status and the open callback
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v105-camera-checklist) · [8 simulator screenshots](replay/v105-display-observations.md)

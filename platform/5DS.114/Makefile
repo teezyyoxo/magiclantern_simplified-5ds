@@ -1071,3 +1071,8 @@ prism-v104-test:
 .PHONY: prism-v105-test
 prism-v105-test:
 	python3 -B phase4/test_startup_usb_client_source.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V106 Cold USB registration from initialized data
+.PHONY: prism-v106-test
+prism-v106-test:
+	python3 -B phase4/test_startup_usb_client_switch.py "$(PRISM_V33_OUT)" "$(ROM)"

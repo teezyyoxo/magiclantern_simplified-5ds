@@ -1016,3 +1016,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The late status write left both initial packets unchanged. Only the returning caller posted an open for status 2. Status 1 sent driver command 27 instead.
 - Added [offline tests](phase4/README.md#v105-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v105-camera-checklist), progress chart and [eight screenshots](phase4/replay/v105-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V106 Cold USB registration from initialized data
+
+- Both driver states started at zero and remained zero through registration. The two immediate callbacks produced close packets. Neither opened the client.
+- Added [offline tests](phase4/README.md#v106-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v106-camera-checklist), progress chart and [eight screenshots](phase4/replay/v106-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
