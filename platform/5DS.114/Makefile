@@ -1056,3 +1056,8 @@ prism-v101-test:
 .PHONY: prism-v102-test
 prism-v102-test:
 	python3 -B phase4/test_startup_usb_client_open.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V103 USB enable wait before commands 26 and 27
+.PHONY: prism-v103-test
+prism-v103-test:
+	python3 -B phase4/test_startup_usb_client_start.py "$(PRISM_V33_OUT)" "$(ROM)"

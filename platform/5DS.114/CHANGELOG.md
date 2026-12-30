@@ -998,3 +998,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Message 2 built and published a marked client object. Both later message types reached dispatch after the enable call returned.
 - Added [offline tests](phase4/README.md#v102-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v102-camera-checklist), progress chart and [eight screenshots](phase4/replay/v102-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V103 USB enable wait before commands 26 and 27
+
+- The first enable posted command 22 and waited on the setup handle. An already active driver skipped this earlier wait.
+- Added [offline tests](phase4/README.md#v103-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v103-camera-checklist), progress chart and [eight screenshots](phase4/replay/v103-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
