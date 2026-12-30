@@ -1447,3 +1447,8 @@ prism-v179-test:
 .PHONY: prism-v180-test
 prism-v180-test:
 	python3 -B phase4/test_startup_usb_source_state.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V181 USB publication with an active driver
+.PHONY: prism-v181-test
+prism-v181-test:
+	python3 -B phase4/test_startup_usb_source_driver.py "$(PRISM_V33_OUT)" "$(ROM)"

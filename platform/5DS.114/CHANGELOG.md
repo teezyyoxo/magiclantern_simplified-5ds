@@ -1466,3 +1466,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Configuration value 3 skipped choice and retained the old timer slot. The other values reached the timer only after choice returned.
 - Added [offline tests](phase4/README.md#v180-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v180-camera-checklist), progress chart and [eight screenshots](phase4/replay/v180-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V181 USB publication with an active driver
+
+- With the driver already active and status 2 retained, the manager published USB without posting command 24. Configuration value 3 skipped publication.
+- Added [offline tests](phase4/README.md#v181-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v181-camera-checklist), progress chart and [eight screenshots](phase4/replay/v181-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
