@@ -1490,3 +1490,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The same packets opened a USB client and posted command 22 after selector publication and before timer registration.
 - Added [offline tests](phase4/README.md#v184-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v184-camera-checklist), progress chart and [eight screenshots](phase4/replay/v184-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V185 Client dispatch between publication stores
+
+- The selector alone allowed the client to open. Client enable and the returning manager both published mode 2.
+- Added [offline tests](phase4/README.md#v185-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v185-camera-checklist), progress chart and [eight screenshots](phase4/replay/v185-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
