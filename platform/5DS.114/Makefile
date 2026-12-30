@@ -912,3 +912,8 @@ prism-v73-test:
 prism-v74-test:
 	python3 -B phase4/test_startup_usb_channel_schedule.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_address_views.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V75 nested USB register waits
+.PHONY: prism-v75-test
+prism-v75-test:
+	python3 -B phase4/test_startup_usb_access_budget.py "$(PRISM_V33_OUT)" "$(ROM)"

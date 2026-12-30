@@ -2,6 +2,61 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V75 nested USB register waits
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v75-camera-checklist) · [8 simulator screenshots](replay/v75-display-observations.md)
+
+**A successful USB sample needs at least 12 separate register waits. One rejected status followed by a valid reply needs 24. Each wait has its own five-second limit.**
+
+### Where time can accumulate
+
+The earlier replay supplied each register result. This run follows the pin check, register translation, descriptor submission and the halfword callback. Each access creates a zero-count semaphore, posts a request, signals event bit 4 and asks for 5,000 ms. The worker has no shared 15,000 ms allowance at these call sites. The sender has a separate deadline.
+
+| Supplied status words | Misses before each flag | Accesses | Result |
+| --- | ---: | ---: | --- |
+| 2 | 0 | 12 | enabled |
+| 1 | 1 | 14 | disabled |
+| 0x10001, 2 | 0 | 24 | first word rejected, then enabled |
+| 0, 3, 0, 1 | 0 | 48 | fourth word accepted |
+| 3 four times | 1 | 56 | previous word retained, failure logged |
+
+A clean attempt reads the first flag, writes its acknowledgement and four request values, reads the second flag, reads four result values and acknowledges the second flag. A missed flag adds another read. The loop limits count attempts. Multiplying the limits by a nominal delay would give no reliable camera timing.
+
+### Deadline and error controls
+
+Twelve equal intervals of 1,250 ms would consume 15 seconds. With one retry the same budget is exhausted at 625 ms per interval. These are arithmetic thresholds. Controller service and queue delays still need separate checks.
+
+The enabled runs deliver the actual callback at the take boundary with a supplied result. Its upper half is deliberately nonzero. The disabled pin bypasses the sequence. In separate controls, take returns 0 and 2 skip the diagnostic. Return 9 reaches diagnostic 0x451. The harness supplies its return only to check cleanup, so it cannot establish that a suspended task wakes on its own.
+
+### V75 validation
+
+Each pass verified 64 menu starts. Five enabled cases per menu exercised 9,856 waits across 320 samples. All 64 disabled controls and 192 semaphore return controls matched. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v75-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v75-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v75-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v75-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_access_budget.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V75 camera checklist
+
+- [x] Trace USB status through register submission, callback and per-access waits.
+- [x] Compare the disabled pin, two poll flags, invalid words and three semaphore returns.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the queued transfers through the controller worker and check what reaches the caller on error or timeout.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V74 channel delivery during a USB wait
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v74-camera-checklist) · [8 simulator screenshots](replay/v74-display-observations.md)
