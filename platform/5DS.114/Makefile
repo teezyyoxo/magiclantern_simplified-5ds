@@ -1432,3 +1432,8 @@ prism-v176-test:
 .PHONY: prism-v177-test
 prism-v177-test:
 	python3 -B phase4/test_startup_usb_source_setting.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V178 Deferred setup with an unset configuration
+.PHONY: prism-v178-test
+prism-v178-test:
+	python3 -B phase4/test_startup_usb_source_timer.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,45 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V178 Deferred setup with an unset configuration
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v178-camera-checklist) · [8 simulator screenshots](replay/v178-display-observations.md)
+
+**Four local conditions deferred setup when the setting was all ones. A zero setting bypassed them.**
+
+With both row values odd and the word at offset 0x54 equal to 0xFFFFFFFF, the decision checked 0x9CC0 for 2, 0x9CC4 for 8 or 24 and a separate record field for 1. Each condition returned early. With zero at 0x54 the same cases reached preparation.
+
+The combined comparison used 1, 23 and 2 in those three fields. It reached a transition request and proceeded on reply zero.
+
+### V178 validation
+
+Each pass verified 64 menu starts. The replay checked 576 configuration samples with 256 deferred preparations per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v178-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v178-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v178-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v178-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_source_timer.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V178 camera checklist
+
+- [x] Exercise the three status readers with both settings.
+- [x] Compare each stopping value against an adjacent control.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the request and optional reverse transition.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V177 Manager sample provider
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v177-camera-checklist) · [8 simulator screenshots](replay/v177-display-observations.md)
