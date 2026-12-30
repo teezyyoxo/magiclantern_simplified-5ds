@@ -761,3 +761,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Followed [FileMgr after an explicit resume](phase4/README.md#filemgr-after-the-explicit-resume) and [two bit-16 producers](phase4/README.md#other-wake-and-resume-paths). An outstanding count survived both signals.
 - Repeated 82 starts including 68 verified menus per pass. Updated the [checklist](phase4/README.md#v63-camera-checklist) and added [8 simulator screenshots](phase4/replay/v63-display-observations.md). V33 is unchanged. Camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V64 grouped reports and USB driver signals
+
+- Traced [all 26 fields](phase4/README.md#all-26-fields-of-the-grouped-report) and compared drive report order before and after the serial clocks.
+- Checked [full, partial and unchanged samples](phase4/README.md#data-after-readiness-misses) and followed [USB driver signals and idle timer suppression](phase4/README.md#usb-driver-and-conditional-signals).
+- Added six host tests covering 92 starts per pass, including 72 verified menus. Updated the [checklist](phase4/README.md#v64-camera-checklist) and added [8 simulator screenshots](phase4/replay/v64-display-observations.md). V33 remains unchanged and camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, simulator captures and documentation for the personal fork.

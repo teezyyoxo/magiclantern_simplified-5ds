@@ -2,6 +2,127 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V64 grouped reports and USB driver signals
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v64-camera-checklist) · [8 simulator screenshots](replay/v64-display-observations.md)
+
+**A matching sample can be old.** In the resumed sweep, the comparison accepted all 128 initial blocks when the emulator signaled completion without writing any new bytes. An unchanged bad word also survived 127 partial transfers. The two results held both with first-poll readiness and after five misses. Actual DMA contents remain unknown.
+
+**The group 4 report can arrive before a request in the simulator.** The receiver accepted the supplied value even before either drive update, and again with an unsent request in the queue. This leaves peer behavior and the timing of an actual response open.
+
+### All 26 fields of the grouped report
+
+The test enters the group 2 item 13 listener after the V33 menu. The descriptor walk processes a 39-byte body followed by a trailer. This table uses decimal byte offsets and item numbers in the order consumed.
+
+| Body bytes | Group and items | Observed interpretation |
+| --- | --- | --- |
+| 0–2 | 1 · 51 | Three bytes, least significant first |
+| 3–5 | 1 · 32, 33, 34 | Three one-byte values |
+| 6–11 | 1 · 35, 36, 37 | Three pairs, most significant byte first |
+| 12–15 | 1 · 55, 46, 44, 61 | Four one-byte values |
+| 16–19 | 1 · 66, 67, 70, 68 | Four one-byte values resolved through a linked list |
+| 20–22 | 3 · 12, 13, 14 | Three one-byte values |
+| 23–29 | 3 · 66 | One seven-byte copy |
+| 30–34 | 1 · 126, 124, 137, 142, 144 | Five one-byte values |
+| 35–38 | 1 · 145, 156 | Two pairs, least significant byte first |
+
+The fixture retains the V63 drive owner. For the remaining fields it supplies storage and slot bindings, invokes the common record constructor and executes the last four list insertions. The other list entries, complete registration sequence and optional output callbacks are outside the test. The list resolves items 70 and 68 in the opposite order to their table rows.
+
+Each of 64 runs produced 26 updates with the notification flag clear. Numeric updates used four bytes and the long field used seven. FileMgr received 11 messages for group 1 items 32–37, 55 and 44 and group 3 items 12–14. The queue depth after each removal ran from ten to zero. Item 124 also reached its subscriber and stored 31. The first drive value established state. No power request or acknowledgment remained queued.
+
+The 64 runs vary the two heaps, ARM or Thumb entry, which event bit comes first, notice kind 0 or 14 and four controller schedules. The trailer is 0 with ARM entry and 1 with Thumb entry. V63 varied that flag separately on the isolated drive path.
+
+### Report order and serial clocks
+
+Eight interrupt replays cover two heaps, two source orders and two ways of clocking the output. The grouped path here isolates the drive field to keep the V63 subscriber set. Each run supplies the same sequence, swapping the direct and grouped sources A and B.
+
+| Input | Observed result |
+| --- | --- |
+| Group 4 item 1 supplies 5 | The owner stores 5 before any power request. |
+| A supplies drive 1, then B supplies 1 | FileMgr receives both. Repeating 1 skips the change log and power request. |
+| Group 4 supplies 5 again | No power request has been issued. |
+| B supplies 2, then group 4 supplies 5 | One request is either transmitted or still queued when 5 arrives. |
+| A supplies 1, then group 4 supplies 0 | The second request likewise precedes the supplied value. The owner now stores 0. |
+
+Each run sent two power requests, two direct drive acknowledgments and four group 4 acknowledgments. The test checks the bytes in every queued slot before transmission and the output words and retirement indices afterward. Only the direct drive path forwarded its notification flag. The group 4 owner accepted both repeated and changed values. No dependence on a completed outbound transfer appeared in these runs. Peer causality, retries and natural order remain unknown.
+
+### Data after readiness misses
+
+After the queued timeout, the test explicitly resumes FileMgr at 25,158 ms of simulated time, after the idle callback. Controller replies take 38 ms and block completion interrupts follow 1 ms later. The initial sweep leaves the supplied 292-byte reference in the same buffer. The second sweep suppresses the host preload and supplies bytes only at individual completions. A memory hook checks every comparison read and rejects any emulated CPU store to the block during the comparison run.
+
+| Second sweep, zero-based | Bytes supplied at completion in the mixed case | Words read per block | Mismatches |
+| --- | --- | ---: | ---: |
+| 0–127 | None | 73 | 0 |
+| 128–255 | Full block with the last byte changed, then 127 matching 288-byte prefixes | 73 | 128 |
+| 256–383 | One full matching block, then no writes | 73 | 0 |
+| 384–511 | Full block with the first byte changed, then no writes | 1 | 128 |
+
+The full-transfer control supplied 512 matching blocks and had zero mismatches. Each mixed run had 256. Raw and filtered tables agreed in both cases. With no transition inside any 128-sample group, both cases returned `0xFFFFFFFF` and left the alignment marker clear. The idle timer request came at 45,948 ms for first-poll readiness and 46,150 ms after five misses. These checks establish what the comparator read under supplied buffer reuse. They cannot establish whether hardware transfers, invalidates or preserves those bytes.
+
+### USB driver and conditional signals
+
+The paired operations from V63 have distinct callers. Three tests start at idle after the two startup posts. They use both heap layouts, with earlier sampling either combined or separate. Dispatch of the signaled DMA worker is deferred until the current operation ends.
+
+- **Conditional caller.** Seven supplied operation statuses choose two response helpers. Each helper returns either 0 or 1 in the replay. Both returns pass through the shared end before the caller returns. Mode 1 sends no signal. Mode 2 sends bit 16 once, even when the response helper returns 1 and the diagnostic runs.
+- **Unconditional caller.** The first operation runs with the held flag set. It releases the flag and sends bit 16 before the first sleep request. When supplied status and readiness select a second operation, that operation runs with the flag clear. There is no second signal. Sleep arguments are checked without advancing the clock.
+- **USB30Drv dispatch.** Messages 2 and 24 both enter the unconditional caller. Both give the completion handle and 24 also signals a second handle. A supplied value of 28 takes the out-of-range branch to the queue deletion call. The replay stops before task retirement. The sender of 2 and natural use of the exit branch remain unknown.
+- **Mode selection.** With the outer gate clear the caller writes mode 1. With it set, the caller reads driver status into the mode word, even when the driver skips sending a message. When the send conditions hold, it queues message 24 and waits. Status 1 adds message 27 after that wait. A separate explicit call then consumes the stored mode. The test supplies driver state and service results. The sender and dispatch tests run separately.
+
+In each active pair the newer DMA worker clears bit 16 and waits again. Activity goes from 1 to 2 to 1 after combined sampling, or from 0 to 1 to 0 after separate sampling. The original event receives no writes.
+
+**Mode selection also changes the idle timer.** With the USB gate enabled the caller sets the word at `0x5BAC`. The first active pair after separate sampling cancels the pending timer. On the return to zero, the set word suppresses the usual 4,000 ms timer request. Subsequent active pairs see no timer to cancel. With the other cleanup condition supplied as zero, the clear routine resets the word, queues message 25, waits and clears the mode. It makes no timer request itself. A final explicit unconditional pair then requests the timer on its return to zero. In the combined case the count never reaches zero. These paths establish no independent FileMgr resume, cancellation of the retained count or camera shutdown recovery.
+
+### V64 validation
+
+| Test | Starts per pass | Checks |
+| --- | ---: | --- |
+| `whole_report` | 64 | 1,664 field updates and 704 FileMgr deliveries |
+| `report_order` | 8 | 64 incoming frames, 64 outbound transfers and 864 serial interrupts |
+| `sample_input` | 8 | 4,096 completions and comparisons, 16 result tables |
+| `signal_callers` | 4 | 112 responses, 8 unconditional calls, 64 signals and clears |
+| `usb_dispatch` | 4 | 12 messages, 8 signals and 4 queue deletion calls |
+| `mode_source` | 4 | 20 selections, 16 messages, 12 conditional signals and 4 clears |
+| **Total** | **92** | **72 verified menu starts per pass** |
+
+| Nested heap, first poll ready | Default heap, final transaction timeout |
+| --- | --- |
+| ![Shoot Preferences after the full report with a ready controller](replay/v64-nested-ready.png) | ![Shoot Preferences after the full report with a queued timeout](replay/v64-fallback-timeout.png) |
+
+All [eight simulator screenshots](replay/v64-display-observations.md) come from the complete grouped report test. The display inputs stay fixed, so the menu images match. The other tests check memory, queue, interrupt and task state directly.
+
+All six tests matched across two passes and a third run from the checkout. Negative checks rejected 62 altered observations, eight image substitutions and missing, extra or renamed captures. Both V63 parent trees, 7,158 startup cases from V34–V63, 310 earlier screenshots and 52 inherited groups matched the saved evidence. All eight V33 files matched three saved builds. The verifier rejected eight single-file corruptions.
+
+### Reproduce V64
+
+Run from `platform/5DS.114` with Python 3.10 or later, Unicorn 2.1.4, the pinned V33 package and the private EOS 5DS 1.1.4 ROM1. Set `ROM` to its path and `CAPTURES` to a fresh directory path for each pass.
+
+```sh
+make prism-v64-test ROM="$ROM"
+# Individual commands with screenshot collection
+python3 -B phase4/test_startup_whole_report.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_report_order.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_sample_input.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_signal_callers.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_usb_dispatch.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_mode_source.py build/prism-v33 "$ROM"
+```
+
+### V64 camera checklist
+
+- [x] Trace all 26 grouped fields, the four linked owners, the seven-byte copy and 11 FileMgr messages.
+- [x] Compare direct and grouped drive order and group 4 delivery before and after outbound clocks.
+- [x] Check full, partial and unchanged sample data after first-poll readiness and five misses.
+- [x] Follow both signal callers, USB30Drv dispatch and mode selection. Check the original event and retained activity.
+- [x] Repeat all six tests, verify both galleries, compare prior results and recheck V33.
+- [ ] **Next offline work.** Trace the USB mode and cleanup callers, the driver status writers and any sender of message 2. Connect the sender, task and completion waits. Follow the other conditional end caller and check for independent cancellation, shutdown or task resumption.
+- [ ] Check full subscriber registration and natural report order. Establish whether the peer responds or retries and what can wake the first DMA worker or release its count.
+- [ ] Resolve controller arbitration, reply ownership, physical DMA freshness, data after timeouts, sector lookup, media update conditions and cache visibility.
+- [ ] Resolve drive status, file mode, prepare timing, independent `0x80` and `0xC00` completion, key 2 format, overlap and abort acknowledgment.
+- [ ] Check independent watchdog and reset evidence, lost events, GUI record reuse, callback capacity, media writes, live memory and LCD lifetime.
+- [ ] Review the V7b incident and define recovery and abort criteria before any separately authorized trial. V8b remains the latest hardware milestone.
+
+Codex assisted with offline analysis, tests, validation, screenshots and documentation for both personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V63 drive reports and resumed sampling
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v63-camera-checklist) · [8 simulator screenshots](replay/v63-display-observations.md)

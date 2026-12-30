@@ -841,3 +841,13 @@ prism-v63-test:
 	python3 -B phase4/test_startup_drive_serial.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_resumed_setup.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_paired_signal.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V64 checks grouped reports, serial order, sample contents and USB driver signals.
+.PHONY: prism-v64-test
+prism-v64-test:
+	python3 -B phase4/test_startup_whole_report.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_report_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_sample_input.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_signal_callers.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_mode_source.py "$(PRISM_V33_OUT)" "$(ROM)"
