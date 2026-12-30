@@ -896,3 +896,8 @@ prism-v70-test:
 .PHONY: prism-v71-test
 prism-v71-test:
 	python3 -B phase4/test_startup_usb_record_owners.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V72 queued property delivery and acknowledgment
+.PHONY: prism-v72-test
+prism-v72-test:
+	python3 -B phase4/test_startup_usb_property_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"

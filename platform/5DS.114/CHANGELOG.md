@@ -812,3 +812,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Registration immediately delivers current values to the first matching slot. Repeating the same mask leaves the old callback and context in place. Removing the first match transfers the next notification to the next matching slot.
 - Added [offline tests](phase4/README.md#v71-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v71-camera-checklist), progress chart and [eight screenshots](phase4/replay/v71-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V72 queued property delivery and acknowledgment
+
+- The active property key gates acknowledgment. Both paths pass the last stored handle when the key matches. Path 5 updates channel state and path 6 calls the first registered owner.
+- Added [offline tests](phase4/README.md#v72-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v72-camera-checklist), progress chart and [eight screenshots](phase4/replay/v72-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
