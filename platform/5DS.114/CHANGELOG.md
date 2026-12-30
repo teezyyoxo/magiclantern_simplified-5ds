@@ -1502,3 +1502,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Releasing the client restored the default callbacks. The selector stayed 2 with mode and USB progress zero, and setup remained suspended.
 - Added [offline tests](phase4/README.md#v186-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v186-camera-checklist), progress chart and [eight screenshots](phase4/replay/v186-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V187 Alternate selection during suspended setup
+
+- The close reached alternate mode 1 and left one USB completion pending. Neither suspended task continued before explicit resume.
+- Added [offline tests](phase4/README.md#v187-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v187-camera-checklist), progress chart and [eight screenshots](phase4/replay/v187-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

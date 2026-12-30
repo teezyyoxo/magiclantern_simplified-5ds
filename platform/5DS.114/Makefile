@@ -1477,3 +1477,8 @@ prism-v185-test:
 .PHONY: prism-v186-test
 prism-v186-test:
 	python3 -B phase4/test_startup_usb_recovery_clean.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V187 Alternate selection during suspended setup
+.PHONY: prism-v187-test
+prism-v187-test:
+	python3 -B phase4/test_startup_usb_recovery_switch.py "$(PRISM_V33_OUT)" "$(ROM)"
