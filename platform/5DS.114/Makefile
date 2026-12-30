@@ -1066,3 +1066,8 @@ prism-v103-test:
 .PHONY: prism-v104-test
 prism-v104-test:
 	python3 -B phase4/test_startup_usb_client_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V105 USB setup status and the open callback
+.PHONY: prism-v105-test
+prism-v105-test:
+	python3 -B phase4/test_startup_usb_client_source.py "$(PRISM_V33_OUT)" "$(ROM)"
