@@ -1492,3 +1492,8 @@ prism-v188-test:
 .PHONY: prism-v189-test
 prism-v189-test:
 	python3 -B phase4/test_startup_usb_recovery_open.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V190 Alternate client callback installation
+.PHONY: prism-v190-test
+prism-v190-test:
+	python3 -B phase4/test_startup_usb_recovery_decision.py "$(PRISM_V33_OUT)" "$(ROM)"
