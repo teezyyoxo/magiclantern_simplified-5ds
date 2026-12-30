@@ -1094,3 +1094,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The final reply bit caused a command 21 post before interrupt registration. A failed notice send still allowed the enable completion.
 - Added [offline tests](phase4/README.md#v118-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v118-camera-checklist), progress chart and [eight screenshots](phase4/replay/v118-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V119 USB reply timing at the enable return
+
+- Only a reply still present after the client returned from enable reached its queue as message 10.
+- Added [offline tests](phase4/README.md#v119-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v119-camera-checklist), progress chart and [eight screenshots](phase4/replay/v119-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

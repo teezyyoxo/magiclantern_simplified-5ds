@@ -1137,3 +1137,8 @@ prism-v117-test:
 .PHONY: prism-v118-test
 prism-v118-test:
 	python3 -B phase4/test_startup_usb_enable_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V119 USB reply timing at the enable return
+.PHONY: prism-v119-test
+prism-v119-test:
+	python3 -B phase4/test_startup_usb_scan_reply.py "$(PRISM_V33_OUT)" "$(ROM)"
