@@ -1142,3 +1142,8 @@ prism-v118-test:
 .PHONY: prism-v119-test
 prism-v119-test:
 	python3 -B phase4/test_startup_usb_scan_reply.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V120 USB scan reply through command 27
+.PHONY: prism-v120-test
+prism-v120-test:
+	python3 -B phase4/test_startup_usb_scan_consume.py "$(PRISM_V33_OUT)" "$(ROM)"

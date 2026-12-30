@@ -1100,3 +1100,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Only a reply still present after the client returned from enable reached its queue as message 10.
 - Added [offline tests](phase4/README.md#v119-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v119-camera-checklist), progress chart and [eight screenshots](phase4/replay/v119-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V120 USB scan reply through command 27
+
+- The reply that reached the enabled client led to command 27 and a new close packet with target 1 at both pin levels.
+- Added [offline tests](phase4/README.md#v120-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v120-camera-checklist), progress chart and [eight screenshots](phase4/replay/v120-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
