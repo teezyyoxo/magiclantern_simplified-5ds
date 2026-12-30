@@ -1287,3 +1287,8 @@ prism-v147-test:
 .PHONY: prism-v148-test
 prism-v148-test:
 	python3 -B phase4/test_startup_usb_pair_restore.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V149 USB delayed client reuse
+.PHONY: prism-v149-test
+prism-v149-test:
+	python3 -B phase4/test_startup_usb_pair_state.py "$(PRISM_V33_OUT)" "$(ROM)"

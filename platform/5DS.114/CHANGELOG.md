@@ -1274,3 +1274,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The next open used a new client, installed both rows and issued command 22 after either preceding close sequence.
 - Added [offline tests](phase4/README.md#v148-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v148-camera-checklist), progress chart and [eight screenshots](phase4/replay/v148-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V149 USB delayed client reuse
+
+- Only client field 40 equal to 1 took the 200 ms sleep and reused the current object. Both other inputs replaced it.
+- Added [offline tests](phase4/README.md#v149-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v149-camera-checklist), progress chart and [eight screenshots](phase4/replay/v149-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

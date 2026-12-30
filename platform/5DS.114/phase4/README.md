@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V149 USB delayed client reuse
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v149-camera-checklist) · [8 simulator screenshots](replay/v149-display-observations.md)
+
+**Only client field 40 equal to 1 took the 200 ms sleep and reused the current object. Both other inputs replaced it.**
+
+### Does a second open always construct a client?
+
+Inputs 0 and 2 both constructed the replacement with flag 190. Input 1 took a separate branch, logged the decision, requested a sleep of 200 and re-entered driver enable. With the driver already active it skipped a new send. The object pointer and flag 90 were unchanged.
+
+The branch cleared the reuse field on return. It does not by itself explain how that field becomes 1 before the second open.
+
+### V149 validation
+
+Each pass verified 64 menu starts. Each pass compared 192 second opens with 64 delayed reuses and 128 replacements. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v149-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v149-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v149-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v149-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_pair_state.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V149 camera checklist
+
+- [x] Compare the exact delayed reuse condition on a second open.
+- [x] Verify the retained flag handle and cleared reuse field after the sleep request.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check how a preceding close handles the reuse field and service result.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V148 USB registration after a completed stop
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v148-camera-checklist) · [8 simulator screenshots](replay/v148-display-observations.md)
