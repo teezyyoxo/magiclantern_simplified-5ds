@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V94 USB return port sample timing
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v94-camera-checklist) · [8 simulator screenshots](replay/v94-display-observations.md)
+
+**The flag poll saw the value present at the controller load. A change before the callback but after that load did not change the result.**
+
+### When does a change count?
+
+The test issues one queued read of bus register `0x99` for either ready or reply. It uses the missing-interrupt control from V76 and changes the simulated input halfword once. Both the callback result and the caller's one-sample poll are checked.
+
+| Change applied immediately before | Rising bit | Falling bit |
+| --- | --- | --- |
+| First instruction after controller wait | Accepted | Missed |
+| Load from the return port | Accepted | Missed |
+| Extraction from the loaded word | Missed | Accepted |
+| Callback dispatch | Missed | Accepted |
+
+Both masks gave the same result. The halfword comes from the value loaded into the register. The later extraction and callback use that copy, even when the simulated port has changed by then. This locates the software observation point without assigning a clock cost to the intervening instructions.
+
+### V94 validation
+
+Each pass verified 64 menu starts. Each pass followed 1,024 queued reads through the worker callback and one-sample poll. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v94-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v94-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v94-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v94-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_flag_interleave.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V94 camera checklist
+
+- [x] Locate the controller data load that decides a single ready or reply poll.
+- [x] Compare rising and falling flag inputs at four points on the same worker path.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the actual interrupt handler around that load and compare normal and error status.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V93 USB status samples at the retry limits
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v93-camera-checklist) · [8 simulator screenshots](replay/v93-display-observations.md)

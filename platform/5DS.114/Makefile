@@ -1010,3 +1010,8 @@ prism-v92-test:
 .PHONY: prism-v93-test
 prism-v93-test:
 	python3 -B phase4/test_startup_usb_late_flags.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V94 USB return port sample timing
+.PHONY: prism-v94-test
+prism-v94-test:
+	python3 -B phase4/test_startup_usb_flag_interleave.py "$(PRISM_V33_OUT)" "$(ROM)"
