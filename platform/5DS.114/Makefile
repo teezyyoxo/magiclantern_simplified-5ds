@@ -1482,3 +1482,8 @@ prism-v186-test:
 .PHONY: prism-v187-test
 prism-v187-test:
 	python3 -B phase4/test_startup_usb_recovery_switch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V188 Alternate open before setup resumes
+.PHONY: prism-v188-test
+prism-v188-test:
+	python3 -B phase4/test_startup_usb_recovery_packet.py "$(PRISM_V33_OUT)" "$(ROM)"

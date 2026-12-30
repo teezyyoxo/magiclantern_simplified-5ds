@@ -1508,3 +1508,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The close reached alternate mode 1 and left one USB completion pending. Neither suspended task continued before explicit resume.
 - Added [offline tests](phase4/README.md#v187-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v187-camera-checklist), progress chart and [eight screenshots](phase4/replay/v187-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V188 Alternate open before setup resumes
+
+- The retained alternate driver posted an open before resume. Explicitly resuming setup posted a second open.
+- Added [offline tests](phase4/README.md#v188-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v188-camera-checklist), progress chart and [eight screenshots](phase4/replay/v188-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
