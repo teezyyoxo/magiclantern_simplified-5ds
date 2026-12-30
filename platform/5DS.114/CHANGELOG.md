@@ -1286,3 +1286,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - When reuse was requested, close retained the object. Only service output 1 kept the reuse request for the next open.
 - Added [offline tests](phase4/README.md#v150-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v150-camera-checklist), progress chart and [eight screenshots](phase4/replay/v150-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V151 USB stop and the pending command 27 signal
+
+- A direct stop posted command 23, cleared active state and consumed the existing command 27 signal. Repeating stop added no work.
+- Added [offline tests](phase4/README.md#v151-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v151-camera-checklist), progress chart and [eight screenshots](phase4/replay/v151-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

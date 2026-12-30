@@ -1297,3 +1297,8 @@ prism-v149-test:
 .PHONY: prism-v150-test
 prism-v150-test:
 	python3 -B phase4/test_startup_usb_pair_cycle.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V151 USB stop and the pending command 27 signal
+.PHONY: prism-v151-test
+prism-v151-test:
+	python3 -B phase4/test_startup_usb_stop_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"
