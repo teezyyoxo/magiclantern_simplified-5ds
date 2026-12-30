@@ -1537,3 +1537,8 @@ prism-v197-test:
 .PHONY: prism-v198-test
 prism-v198-test:
 	python3 -B phase4/test_startup_usb_recovery_idle.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V199 USB selection and timer registration after resume
+.PHONY: prism-v199-test
+prism-v199-test:
+	python3 -B phase4/test_startup_usb_resume_outcome.py "$(PRISM_V33_OUT)" "$(ROM)"

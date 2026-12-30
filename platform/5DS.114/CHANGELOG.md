@@ -1574,3 +1574,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Message 8 checked the manager state after the requested 100 ms sleep. Only final state 2 led to a repost.
 - Added [offline tests](phase4/README.md#v198-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v198-camera-checklist), progress chart and [eight screenshots](phase4/replay/v198-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V199 USB selection and timer registration after resume
+
+- The alternate client ran while setup stayed suspended. Only the explicit resume reached the next open, USB selection and timer registration.
+- Added [offline tests](phase4/README.md#v199-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v199-camera-checklist), progress chart and [eight screenshots](phase4/replay/v199-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

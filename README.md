@@ -1,9 +1,9 @@
 Magic Lantern
 =============
 
-[![Prism checklist totals and progress by phase](platform/5DS.114/phase4/progress.svg)](platform/5DS.114/phase4/README.md#v198-camera-checklist)
+[![Prism checklist totals and progress by phase](platform/5DS.114/phase4/progress.svg)](platform/5DS.114/phase4/README.md#v199-camera-checklist)
 
-**Project Prism · [V198 Manager state during the timer retry](platform/5DS.114/phase4/README.md#v198-manager-state-during-the-timer-retry)** · [8 simulator screenshots](platform/5DS.114/phase4/replay/v198-display-observations.md). The [Prism tracker](https://github.com/teezyyoxo/prism/blob/research/5ds-v198/STATUS.md) counts tasks equally. Camera tests remain on hold.
+**Project Prism · [V199 USB selection and timer registration after resume](platform/5DS.114/phase4/README.md#v199-usb-selection-and-timer-registration-after-resume)** · [8 simulator screenshots](platform/5DS.114/phase4/replay/v199-display-observations.md). The [Prism tracker](https://github.com/teezyyoxo/prism/blob/research/5ds-v199/STATUS.md) counts tasks equally. Camera tests remain on hold.
 
 This development fork hosts Project Prism's experimental Canon EOS 5DS port for **stock firmware 1.1.4**. [V7k passed at insertion](platform/5DS.114/README.md#v7k-post-init-hook) on December 19, 2026.
 

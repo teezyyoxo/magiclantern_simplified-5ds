@@ -2,6 +2,133 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V199 USB selection and timer registration after resume
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v199-camera-checklist) · [8 simulator screenshots](replay/v199-display-observations.md)
+
+**The alternate client ran while setup stayed suspended. Only the explicit resume reached the next open, USB selection and timer registration.**
+
+### Can the manager timer restart setup?
+
+The new timer was registered too late to restart this suspended caller. Two wake requests and four scheduler checks left setup suspended with one completion available. The alternate client had already consumed its open and enabled the alternate driver. No timer registration or setup return had occurred.
+
+The replay then explicitly resumed the caller as a control. The following samples record the values **before** each instruction. The manager kept its lock through all three samples.
+
+| Observation | Selector | Current mode | Client packets posted | Manager messages waiting | Available completions |
+| --- | --- | --- | --- | --- | --- |
+| Enter the setup state callback | 1 | 1 | 5 | 4 | 1 |
+| Store the USB selector | 1 | 1 | 6 | 4 | 1 |
+| Request the 15,000 ms timer | 2 | 2 | 6 | 4 | 1 |
+
+The callback posted the sixth client packet, another open, while the alternate selection was still visible. The client history was `3, 2, 10, 3, 2, 2`. After the manager released its lock and drained the four channel messages, five client packets had been consumed and one completion remained. This test stops before the client takes the sixth packet.
+
+### What V161–V199 established
+
+| Rounds | Offline result | Remaining question |
+| --- | --- | --- |
+| V161–V173 | Cold registration posted two closes with the selector at zero. The startup stages could finish without selecting USB. The last event cleared the mask before the post result was known. | What supplies the manager request during a cold start? |
+| V174–V181 | The manager checked configuration and driver state. A retained active driver with status 2 could publish USB without a fresh command 24. Configuration value 3 skipped selection and left the timer slot unchanged. | Which initial configuration and driver state occur together? |
+| V182–V185 | With the same two closes and open, an early client turn reached report 0x52C. A turn after the selector store posted command 22, even before the manager wrote the mode. | Can the client run between these instructions under the normal scheduler? |
+| V186–V194 | The client could close USB, select the alternate and enable it before the setup caller resumed. The alternate release helper restored row 1 and left row 2 unchanged at its return. A separate second open replaced both contexts. | Which registered event arrives before the next client operation? |
+| V195–V199 | Neither the command 24 nor the command 27 expiry showed a new manager timer. After registration, its callback could try a second submission. The message 8 handler checked state again after the requested 100 ms sleep. | Can an already active, independent task or reset source restore progress without a supplied return? |
+
+### Which command supplied the completion?
+
+In the controlled late sequence inherited from V160, the enable wait took the late setup signal while command 22 was queued. The message 10 wait then took the command 22 signal, and the stop wait took the command 27 signal. The stop worker left one completion. The timing of a successful wait alone cannot identify the command that supplied it.
+
+### Regression checks
+
+The 39 rounds ran three passes each. Each pass across the series covered 2,496 menu starts and 20 worker starts. All 7,548 starts passed. The three logs for each round matched byte for byte. All 936 screenshots matched the reference image. Each repository includes eight of those captures per round, 312 in total.
+
+The diagnostic dispatch, reset, supervision, resume and delayed client checks matched their V110 logs byte for byte. Supervision reached 9,180 simulated timer interrupts over 20 suspensions without startup progress. The separate resume control continued to the next post in all four cases. The reset checks supplied reboot and exception inputs. They do not demonstrate a hardware watchdog.
+
+In a separate review, each unchanged case passed before a single value was varied in simulated memory. The tests rejected a selector changed before the open post (V182), command 23 in place of 22 (V184), a different timer message number (V197) and a missing change to state 2 at the sleep return (V198).
+
+The Prism suite passed 20 tests on the host. Its remaining test passed with a synthetic import in the offline container.
+
+### Camera decision
+
+Keep testing offline. The replay controls the initial state, wait results and task turns. It distinguishes an explicit resume from an independent recovery. It provides no physical measurement of the order or frequency of those turns. The V7b incident and separate recovery review remain open. V8b remains the latest hardware observation.
+
+### How to read the progress bar
+
+The checklist grew from 217 of 257 at V160 to 256 of 296 at V199. There are still 40 open items, including eight platform items. The chart counts completed checks equally. It cannot estimate the probability of a successful camera start.
+
+### Screenshot index for V161–V199
+
+Each link opens eight simulator captures. The unchanged Shoot Preferences image checks display consistency. The queue, selector and timing results come from the test assertions.
+
+| Gallery | Question tested |
+| --- | --- |
+| [V161](replay/v161-display-observations.md) | Cold USB callback order |
+| [V162](replay/v162-display-observations.md) | Startup event after cold USB registration |
+| [V163](replay/v163-display-observations.md) | Repeated startup with a retained selector |
+| [V164](replay/v164-display-observations.md) | USB status readback and selection gate |
+| [V165](replay/v165-display-observations.md) | Repeated USB startup at stage four |
+| [V166](replay/v166-display-observations.md) | File and USB event ordering |
+| [V167](replay/v167-display-observations.md) | Stage completion after a rejected post |
+| [V168](replay/v168-display-observations.md) | Stage four dispatch after USB registration |
+| [V169](replay/v169-display-observations.md) | Stage four callback preparation |
+| [V170](replay/v170-display-observations.md) | Stage five callback values |
+| [V171](replay/v171-display-observations.md) | Final startup event order |
+| [V172](replay/v172-display-observations.md) | Final startup worker dispatch |
+| [V173](replay/v173-display-observations.md) | Final startup sequence release |
+| [V174](replay/v174-display-observations.md) | Manager row selection |
+| [V175](replay/v175-display-observations.md) | Setup configuration filters |
+| [V176](replay/v176-display-observations.md) | Manager row conditions |
+| [V177](replay/v177-display-observations.md) | Manager sample provider |
+| [V178](replay/v178-display-observations.md) | Deferred setup with an unset configuration |
+| [V179](replay/v179-display-observations.md) | Setup transition request and reversal |
+| [V180](replay/v180-display-observations.md) | Setup preparation and timer ownership |
+| [V181](replay/v181-display-observations.md) | USB publication with an active driver |
+| [V182](replay/v182-display-observations.md) | USB open before selector publication |
+| [V183](replay/v183-display-observations.md) | Client dispatch before driver release |
+| [V184](replay/v184-display-observations.md) | Client dispatch after publication |
+| [V185](replay/v185-display-observations.md) | Client dispatch between publication stores |
+| [V186](replay/v186-display-observations.md) | Client cleanup during suspended setup |
+| [V187](replay/v187-display-observations.md) | Alternate selection during suspended setup |
+| [V188](replay/v188-display-observations.md) | Alternate open before setup resumes |
+| [V189](replay/v189-display-observations.md) | Alternate driver construction |
+| [V190](replay/v190-display-observations.md) | Alternate client callback installation |
+| [V191](replay/v191-display-observations.md) | Alternate callback delivery |
+| [V192](replay/v192-display-observations.md) | Alternate registrations at client release |
+| [V193](replay/v193-display-observations.md) | Second alternate client open |
+| [V194](replay/v194-display-observations.md) | Alternate client enable during suspension |
+| [V195](replay/v195-display-observations.md) | Manager timer at the first timeout |
+| [V196](replay/v196-display-observations.md) | Manager timer at the second timeout |
+| [V197](replay/v197-display-observations.md) | Timer message delivery under queue pressure |
+| [V198](replay/v198-display-observations.md) | Manager state during the timer retry |
+| [V199](replay/v199-display-observations.md) | USB selection and timer registration after resume |
+
+### V199 validation
+
+Each pass verified 64 menu starts and 4 worker starts. The replay checked 4 explicit resumes with 4 timer registrations and 16 channel deliveries per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v199-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v199-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v199-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v199-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_resume_outcome.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V199 camera checklist
+
+- [x] Follow the resumed caller through selector replacement and timer registration.
+- [x] Check all four manager deliveries and the unconsumed sixth client packet against the completion count.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the first manager and client scheduling decisions after the open is posted. Check which task can run before selector publication without forcing a turn, then follow the sixth packet.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V198 Manager state during the timer retry
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v198-camera-checklist) · [8 simulator screenshots](replay/v198-display-observations.md)
