@@ -1412,3 +1412,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Every permutation posted index 5 only after all three pending bits cleared. The selector stayed zero.
 - Added [offline tests](phase4/README.md#v171-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v171-camera-checklist), progress chart and [eight screenshots](phase4/replay/v171-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V172 Final startup worker dispatch
+
+- The sequencer advanced to index 6 before reaching the final handler services. Both optional paths left the selection words zero.
+- Added [offline tests](phase4/README.md#v172-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v172-camera-checklist), progress chart and [eight screenshots](phase4/replay/v172-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
