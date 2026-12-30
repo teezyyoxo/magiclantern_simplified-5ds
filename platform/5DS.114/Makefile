@@ -1212,3 +1212,8 @@ prism-v132-test:
 .PHONY: prism-v133-test
 prism-v133-test:
 	python3 -B phase4/test_startup_usb_alt_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V134 Alternate USB queue ownership
+.PHONY: prism-v134-test
+prism-v134-test:
+	python3 -B phase4/test_startup_usb_alt_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
