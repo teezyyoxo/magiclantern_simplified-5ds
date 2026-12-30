@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V85 USB receive limits and reply stride
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v85-camera-checklist) · [8 simulator screenshots](replay/v85-display-observations.md)
+
+**Both receive checks accepted a match on read 9,999 and returned failure on read 10,000. Register 14 supplied the receive stride.**
+
+### Two counters on the receive path
+
+Channel 2 first checks register 29 and the register 13 handshake. It then reads the stride from register 14. Two more waits precede the first input block.
+
+| Gate | Inner iterations per read | Match on 9,999 | Match on 10,000 |
+| --- | ---: | --- | --- |
+| Register 13, bit 15 | 1,000 | Continued | Failed |
+| Register 27, mask `0x33` | 10,000 | Continued | Failed |
+
+The receive loop checks the decremented counter before accepting a register 27 match. This explains the different result from V84 at the same count. Iterations have no fixed millisecond cost in this replay.
+
+### Block spacing and completion
+
+For a 1,024-byte request, stride 512 produced one service call. Stride 256 produced two calls separated by 512 bytes, with a fresh channel check in between. Both calls still requested 1,024 bytes. These are service arguments only. Neither stride is established as the normal hardware value.
+
+A final sample of `0x8B01` yielded argument `0x8A01`. The last call used the **read** selector a second time. V84 observed a write selector on transmit. The masked argument alone therefore cannot establish that the receiver clears bit 8 on the device.
+
+### V85 validation
+
+Each pass verified 64 menu starts. Each pass ran 192 short receive cases plus four long counter runs. Every long run executed the delay loops and checked the expected service sequence and return. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v85-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v85-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v85-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v85-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_setup_receive.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V85 camera checklist
+
+- [x] Trace both receive limits, the buffer stride and the final selector argument.
+- [x] Compare the last two samples of each receive gate and two nonzero stride values.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Join all three transfers to message 24 and check which failures reach the final setup result.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V84 USB transmit readiness and block waits
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v84-camera-checklist) · [8 simulator screenshots](replay/v84-display-observations.md)

@@ -890,3 +890,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Transmit uses two different polling rules. The first rejected a match on read 10,000. The next still accepted a match on read 10,006.
 - Added [offline tests](phase4/README.md#v84-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v84-camera-checklist), progress chart and [eight screenshots](phase4/replay/v84-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V85 USB receive limits and reply stride
+
+- Both receive checks accepted a match on read 9,999 and returned failure on read 10,000. Register 14 supplied the receive stride.
+- Added [offline tests](phase4/README.md#v85-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v85-camera-checklist), progress chart and [eight screenshots](phase4/replay/v85-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

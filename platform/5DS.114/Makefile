@@ -964,3 +964,8 @@ prism-v83-test:
 .PHONY: prism-v84-test
 prism-v84-test:
 	python3 -B phase4/test_startup_usb_setup_send.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V85 USB receive limits and reply stride
+.PHONY: prism-v85-test
+prism-v85-test:
+	python3 -B phase4/test_startup_usb_setup_receive.py "$(PRISM_V33_OUT)" "$(ROM)"
