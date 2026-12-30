@@ -1172,3 +1172,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Two entries set and clear the alternate state. Only a change invokes the registered listener.
 - Added [offline tests](phase4/README.md#v131-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v131-camera-checklist), progress chart and [eight screenshots](phase4/replay/v131-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V132 Alternate USB table registration
+
+- The fifth table registers five events and one state. The packet pool appears only after all five tables accept their initial selection.
+- Added [offline tests](phase4/README.md#v132-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v132-camera-checklist), progress chart and [eight screenshots](phase4/replay/v132-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

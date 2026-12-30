@@ -1202,3 +1202,8 @@ prism-v130-test:
 .PHONY: prism-v131-test
 prism-v131-test:
 	python3 -B phase4/test_startup_usb_alt_table.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V132 Alternate USB table registration
+.PHONY: prism-v132-test
+prism-v132-test:
+	python3 -B phase4/test_startup_usb_alt_route.py "$(PRISM_V33_OUT)" "$(ROM)"
