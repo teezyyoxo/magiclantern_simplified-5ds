@@ -879,3 +879,9 @@ prism-v67-test:
 .PHONY: prism-v68-test
 prism-v68-test:
 	python3 -B phase4/test_startup_usb_forwarding.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V69 USB completion reuse and mode selection
+.PHONY: prism-v69-test
+prism-v69-test:
+	python3 -B phase4/test_startup_usb_reuse_completion.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_usb_fresh.py "$(PRISM_V33_OUT)" "$(ROM)"

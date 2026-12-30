@@ -2,6 +2,61 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V69 USB completion reuse and mode selection
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v69-camera-checklist) · [8 simulator screenshots](replay/v69-display-observations.md)
+
+**The next USB selection could use a completion left by cleanup. With the same new reply of 1, the sender selected mode 2 when it ran first and mode 1 when the worker ran first.**
+
+### What crosses the cleanup boundary
+
+V66 left one completion pending when the sender finished cleanup before the worker processed request 25. These tests continue from the same run, including the timeout, registered diagnostic, sender suspension and **explicit** resumption. They keep the task, queue, semaphore and driver records. No test writes a pending count or the mode to simulate the next result.
+
+The driver still reports status 2 after cleanup, while the selected mode has cleared to zero. The next operation puts a second request 24 in the third queue slot. The test changes the order of the sender and worker, then observes the new selection through timer registration.
+
+| Completions before new 24 | Worker relative to take | New reply | Status read | Follow-up 27 | Mode at timer registration | Final status | Pending at end | Starts |
+| ---: | --- | ---: | ---: | --- | ---: | ---: | ---: | ---: |
+| 0 | Before | 2 | 2 | No | 2 | 2 | 0 | 4 |
+| 1 | After | 2 | 2 | No | 2 | 2 | 1 | 4 |
+| 1 | After | 1 | 2 | No | 2 | 1 | 1 | 4 |
+| 1 | Before | 1 | 1 | Yes | 1 | 1 | 0 | 2 |
+
+The last two rows share the combined-sampling cases on both heaps. The third row also includes the two separate-sampling cases. A late status of 1 did not change the already registered mode during the observed worker turn. With an earlier status of 1 the sender queued request 27, consumed its completion and registered mode 1. The worker freed every dispatched request. Activity returned to its starting value, including one outstanding activity in the combined case.
+
+### Readback controls
+
+Five comparisons per menu start cover both directions between 1 and 2, repeated 2, four unsuccessful polls from 2 and a disabled input from 1. The last two retained the previous status. The service inputs are explicit. A subsequent independent mode update, real controller timing and startup entry into this sequence remain open.
+
+### V69 validation
+
+Each pass verified 64 menu starts and 14 worker starts. The menu checks compare 320 pairs of status reads. The main worker test follows 12 selections in three groups of four. The companion test repeats the changed reply with the opposite worker order in both combined-sampling heap layouts. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v69-display-observations.md) records identical display inputs under four controller schedules and both heap choices. Worker checks run separately from the display checks.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v69-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v69-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v69-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_reuse_completion.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_usb_fresh.py build/prism-v33 "$ROM"
+```
+
+### V69 camera checklist
+
+- [x] Follow the pending completion into the next selection and compare both orders with the same controller reply.
+- [x] Check the status at the take, message 27, timer mode, envelope release, lock and remaining completion count.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check timed dispatch and worker activity for independent sender resumption. Trace both manager property registrations and the direct listener path.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V68 callback gates and output state
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v68-camera-checklist) · [8 simulator screenshots](replay/v68-display-observations.md)
