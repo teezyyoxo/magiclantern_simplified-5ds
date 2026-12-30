@@ -922,3 +922,8 @@ prism-v75-test:
 .PHONY: prism-v76-test
 prism-v76-test:
 	python3 -B phase4/test_startup_usb_bus_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V77 USB deadlines during successful transfers
+.PHONY: prism-v77-test
+prism-v77-test:
+	python3 -B phase4/test_startup_usb_nested_deadline.py "$(PRISM_V33_OUT)" "$(ROM)"

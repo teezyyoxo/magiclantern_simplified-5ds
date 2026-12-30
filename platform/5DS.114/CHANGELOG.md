@@ -842,3 +842,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The controller waits one second per transfer. A missing interrupt still led to a callback in replay. Retaining the previous halfword forced a second status attempt.
 - Added [offline tests](phase4/README.md#v76-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v76-camera-checklist), progress chart and [eight screenshots](phase4/replay/v76-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V77 USB deadlines during successful transfers
+
+- A pending USB setup timed out in replay while every controller transfer succeeded. At exactly 15 seconds, the order of completion and timer service determined the outcome.
+- Added [offline tests](phase4/README.md#v77-validation) with 88 starts per pass. Updated the [checklist](phase4/README.md#v77-camera-checklist), progress chart and [eight screenshots](phase4/replay/v77-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
