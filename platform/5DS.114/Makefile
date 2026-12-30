@@ -1312,3 +1312,8 @@ prism-v152-test:
 .PHONY: prism-v153-test
 prism-v153-test:
 	python3 -B phase4/test_startup_usb_stop_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V154 USB stop worker before the client wait
+.PHONY: prism-v154-test
+prism-v154-test:
+	python3 -B phase4/test_startup_usb_stop_credit.py "$(PRISM_V33_OUT)" "$(ROM)"
