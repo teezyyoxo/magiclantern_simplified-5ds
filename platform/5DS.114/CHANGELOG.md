@@ -1478,3 +1478,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The registered USB callback posted an open after the two cold closes while selector and mode were still zero. The timer call came later.
 - Added [offline tests](phase4/README.md#v182-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v182-camera-checklist), progress chart and [eight screenshots](phase4/replay/v182-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V183 Client dispatch before driver release
+
+- Running the client before driver release reached diagnostic 0x52C with no published object. Continuing the manager then published 2.
+- Added [offline tests](phase4/README.md#v183-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v183-camera-checklist), progress chart and [eight screenshots](phase4/replay/v183-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
