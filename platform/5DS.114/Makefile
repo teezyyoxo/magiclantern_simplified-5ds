@@ -1507,3 +1507,8 @@ prism-v191-test:
 .PHONY: prism-v192-test
 prism-v192-test:
 	python3 -B phase4/test_startup_usb_recovery_early.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V193 Second alternate client open
+.PHONY: prism-v193-test
+prism-v193-test:
+	python3 -B phase4/test_startup_usb_recovery_drain.py "$(PRISM_V33_OUT)" "$(ROM)"
