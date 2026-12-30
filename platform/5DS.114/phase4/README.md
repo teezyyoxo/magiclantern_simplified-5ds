@@ -2,6 +2,114 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V160 USB client stop before setup resumes
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v160-camera-checklist) · [8 simulator screenshots](replay/v160-display-observations.md)
+
+**With selector 2 supplied, the posted client requests reached stop while setup was suspended. Two wakes and four scheduler checks produced no independent continuation.**
+
+### What continued before setup resumed?
+
+The setup caller timed out. After the delayed setup signal, registration posted 3 and 2. The replay supplied selector 2 through the firmware setter and let the client run. The scan response produced message 10 and the client posted a close. The original caller was still suspended when that close reached its stop wait.
+
+| Client request | Signal available to the wait | Command still queued |
+| --- | --- | --- |
+| Enable | Late setup | 22 |
+| Message 10 | Enable | 27 |
+| Close | Command 27 | 23 |
+
+The stop worker then left one signal. Both task wake requests were recorded. At each of four subsequent scheduler checks the two tasks were still suspended, the caller was off its ready queue and idle was selected. Only the explicit resume control dispatched the setup state and added another open. The client packet history went from 3, 2, 10, 3 to 3, 2, 10, 3, 2.
+
+The test pauses client cleanup at the stop wait return. The caller, poster and USB worker checks cover that interval. The selector input, scan response and ordering are supplied. Whether a cold start produces this sequence remains open.
+
+### What changed in V131–V160?
+
+| Rounds | Result | Evidence still needed |
+| --- | --- | --- |
+| V131–V140 | Pending bit 28 routed to event 2 in group 4. A second pending indication produced another message 11 after the worker restored the mask and the handler ran again. Removing the indication prevented that delivery. | The physical source, persistence and timing of that second indication. |
+| V141–V150 | Two opens shared one driver. The second replaced both registration contexts. Ordinary close reset the completion callback and row 1. Row 2 retained its values through return and was replaced on reopen. The reuse branch retained the current object. | Actual dispatch and object lifetime between close and the next registration. |
+| V151–V154 | With one signal present and command 23 queued, both orders gave a successful wait. Running the client first left one signal after both operations. Running the worker first left zero. | Which order a real startup selects. A successful wait alone cannot identify which command finished. |
+| V155–V157 | A rejected send still reached the wait. At diagnostic 0x18C, the driver was inactive and the USB client still published. Supplying a return let cleanup and alternate selection run. | Whether that diagnostic returns under the camera's policy and how work is scheduled during cleanup. |
+| V158–V160 | Enable, stop, another enable and the posted client sequence all allowed USB work while the setup caller was suspended. The tested wakes and time advances never resumed that caller. | An independent path that actually restores execution or performs a verified recovery. |
+
+V153 and V154 used explicit resume **before** client processing. V160 delayed it until **after** the scheduler checks. That removed the duplicate open from the initial packet sequence. With the client first, V153 and V160 gave the same sequence of three successful waits. V154 changed only the final worker order.
+
+### Recovery and validation
+
+Five earlier checks matched the V110 logs byte for byte. The diagnostic dispatcher reached the 50 ms sleep boundary in both cases. Supervision replayed 20 suspensions and 9,180 timer interrupts without startup progress. Four explicit resumes reached the next post. Delayed registration reproduced the difference between running before and after the caller returned. The reset checks used 20 reboot requests, 20 task exceptions, 20 interrupt exceptions and eight registered controls. Those reset inputs were supplied. No hardware watchdog was exercised.
+
+The 30 rounds covered 1,920 menu starts and 28 worker starts per pass. Three matching passes totaled **5,844 starts**, excluding the earlier checks. The Prism suite passed 20 local tests and the separate offline import test.
+
+### Camera decision
+
+**Keep camera testing on hold.** The checklist rose from 187 of 227 to 217 of 257 as the 30 new checks were added and completed. The same 40 items remain open, including eight in the platform phase. The chart counts completed checks equally. It cannot estimate the remaining time to a camera trial. The V7b incident and the independent recovery review remain open. The V33 package is unchanged.
+
+### V131–V160 screenshot index
+
+Each gallery contains eight simulator captures. The menu pixels matched across all 240 captures. The tests record the queue, callback and task observations separately.
+
+| Gallery | Test focus |
+| --- | --- |
+| [V131](replay/v131-display-observations.md) | Alternate USB state edges |
+| [V132](replay/v132-display-observations.md) | Alternate USB table registration |
+| [V133](replay/v133-display-observations.md) | Alternate USB packet routing |
+| [V134](replay/v134-display-observations.md) | Alternate USB queue ownership |
+| [V135](replay/v135-display-observations.md) | Alternate USB interrupt event selection |
+| [V136](replay/v136-display-observations.md) | Alternate USB interrupt masking |
+| [V137](replay/v137-display-observations.md) | Alternate USB worker delivery |
+| [V138](replay/v138-display-observations.md) | Alternate USB state machine delivery |
+| [V139](replay/v139-display-observations.md) | Alternate USB re-enable after dispatch |
+| [V140](replay/v140-display-observations.md) | Alternate USB repeated delivery |
+| [V141](replay/v141-display-observations.md) | Duplicate USB open service ownership |
+| [V142](replay/v142-display-observations.md) | Duplicate USB client close selection |
+| [V143](replay/v143-display-observations.md) | USB close helper and published client |
+| [V144](replay/v144-display-observations.md) | USB driver registration on duplicate open |
+| [V145](replay/v145-display-observations.md) | USB callback delivery after replacement |
+| [V146](replay/v146-display-observations.md) | USB callback rows during ordinary close |
+| [V147](replay/v147-display-observations.md) | USB callback ownership across command 23 |
+| [V148](replay/v148-display-observations.md) | USB registration after a completed stop |
+| [V149](replay/v149-display-observations.md) | USB delayed client reuse |
+| [V150](replay/v150-display-observations.md) | USB close before delayed reuse |
+| [V151](replay/v151-display-observations.md) | USB stop and the pending command 27 signal |
+| [V152](replay/v152-display-observations.md) | USB worker completion after stop returns |
+| [V153](replay/v153-display-observations.md) | USB client stop from the posted close |
+| [V154](replay/v154-display-observations.md) | USB stop worker before the client wait |
+| [V155](replay/v155-display-observations.md) | USB stop rejection and repeat calls |
+| [V156](replay/v156-display-observations.md) | USB client state at the stop diagnostic |
+| [V157](replay/v157-display-observations.md) | USB alternate selection after a stop report |
+| [V158](replay/v158-display-observations.md) | USB stop with the setup caller suspended |
+| [V159](replay/v159-display-observations.md) | USB reactivation before setup resumes |
+| [V160](replay/v160-display-observations.md) | USB client stop before setup resumes |
+
+### V160 validation
+
+Each pass verified 64 menu starts and 4 worker starts. The four worker starts exercised the posted client path and eight task wake requests. The 64 menu starts separately checked replacement and delayed reuse. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v160-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v160-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v160-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v160-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_stop_review.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V160 camera checklist
+
+- [x] Run enable, message 10 and the posted close before explicitly resuming setup.
+- [x] Check all three waits, the remaining signal and both task states before the resume control.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the selector source before registration and follow cleanup and alternate dispatch while setup is still suspended. Check for an independent resume, watchdog or reset source.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V159 USB reactivation before setup resumes
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v159-camera-checklist) · [8 simulator screenshots](replay/v159-display-observations.md)

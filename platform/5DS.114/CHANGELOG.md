@@ -1340,3 +1340,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Re-enabling took the pending stop signal. The next active call skipped the wait, and the suspended setup caller still required explicit resume in this replay.
 - Added [offline tests](phase4/README.md#v159-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v159-camera-checklist), progress chart and [eight screenshots](phase4/replay/v159-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V160 USB client stop before setup resumes
+
+- With selector 2 supplied, the posted client requests reached stop while setup was suspended. Two wakes and four scheduler checks produced no independent continuation.
+- Added [offline tests](phase4/README.md#v160-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v160-camera-checklist), progress chart and [eight screenshots](phase4/replay/v160-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
