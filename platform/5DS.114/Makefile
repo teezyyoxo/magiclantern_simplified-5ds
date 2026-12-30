@@ -1157,3 +1157,8 @@ prism-v121-test:
 .PHONY: prism-v122-test
 prism-v122-test:
 	python3 -B phase4/test_startup_usb_client_reopen.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V123 USB alternate callback and message selection
+.PHONY: prism-v123-test
+prism-v123-test:
+	python3 -B phase4/test_startup_usb_client_sender.py "$(PRISM_V33_OUT)" "$(ROM)"

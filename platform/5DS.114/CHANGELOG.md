@@ -1118,3 +1118,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Alternate initialization set its state to 1 and invoked the registered client callback. It posted an open in both first and repeated initialization.
 - Added [offline tests](phase4/README.md#v122-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v122-camera-checklist), progress chart and [eight screenshots](phase4/replay/v122-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V123 USB alternate callback and message selection
+
+- The alternate open installed the type 1 callback. Invoking it with the carried count of 1 posted client message 11.
+- Added [offline tests](phase4/README.md#v123-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v123-camera-checklist), progress chart and [eight screenshots](phase4/replay/v123-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
