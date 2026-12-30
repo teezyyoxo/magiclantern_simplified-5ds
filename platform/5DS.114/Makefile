@@ -1512,3 +1512,8 @@ prism-v192-test:
 .PHONY: prism-v193-test
 prism-v193-test:
 	python3 -B phase4/test_startup_usb_recovery_drain.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V194 Alternate client enable during suspension
+.PHONY: prism-v194-test
+prism-v194-test:
+	python3 -B phase4/test_startup_usb_recovery_order.py "$(PRISM_V33_OUT)" "$(ROM)"

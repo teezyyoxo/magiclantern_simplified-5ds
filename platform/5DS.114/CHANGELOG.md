@@ -1544,3 +1544,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The second alternate open replaced both registered contexts while using the same driver and completion routine.
 - Added [offline tests](phase4/README.md#v193-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v193-camera-checklist), progress chart and [eight screenshots](phase4/replay/v193-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V194 Alternate client enable during suspension
+
+- The client consumed the alternate open and enabled its driver. Setup stayed suspended through both wake requests and four scheduler checks.
+- Added [offline tests](phase4/README.md#v194-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v194-camera-checklist), progress chart and [eight screenshots](phase4/replay/v194-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2,6 +2,45 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V194 Alternate client enable during suspension
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v194-camera-checklist) · [8 simulator screenshots](replay/v194-display-observations.md)
+
+**The client consumed the alternate open and enabled its driver. Setup stayed suspended through both wake requests and four scheduler checks.**
+
+The client processed the fifth packet from V188. It constructed its object in the supplied reusable slot, installed handle 42 and enabled the alternate driver. The selector and current mode were both 1. One completion signal was still available and setup had not dispatched its state callback.
+
+The replay restored the prior service inputs after this client turn. Wake requests for both tasks and four scheduler checks still left the setup task suspended. Only the separate resume control reached the later setup dispatch and posted another open.
+
+### V194 validation
+
+Each pass verified 64 menu starts and 4 worker starts. The replay checked 4 alternate client enables and 8 wake requests before resume per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v194-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v194-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v194-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v194-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_order.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V194 camera checklist
+
+- [x] Carry the fifth posted packet through alternate enable.
+- [x] Check the registered client, handle, enable flag and pending signal before requesting a resume.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check where manager preparation stops on a command 24 timeout.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V193 Second alternate client open
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v193-camera-checklist) · [8 simulator screenshots](replay/v193-display-observations.md)
