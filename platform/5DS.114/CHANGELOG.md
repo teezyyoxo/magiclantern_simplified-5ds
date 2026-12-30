@@ -1208,3 +1208,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker copied the envelope fields before freeing it. With the channel active it dispatched the body and returned it to the packet pool.
 - Added [offline tests](phase4/README.md#v137-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v137-camera-checklist), progress chart and [eight screenshots](phase4/replay/v137-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V138 Alternate USB state machine delivery
+
+- The copied dispatcher reached the alternate event handler through the fifth table. Both controls returned the body to the pool.
+- Added [offline tests](phase4/README.md#v138-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v138-camera-checklist), progress chart and [eight screenshots](phase4/replay/v138-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

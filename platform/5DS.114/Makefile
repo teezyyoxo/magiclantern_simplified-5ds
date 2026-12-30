@@ -1232,3 +1232,8 @@ prism-v136-test:
 .PHONY: prism-v137-test
 prism-v137-test:
 	python3 -B phase4/test_startup_usb_alt_pending.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V138 Alternate USB state machine delivery
+.PHONY: prism-v138-test
+prism-v138-test:
+	python3 -B phase4/test_startup_usb_alt_clear.py "$(PRISM_V33_OUT)" "$(ROM)"
