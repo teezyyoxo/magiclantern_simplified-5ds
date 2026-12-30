@@ -885,3 +885,9 @@ prism-v68-test:
 prism-v69-test:
 	python3 -B phase4/test_startup_usb_reuse_completion.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_usb_fresh.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V70 property producers and independent resumption
+.PHONY: prism-v70-test
+prism-v70-test:
+	python3 -B phase4/test_startup_usb_recovery_checks.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_usb_direct_listener.py "$(PRISM_V33_OUT)" "$(ROM)"

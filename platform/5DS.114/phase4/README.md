@@ -2,6 +2,89 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V70 property producers and independent resumption
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v70-camera-checklist) · [8 simulator screenshots](replay/v70-display-observations.md)
+
+**Two property lists overlap. A separate helper requests a one-second pause between channel changes. In the replay, timer checks and a DMA wake left the USB sender suspended.**
+
+### Two queued paths
+
+The property installer supplies two lists to the registration service. Both callbacks store their supplied handle in the same word. The replay delivers 57 and 58 in both orders. Each producer then acknowledges with the last value stored, even when the other callback supplied that value.
+
+| Property | Supplied value | Path 5, ten keys | Path 6, three keys |
+| --- | ---: | --- | --- |
+| `0x80030016` | 1 | Packet | Packet |
+| `0x80030017` | 0 | Packet | Packet |
+| `0x80030019` | 16 | Packet | Outside the list |
+
+The incoming four bytes are copied into a separate payload. The task post receives a 24-byte packet. The test checks its first four words, the payload value, the destination, the path number and the acknowledgment arguments. Allocation and task posting are supplied services. This establishes overlap in the lists. It does not show that both callbacks receive the same live update or that the two handles differ on a camera.
+
+### A direct channel path
+
+A separate helper looks for the first record with mask `0x10` among ten supplied records. The test puts a match in each position in turn, and also checks both a pair of matches and a no-match case. The helper calls the installed listener directly when it finds a match.
+
+| Step | Receiver input | Manager posts in order |
+| --- | --- | --- |
+| First delivery | `0x80030017`, length 4, value 0 | Message 2 on channel 1, then channel 0 |
+| Delay | Request to sleep for 1,000 ms | None |
+| Second delivery | Same key and length, value 1 | Message 1 on channel 1, then channel 0 |
+
+Without a matching record the helper made no delivery and requested no delay. The direct test stops at the manager post boundary. The V66 paired test used a supplied order. This helper produces the reverse order for that key. **Manager message 2 and USB30Drv command 2 are different operations.** The live caller and record population still need confirmation.
+
+### What could wake the sender
+
+The worker test starts with the V66 timeout and prior diagnostic. It compares completion just before the handler and completion after suspension, with both heap choices and both sampling schedules. Once the worker has finished and the sender is suspended, it advances the task timer service to six offsets from the same starting point.
+
+| Supplied elapsed time | Observed state after dispatch |
+| --- | --- |
+| 1 ms, 3 s, 4 s, 10 s, 15 s and 180 s | The USB sender and earlier poster remain suspended. The pending count stays at 1. |
+| Additional post of mask `0x10` to the live DMA event | The newer DMA worker wakes, clears the bit and sleeps again. The original worker remains on its own event. The sender is still suspended. |
+| Explicit V66 resume control | The sender returns, reads status 2 and registers its timer. Cleanup then takes the completion with the worker first. |
+
+The mode stayed zero before the explicit resume. There was no registered USB callback timer to deliver at 15 seconds. These are discrete service and dispatch checks. They leave physical elapsed time, other tasks, reset behavior and independent recovery open.
+
+### V67 through V70 at a glance
+
+| Round | Starts per pass | What the replay established |
+| --- | ---: | --- |
+| [V67 screenshots](replay/v67-display-observations.md) | 68 | All three registration groups include the selector reply. In the supplied replies the status byte mattered even when the low word differed from the request. |
+| [V68 screenshots](replay/v68-display-observations.md) | 68 | The saved callback word can change before forwarding. Clearing the gate alone did not forward a duplicate value. |
+| [V69 screenshots](replay/v69-display-observations.md) | 78 | With a pending completion and the same new reply, changing worker order changed which status the sender read and whether it sent request 27. |
+| [V70 screenshots](replay/v70-display-observations.md) | 72 | The direct listener and queued paths have distinct delivery conditions. The tested timer and DMA activity did not resume the sender. |
+
+The four rounds total **286 starts per pass**, including 256 verified menus. All three passes matched. The V70 direct listener controls run separately from the start count. The project checklist moved from 119 of 163 items at V66 to 123 of 167 at V70. Each round recorded one completed step and carried the remaining questions forward. The number of open items stayed at 44.
+
+### V70 validation
+
+Each pass verified 64 menu starts and 8 worker starts. The producer controls checked 640 packets. Eight worker starts covered 48 clock checks and eight additional DMA wakes before the explicit comparison. A separate receiver test used 12 record configurations without starting the camera application and verified 11 sleep requests and 44 ordered manager posts. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v70-display-observations.md) records identical display inputs under four controller schedules and both heap choices. Worker checks run separately from the display checks.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v70-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v70-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v70-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_checks.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_usb_direct_listener.py build/prism-v33 "$ROM"
+```
+
+### V70 camera checklist
+
+- [x] Compare both property producers, the direct channel path, timer dispatch and a live DMA wake before explicit resume.
+- [x] Check both handle orders, ten possible matching records, a no-match control and the two completion orders.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Identify what invokes the direct channel helper, which records are present and where paths 5 and 6 deliver their queued data. Check acknowledgment ownership, natural ordering and any independent resume or reset source.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V69 USB completion reuse and mode selection
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v69-camera-checklist) · [8 simulator screenshots](replay/v69-display-observations.md)
