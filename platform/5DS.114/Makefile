@@ -1081,3 +1081,8 @@ prism-v106-test:
 .PHONY: prism-v107-test
 prism-v107-test:
 	python3 -B phase4/test_startup_usb_driver_cycle.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V108 USB command 27 and the client close request
+.PHONY: prism-v108-test
+prism-v108-test:
+	python3 -B phase4/test_startup_usb_driver_close.py "$(PRISM_V33_OUT)" "$(ROM)"

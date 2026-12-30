@@ -1028,3 +1028,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - When command 26 ran first, the client saw status 1 and sent command 27. When the wait returned early, the client used the previous status 2 and kept that decision after the update.
 - Added [offline tests](phase4/README.md#v107-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v107-camera-checklist), progress chart and [eight screenshots](phase4/replay/v107-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V108 USB command 27 and the client close request
+
+- Command 27 signaled on either input level. A successful client wait led to message 3 even when the worker ran later. The setup status stayed at 2.
+- Added [offline tests](phase4/README.md#v108-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v108-camera-checklist), progress chart and [eight screenshots](phase4/replay/v108-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
