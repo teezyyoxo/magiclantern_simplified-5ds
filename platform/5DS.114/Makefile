@@ -933,3 +933,8 @@ prism-v77-test:
 prism-v78-test:
 	python3 -B phase4/test_startup_usb_recovery_review.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_diagnostic_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V79 USB flag readers and writebacks
+.PHONY: prism-v79-test
+prism-v79-test:
+	python3 -B phase4/test_startup_usb_flag_owners.py "$(PRISM_V33_OUT)" "$(ROM)"

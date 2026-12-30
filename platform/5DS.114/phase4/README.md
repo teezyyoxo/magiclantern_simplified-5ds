@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V79 USB flag readers and writebacks
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v79-camera-checklist) · [8 simulator screenshots](replay/v79-display-observations.md)
+
+**Eight command paths read bit 0x4000 before writing it back. The reply paths read 0x2000 separately. None of the tested writes established what first raised either flag.**
+
+### Where the two bits first appear
+
+The poll reads logical register 24 through the same selector used by the command writers. The native translation produces bus register 0x99. V76 traced the return path to the halfword in bits 8–23 of the controller data port. A value can come back through that path even after a missed interrupt. This round separates the callers that consume each bit from code that writes the same mask.
+
+| Input or caller | Observed order |
+| --- | --- |
+| Seven fixed commands and one selector | A reply-only read failed the ready check. A read with both bits succeeded. The caller wrote 0x4000 to register 0x99, then wrote its command to 0x90. |
+| Short reply check | Wait for 0x2000, read 0x9A, write back 0x2000. The reader accepted 5 and rejected 4. |
+| Four-word reader | Wait for 0x2000, read 0x9A–0x9D, write back 0x2000. |
+| Status with both bits already present | A rejected 0x10001 followed by 2 caused a second request. Each attempt made a separate reply read after the command. |
+| Three lower-bit paths | With both high bits present, writes to 0x99 included only the selected bits in 0xE0. With the low bits clear, the write was skipped. |
+
+The seven fixed fragments issued commands 2, 1, 3, 12, 16, 5 and 4 in test order. The selector issued 12, 13 and 14 for inputs 1, 2 and 3. A set bit in a command payload for another register cannot be counted as a flag producer.
+
+### What is still external
+
+The test checks the translated operation at the bus service. It supplies the sampled halfwords and makes no assumption about how a write changes the next sample. Supplying both bits on every read was enough for both tests to pass. No intervening low sample or new edge was required by the code. Establishing a hardware producer still needs a source for the controller data, including any peer or device-side changes.
+
+### V79 validation
+
+Each pass verified 64 menu starts. Each pass covered 640 command fragments, 320 reply cases and 1,536 mask controls with the native register translation. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v79-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v79-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v79-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v79-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_flag_owners.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V79 camera checklist
+
+- [x] Distinguish both USB status flags from command writes, reply handling and unrelated low-bit updates.
+- [x] Check simultaneous flags, wrong-bit reads, three selector values and both status attempts.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare the startup scan and interrupt notification with a pending status request and verify the actual polling limits.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V78 diagnostic queue progress and camera readiness
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v78-camera-checklist) · [8 simulator screenshots](replay/v78-display-observations.md)
