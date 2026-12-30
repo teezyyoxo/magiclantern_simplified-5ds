@@ -1407,3 +1407,8 @@ prism-v171-test:
 .PHONY: prism-v172-test
 prism-v172-test:
 	python3 -B phase4/test_startup_usb_final_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V173 Final startup sequence release
+.PHONY: prism-v173-test
+prism-v173-test:
+	python3 -B phase4/test_startup_usb_final_release.py "$(PRISM_V33_OUT)" "$(ROM)"

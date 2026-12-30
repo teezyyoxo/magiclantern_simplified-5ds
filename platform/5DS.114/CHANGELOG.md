@@ -1418,3 +1418,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The sequencer advanced to index 6 before reaching the final handler services. Both optional paths left the selection words zero.
 - Added [offline tests](phase4/README.md#v172-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v172-camera-checklist), progress chart and [eight screenshots](phase4/replay/v172-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V173 Final startup sequence release
+
+- The worker requested queue deletion and sequence release with the USB selector and mode still zero.
+- Added [offline tests](phase4/README.md#v173-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v173-camera-checklist), progress chart and [eight screenshots](phase4/replay/v173-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
