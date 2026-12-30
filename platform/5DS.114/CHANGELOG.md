@@ -866,3 +866,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The startup scan rereads the reply flag before posting message 21. An interrupt can post the same message during a status request. The worker checks the flag again when it handles the message.
 - Added [offline tests](phase4/README.md#v80-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v80-camera-checklist), progress chart and [eight screenshots](phase4/replay/v80-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V81 diagnostic processing after the sleep request
+
+- After the sleep service returned, the diagnostic worker merged records from two buffers and went back to receive another message. The tested path issued no USB resume.
+- Added [offline tests](phase4/README.md#v81-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v81-camera-checklist), progress chart and [eight screenshots](phase4/replay/v81-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

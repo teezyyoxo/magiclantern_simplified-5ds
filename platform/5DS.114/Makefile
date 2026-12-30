@@ -943,3 +943,8 @@ prism-v79-test:
 .PHONY: prism-v80-test
 prism-v80-test:
 	python3 -B phase4/test_startup_usb_flag_timing.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V81 diagnostic processing after the sleep request
+.PHONY: prism-v81-test
+prism-v81-test:
+	python3 -B phase4/test_startup_usb_diagnostic_sleep.py "$(PRISM_V33_OUT)" "$(ROM)"
