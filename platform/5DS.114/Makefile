@@ -1127,3 +1127,8 @@ prism-v115-test:
 .PHONY: prism-v116-test
 prism-v116-test:
 	python3 -B phase4/test_startup_usb_enable_post.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V117 USB command 22 worker and completion
+.PHONY: prism-v117-test
+prism-v117-test:
+	python3 -B phase4/test_startup_usb_enable_scan.py "$(PRISM_V33_OUT)" "$(ROM)"

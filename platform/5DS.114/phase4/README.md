@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V117 USB command 22 worker and completion
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v117-camera-checklist) · [8 simulator screenshots](replay/v117-display-observations.md)
+
+**Command 22 read register 24 twice. With the final bit clear the worker called the registration service and gave the driver signal even on a nonzero registration result.**
+
+### Which read decides?
+
+The client stopped just before the wait. The worker took its packet, released it and wrote 8 to register 10 and 0x2001 to register 8. The test checked all 31 reads from 0 through 30 and a separate read of register 24.
+
+With the last bit clear, neither value of bit 0x2000 during the sweep produced a notice. The worker requested interrupt 170 with the observed handler, then gave handle 71 for registration returns 0 and 1. The configuration words ended at 0x12 and 60. The status sentinel remained 7 throughout the comparison.
+
+### V117 validation
+
+Each pass verified 64 menu starts. Each pass compared 256 scans including 128 nonzero registration results. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v117-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v117-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v117-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v117-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_enable_scan.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V117 camera checklist
+
+- [x] Dispatch the enable packet from the published client.
+- [x] Verify the configuration words, complete register scan and registration before the signal.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Set the final reply bit and check the order of the notice and enable completion.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V116 USB enable after a failed post or wait
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v116-camera-checklist) · [8 simulator screenshots](replay/v116-display-observations.md)
