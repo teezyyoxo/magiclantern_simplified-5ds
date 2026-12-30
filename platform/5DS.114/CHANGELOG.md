@@ -1142,3 +1142,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - After enable took the late setup signal the worker processed 22 and left a new signal on the same semaphore.
 - Added [offline tests](phase4/README.md#v126-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v126-camera-checklist), progress chart and [eight screenshots](phase4/replay/v126-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V127 USB notice with a pending enable signal
+
+- Command 21 forwarded message 10 behind a duplicate open while the command 22 signal stayed pending.
+- Added [offline tests](phase4/README.md#v127-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v127-camera-checklist), progress chart and [eight screenshots](phase4/replay/v127-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

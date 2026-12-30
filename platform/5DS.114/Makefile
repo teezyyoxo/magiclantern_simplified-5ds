@@ -1177,3 +1177,8 @@ prism-v125-test:
 .PHONY: prism-v126-test
 prism-v126-test:
 	python3 -B phase4/test_startup_usb_enable_credit.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V127 USB notice with a pending enable signal
+.PHONY: prism-v127-test
+prism-v127-test:
+	python3 -B phase4/test_startup_usb_enable_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
