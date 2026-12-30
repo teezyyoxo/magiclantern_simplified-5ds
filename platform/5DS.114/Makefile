@@ -1207,3 +1207,8 @@ prism-v131-test:
 .PHONY: prism-v132-test
 prism-v132-test:
 	python3 -B phase4/test_startup_usb_alt_route.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V133 Alternate USB packet routing
+.PHONY: prism-v133-test
+prism-v133-test:
+	python3 -B phase4/test_startup_usb_alt_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"

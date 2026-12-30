@@ -1178,3 +1178,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The fifth table registers five events and one state. The packet pool appears only after all five tables accept their initial selection.
 - Added [offline tests](phase4/README.md#v132-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v132-camera-checklist), progress chart and [eight screenshots](phase4/replay/v132-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V133 Alternate USB packet routing
+
+- Group 4 used the larger channel. The worker selected the fifth handle from the record and released that record after dispatch.
+- Added [offline tests](phase4/README.md#v133-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v133-camera-checklist), progress chart and [eight screenshots](phase4/replay/v133-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
