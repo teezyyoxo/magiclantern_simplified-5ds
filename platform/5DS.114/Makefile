@@ -1372,3 +1372,8 @@ prism-v164-test:
 .PHONY: prism-v165-test
 prism-v165-test:
 	python3 -B phase4/test_startup_usb_boot_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V166 File and USB event ordering
+.PHONY: prism-v166-test
+prism-v166-test:
+	python3 -B phase4/test_startup_usb_boot_late.py "$(PRISM_V33_OUT)" "$(ROM)"

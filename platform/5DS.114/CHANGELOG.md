@@ -1376,3 +1376,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A repeated event cleared only the USB bit. The stage posted when that bit was the last outstanding one.
 - Added [offline tests](phase4/README.md#v165-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v165-camera-checklist), progress chart and [eight screenshots](phase4/replay/v165-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V166 File and USB event ordering
+
+- Both orders posted stage 4 exactly once. A duplicate of either bit returned 3.
+- Added [offline tests](phase4/README.md#v166-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v166-camera-checklist), progress chart and [eight screenshots](phase4/replay/v166-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
