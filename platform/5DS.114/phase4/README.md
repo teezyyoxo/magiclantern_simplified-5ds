@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V161 Cold USB callback order
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v161-camera-checklist) · [8 simulator screenshots](replay/v161-display-observations.md)
+
+**Both initial callbacks ran with all four selector fields zero. The first ran before USB replaced its default handler.**
+
+### Which handler is live?
+
+At the first callback the alternate slot held the client routine. The USB slot still held FE49D899. At the second callback both held the client routine. Neither registration wrote the selector, mode or either progress word. Both packets were closes.
+
+The initial USB gate was one with and without the optional pool. An enabled gate alone did not select USB.
+
+### V161 validation
+
+Each pass verified 64 menu starts. The replay checked 128 cold starts with 256 callback observations before selector publication per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v161-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v161-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v161-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v161-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_boot_fields.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V161 camera checklist
+
+- [x] Observe both callback slots during cold registration.
+- [x] Watch the four selection words for intermediate writes.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow startup through its event with service errors.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V160 USB client stop before setup resumes
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v160-camera-checklist) · [8 simulator screenshots](replay/v160-display-observations.md)

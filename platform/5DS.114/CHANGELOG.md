@@ -1346,3 +1346,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With selector 2 supplied, the posted client requests reached stop while setup was suspended. Two wakes and four scheduler checks produced no independent continuation.
 - Added [offline tests](phase4/README.md#v160-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v160-camera-checklist), progress chart and [eight screenshots](phase4/replay/v160-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V161 Cold USB callback order
+
+- Both initial callbacks ran with all four selector fields zero. The first ran before USB replaced its default handler.
+- Added [offline tests](phase4/README.md#v161-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v161-camera-checklist), progress chart and [eight screenshots](phase4/replay/v161-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

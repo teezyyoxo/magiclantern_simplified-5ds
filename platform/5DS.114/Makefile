@@ -1347,3 +1347,8 @@ prism-v159-test:
 .PHONY: prism-v160-test
 prism-v160-test:
 	python3 -B phase4/test_startup_usb_stop_review.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V161 Cold USB callback order
+.PHONY: prism-v161-test
+prism-v161-test:
+	python3 -B phase4/test_startup_usb_boot_fields.py "$(PRISM_V33_OUT)" "$(ROM)"
