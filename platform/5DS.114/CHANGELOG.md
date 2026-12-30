@@ -1292,3 +1292,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A direct stop posted command 23, cleared active state and consumed the existing command 27 signal. Repeating stop added no work.
 - Added [offline tests](phase4/README.md#v151-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v151-camera-checklist), progress chart and [eight screenshots](phase4/replay/v151-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V152 USB worker completion after stop returns
+
+- Command 23 ran once, set the stop marker and signalled the same completion the caller had just taken.
+- Added [offline tests](phase4/README.md#v152-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v152-camera-checklist), progress chart and [eight screenshots](phase4/replay/v152-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
