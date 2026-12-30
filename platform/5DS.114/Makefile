@@ -874,3 +874,8 @@ prism-v66-test:
 .PHONY: prism-v67-test
 prism-v67-test:
 	python3 -B phase4/test_startup_usb_routes.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V68 callback gates and output state
+.PHONY: prism-v68-test
+prism-v68-test:
+	python3 -B phase4/test_startup_usb_forwarding.py "$(PRISM_V33_OUT)" "$(ROM)"
