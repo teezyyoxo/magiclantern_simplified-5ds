@@ -1487,3 +1487,8 @@ prism-v187-test:
 .PHONY: prism-v188-test
 prism-v188-test:
 	python3 -B phase4/test_startup_usb_recovery_packet.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V189 Alternate driver construction
+.PHONY: prism-v189-test
+prism-v189-test:
+	python3 -B phase4/test_startup_usb_recovery_open.py "$(PRISM_V33_OUT)" "$(ROM)"

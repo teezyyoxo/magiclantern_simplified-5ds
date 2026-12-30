@@ -1514,3 +1514,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The retained alternate driver posted an open before resume. Explicitly resuming setup posted a second open.
 - Added [offline tests](phase4/README.md#v188-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v188-camera-checklist), progress chart and [eight screenshots](phase4/replay/v188-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V189 Alternate driver construction
+
+- The constructor copied a 92-byte template and replaced two service fields. The published driver slot did not change during construction.
+- Added [offline tests](phase4/README.md#v189-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v189-camera-checklist), progress chart and [eight screenshots](phase4/replay/v189-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
