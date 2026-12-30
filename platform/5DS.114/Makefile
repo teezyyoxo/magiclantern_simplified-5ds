@@ -1222,3 +1222,8 @@ prism-v134-test:
 .PHONY: prism-v135-test
 prism-v135-test:
 	python3 -B phase4/test_startup_usb_alt_source.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V136 Alternate USB interrupt masking
+.PHONY: prism-v136-test
+prism-v136-test:
+	python3 -B phase4/test_startup_usb_alt_mask.py "$(PRISM_V33_OUT)" "$(ROM)"

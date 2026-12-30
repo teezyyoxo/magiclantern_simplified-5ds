@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V136 Alternate USB interrupt masking
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v136-camera-checklist) · [8 simulator screenshots](replay/v136-display-observations.md)
+
+**The interrupt handler acknowledged unmasked bit 28 and set its inhibit bit before posting event 2. A masked bit stayed pending in the replay.**
+
+### When is event 2 eligible?
+
+The entry reads the high byte at D6000008 and excludes the mask at D6000004. The inner handler reads both again. A visible bit 28 sets the mask and updates the two secondary words at offsets 0x108 and 0x118 to 0x110000 and 0x10000 from zero.
+
+The mixed case included bit 25 and a low control bit. Masking bit 28 still allowed event 0. The pending word retained both the masked bit and the low control bit.
+
+### V136 validation
+
+Each pass verified 64 menu starts. Each pass exercised 384 interrupt inputs and observed 128 unmasked event 2 deliveries. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v136-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v136-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v136-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v136-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_alt_mask.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V136 camera checklist
+
+- [x] Exercise the interrupt entry against active and inhibited event inputs.
+- [x] Check the pending word and both secondary masks after the handler returns.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Consume the posted wrapper and compare worker delivery with a stopped channel.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V135 Alternate USB interrupt event selection
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v135-camera-checklist) · [8 simulator screenshots](replay/v135-display-observations.md)
