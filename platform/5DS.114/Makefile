@@ -1152,3 +1152,8 @@ prism-v120-test:
 .PHONY: prism-v121-test
 prism-v121-test:
 	python3 -B phase4/test_startup_usb_client_close.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V122 USB alternate driver open source
+.PHONY: prism-v122-test
+prism-v122-test:
+	python3 -B phase4/test_startup_usb_client_reopen.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -1112,3 +1112,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - An active driver posted command 23 before the client changed the selector from 2 to 1. The inactive comparison skipped that wait.
 - Added [offline tests](phase4/README.md#v121-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v121-camera-checklist), progress chart and [eight screenshots](phase4/replay/v121-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V122 USB alternate driver open source
+
+- Alternate initialization set its state to 1 and invoked the registered client callback. It posted an open in both first and repeated initialization.
+- Added [offline tests](phase4/README.md#v122-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v122-camera-checklist), progress chart and [eight screenshots](phase4/replay/v122-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

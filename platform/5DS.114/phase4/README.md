@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V122 USB alternate driver open source
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v122-camera-checklist) · [8 simulator screenshots](replay/v122-display-observations.md)
+
+**Alternate initialization set its state to 1 and invoked the registered client callback. It posted an open in both first and repeated initialization.**
+
+### Who queues the next open?
+
+The registration replay installs the state callback. The close from command 27 leads to command 23, USB callback retirement and selector 1. This time the test enters alternate initialization. A first call creates two handles and obtains client handle 42. A warm call reuses those resources.
+
+In both cases the state producer writes 1 and calls through the slot at alternate offset 48. The callback posts client message 2. At the next receive boundary the old client pointer is zero and both USB callbacks are back at their defaults. This identifies a source for the next open after the switch.
+
+### V122 validation
+
+Each pass verified 64 menu starts. Each pass verified 64 first initializations and 64 repeated initializations with 128 new opens. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v122-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v122-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v122-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v122-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_client_reopen.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V122 camera checklist
+
+- [x] Follow the alternate driver through its state callback.
+- [x] Check that the old object is retired and the next open is present on the queue.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Consume the alternate open and exercise the installed callback without writing the selector by hand.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V121 USB stop on the switch to selector 1
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v121-camera-checklist) · [8 simulator screenshots](replay/v121-display-observations.md)
