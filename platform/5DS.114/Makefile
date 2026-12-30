@@ -1162,3 +1162,8 @@ prism-v122-test:
 .PHONY: prism-v123-test
 prism-v123-test:
 	python3 -B phase4/test_startup_usb_client_sender.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V124 USB return request from command 26
+.PHONY: prism-v124-test
+prism-v124-test:
+	python3 -B phase4/test_startup_usb_client_pending.py "$(PRISM_V33_OUT)" "$(ROM)"

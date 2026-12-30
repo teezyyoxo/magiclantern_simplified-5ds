@@ -1124,3 +1124,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The alternate open installed the type 1 callback. Invoking it with the carried count of 1 posted client message 11.
 - Added [offline tests](phase4/README.md#v123-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v123-camera-checklist), progress chart and [eight screenshots](phase4/replay/v123-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V124 USB return request from command 26
+
+- Status 2 caused the alternate state callback to queue close 3. Status 1 led to command 27 and kept the alternate client.
+- Added [offline tests](phase4/README.md#v124-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v124-camera-checklist), progress chart and [eight screenshots](phase4/replay/v124-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
