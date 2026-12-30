@@ -1397,3 +1397,8 @@ prism-v169-test:
 .PHONY: prism-v170-test
 prism-v170-test:
 	python3 -B phase4/test_startup_usb_boot_select.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V171 Final startup event order
+.PHONY: prism-v171-test
+prism-v171-test:
+	python3 -B phase4/test_startup_usb_final_order.py "$(PRISM_V33_OUT)" "$(ROM)"
