@@ -1192,3 +1192,8 @@ prism-v128-test:
 .PHONY: prism-v129-test
 prism-v129-test:
 	python3 -B phase4/test_startup_usb_enable_idle.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V130 USB selector and independent recovery
+.PHONY: prism-v130-test
+prism-v130-test:
+	python3 -B phase4/test_startup_usb_enable_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"

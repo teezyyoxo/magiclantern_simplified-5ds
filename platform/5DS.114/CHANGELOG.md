@@ -1160,3 +1160,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The isolated enable completed and both tasks recorded a wake. The original sender stayed suspended until the explicit resume control.
 - Added [offline tests](phase4/README.md#v129-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v129-camera-checklist), progress chart and [eight screenshots](phase4/replay/v129-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V130 USB selector and independent recovery
+
+- The selected client completed enable while the original setup caller stayed suspended. Only the explicit resume control produced the additional open.
+- Added [offline tests](phase4/README.md#v130-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v130-camera-checklist), progress chart and [eight screenshots](phase4/replay/v130-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

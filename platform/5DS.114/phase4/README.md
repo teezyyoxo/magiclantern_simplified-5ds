@@ -2,6 +2,104 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V130 USB selector and independent recovery
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v130-camera-checklist) · [8 simulator screenshots](replay/v130-display-observations.md)
+
+**The selected client completed enable while the original setup caller stayed suspended. Only the explicit resume control produced the additional open.**
+
+### What can progress while setup is suspended?
+
+A late registration produced packets 3 and 2. The selector and mode were both zero. Rerunning the V110 comparison with those fields untouched reached the missing client handle report (0x52C) before any enable wait.
+
+V130 called the firmware setter with 2 before delivering those packets. The mode remained zero. Opening the client then consumed the pending setup signal and published mode 2. Command 22 ran and left one replacement signal.
+
+The client was enabled, yet the original caller and channel poster remained suspended after both wake requests and all four timer advances. The sender stayed off its ready queue and the scheduler selected idle. Explicitly resuming the sender produced the additional open. Client activity and a pending signal are therefore insufficient evidence of recovery.
+
+### Findings across V111–V130
+
+| Question | Evidence | Remaining uncertainty |
+| --- | --- | --- |
+| Can the selector change without another setup call? | A pending client close can select 2. A retained active driver skips 22. A full 2 → 1 → 2 cycle clears activity and posts 22 again. | Whether the required reply and alternate event occur in that order on a cold start. |
+| Who consumes the signal? | In the delayed registration replay, the first enable took the setup signal. A second open skipped the wait. Command 27 took the enable signal while 27 was still queued. | Which wait takes the replacement signal from 27 when the client processes the next close. |
+| Does USB progress release setup? | Direct enable and selected client enable both completed. Both tests needed explicit resume to continue setup. | A real independent resume, watchdog or reset source remains unverified. |
+
+The delayed-registration schedule in V126–V128 includes explicit resume **before** the client opens. V129–V130 delay that control until **after** the recovery checks. The two sets of results answer different questions. Neither establishes automatic recovery.
+
+### Recovery checks
+
+Five earlier controls reproduced their V110 output byte for byte.
+
+| Control | Observation |
+| --- | --- |
+| Delayed registration | Two starts with the client running before the caller returned and two with the client running after explicit resume reproduced the different enable paths. |
+| Diagnostic dispatch | Both diagnostic states reached the 50 ms sleep boundary. |
+| Supervision | 20 suspensions and 9,180 simulated timer interrupts produced no startup progress. |
+| Resume | Four supplied resumes reached the next post. |
+| Reset | 20 reboot requests, 20 task exceptions, 20 interrupt exceptions and eight registered controls replayed. The requests and exceptions were inputs. |
+
+The 20 rounds cover 1,280 menu starts and 20 worker starts per pass. Three matching passes give 3,900 starts across this series. These totals exclude the earlier controls. The Prism suite passed 20 local tests and the separate offline import test.
+
+### Camera decision
+
+**Keep camera testing on hold.** The tracker moved from 167 of 207 to 187 of 227. All 20 new checks are complete. The same 40 items remain open, including eight in the platform phase. The V7b incident and an independent recovery review remain prerequisites. No camera package changed.
+
+### V111–V130 screenshot index
+
+Each link opens the eight simulator captures for that round. Identical pixels reflect the fixed menu inputs. The queue and task assertions are in the tests.
+
+| Gallery | Test focus |
+| --- | --- |
+| [V111](replay/v111-display-observations.md) | USB selector and mode releases |
+| [V112](replay/v112-display-observations.md) | USB selector publication and cleanup |
+| [V113](replay/v113-display-observations.md) | USB client close and direct selector update |
+| [V114](replay/v114-display-observations.md) | USB callback teardown before reopen |
+| [V115](replay/v115-display-observations.md) | USB driver retention across client reopen |
+| [V116](replay/v116-display-observations.md) | USB enable after a failed post or wait |
+| [V117](replay/v117-display-observations.md) | USB command 22 worker and completion |
+| [V118](replay/v118-display-observations.md) | USB notice order during command 22 |
+| [V119](replay/v119-display-observations.md) | USB reply timing at the enable return |
+| [V120](replay/v120-display-observations.md) | USB scan reply through command 27 |
+| [V121](replay/v121-display-observations.md) | USB stop on the switch to selector 1 |
+| [V122](replay/v122-display-observations.md) | USB alternate driver open source |
+| [V123](replay/v123-display-observations.md) | USB alternate callback and message selection |
+| [V124](replay/v124-display-observations.md) | USB return request from command 26 |
+| [V125](replay/v125-display-observations.md) | USB selector round trip and second enable |
+| [V126](replay/v126-display-observations.md) | USB command 22 completion after setup reuse |
+| [V127](replay/v127-display-observations.md) | USB notice with a pending enable signal |
+| [V128](replay/v128-display-observations.md) | USB command 27 takes the enable signal |
+| [V129](replay/v129-display-observations.md) | USB enable and wake while setup stays suspended |
+| [V130](replay/v130-display-observations.md) | USB selector and independent recovery |
+
+### V130 validation
+
+Each pass verified 64 menu starts and 4 worker starts. The four worker starts each left one unclaimed signal and two suspended tasks until the resume control. The 64 menu starts separately exercised 128 complete selector cycles. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v130-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v130-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v130-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v130-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_enable_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V130 camera checklist
+
+- [x] Compare a client on selector 2 with the direct enable and unset selector controls.
+- [x] Separate client progress from setup recovery across wake calls, timer advances and explicit resume.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the source and timing of the alternate event, the duplicate client release and the pending command 27 signal at the next stop.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V129 USB enable and wake while setup stays suspended
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v129-camera-checklist) · [8 simulator screenshots](replay/v129-display-observations.md)
