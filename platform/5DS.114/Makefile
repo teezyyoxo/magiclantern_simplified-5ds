@@ -1552,3 +1552,8 @@ prism-v200-test:
 .PHONY: prism-v201-test
 prism-v201-test:
 	python3 -B phase4/test_startup_usb_manager_job.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V202 Manager storage before task creation
+.PHONY: prism-v202-test
+prism-v202-test:
+	python3 -B phase4/test_startup_usb_manager_start.py "$(PRISM_V33_OUT)" "$(ROM)"

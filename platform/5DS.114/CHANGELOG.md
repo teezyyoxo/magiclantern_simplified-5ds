@@ -1592,3 +1592,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The manager requested a 1200 entry queue and a second store before creating the worker at priority 25.
 - Added [offline tests](phase4/README.md#v201-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v201-camera-checklist), progress chart and [eight screenshots](phase4/replay/v201-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V202 Manager storage before task creation
+
+- Secondary storage had 1200 entries and two empty cursors when task creation was requested. Manager publication came later.
+- Added [offline tests](phase4/README.md#v202-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v202-camera-checklist), progress chart and [eight screenshots](phase4/replay/v202-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
