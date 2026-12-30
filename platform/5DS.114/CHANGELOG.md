@@ -872,3 +872,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - After the sleep service returned, the diagnostic worker merged records from two buffers and went back to receive another message. The tested path issued no USB resume.
 - Added [offline tests](phase4/README.md#v81-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v81-camera-checklist), progress chart and [eight screenshots](phase4/replay/v81-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V82 diagnostic wake and USB recovery
+
+- The diagnostic worker processed four records and returned to its queue after both normal and early wakes. The USB setup caller stayed suspended in all 12 worker runs.
+- Added [offline tests](phase4/README.md#v82-validation) with 76 starts per pass. Updated the [checklist](phase4/README.md#v82-camera-checklist), progress chart and [eight screenshots](phase4/replay/v82-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

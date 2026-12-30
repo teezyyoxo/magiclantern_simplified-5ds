@@ -948,3 +948,9 @@ prism-v80-test:
 .PHONY: prism-v81-test
 prism-v81-test:
 	python3 -B phase4/test_startup_usb_diagnostic_sleep.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V82 diagnostic wake and USB recovery
+.PHONY: prism-v82-test
+prism-v82-test:
+	python3 -B phase4/test_startup_usb_recovery_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_setup_budget.py "$(PRISM_V33_OUT)" "$(ROM)"

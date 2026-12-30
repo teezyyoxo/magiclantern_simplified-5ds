@@ -2,6 +2,75 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V82 diagnostic wake and USB recovery
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v82-camera-checklist) · [8 simulator screenshots](replay/v82-display-observations.md)
+
+**The diagnostic worker processed four records and returned to its queue after both normal and early wakes. The USB setup caller stayed suspended in all 12 worker runs.**
+
+### Which task wakes up?
+
+The diagnostic worker shares the scheduler, timer list and queues with the suspended USB setup caller. It receives the message 14 envelope from the V78 first-report path. As in V78, the test clears the previous report flag at `0x4548` for this comparison. The one-slot queue and a sixth task at priority 12 are supplied. The priority service and property post still use simulated returns.
+
+The setup caller has already timed out. The model charged 626 ms at each of 24 successful register accesses, including a rejected status and retry. That totals 15,024 ms. The subsequent 50 ms sleep belongs to the diagnostic worker.
+
+| Wake condition | Runs | Observed in the scheduler |
+| --- | ---: | --- |
+| Timer only | 4 | At 49 ms the task was absent from the ready list. At 50 ms the timer expired and the scheduler selected it. |
+| Wake supplied before sleep | 4 | The sleep consumed one pending wake. No timer was inserted and the clock did not advance. |
+| Wake supplied at 49 ms | 4 | The task became ready early. Its timer was gone by the time sleep returned. |
+
+Both early wakes are controls. Their natural source remains unknown. In every case the handler merged sequences 2, 4, 7 and 8 from two synthetic buffers. The output services were simulated with the destination unmapped. The worker then blocked on its next receive.
+
+### What stayed blocked
+
+The setup caller and earlier poster remained suspended. The manager lock remained held, four channel messages were queued and one late completion remained unused. The test found no pending timer or USB timer callback. Advancing the clock by another 1,000, then 15,000, then 180,000 ms and running the scheduler after each step produced no return. An explicit sender resume after these observations only verifies the continuation path.
+
+### Timing before the status read
+
+A separate replay starts at message 24 and counts requested sleeps and busy-loop iterations independently. Allocation, bulk transport, the peer reply and bus service are supplied. The line stays enabled and the final status is 2.
+
+| Setup input | Requested sleeps in ms | Total requested | Busy-loop iterations |
+| --- | --- | ---: | ---: |
+| Accepted reply, both flags ready | 20 + 20 | 40 ms | 10,000 |
+| Ready flag `0x4000` misses 10,001 polls | 20 + 20 + 10 + 20 + 20 | 90 ms | 20,000 |
+| Reply flag `0x2000` misses 10,001 polls | 20 + 20 + 10 + 20 + 20 | 90 ms | 20,000 |
+| Rejected setup reply, valid status | 20 + 20 | 40 ms | 0 |
+
+Each exhausted poll read the register once more for diagnostics. Supplying the requested bit on that extra read still led to a retry. A rejected setup reply skipped the busy loop, but the caller still checked status and signaled completion.
+
+The 24 accesses at 624 ms in V77 left just 24 ms before the 15-second deadline. If both initial 20 ms sleeps run in full within that wait, the sum would already reach 15,016 ms. This is conditional arithmetic across two tests. The setup replay counted requests without advancing the V77 clock. The remaining transfer waits, loop costs and actual device timing are unknown.
+
+### V82 validation
+
+Each pass verified 64 menu starts and 12 worker starts. Each pass checked four timer expirations, four pending wakes, four early wakes and 36 subsequent scheduler observations. A separate replay checked four setup paths per pass. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v82-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v82-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v82-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v82-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_handoff.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_setup_budget.py build/prism-v33 "$ROM"
+```
+
+### V82 camera checklist
+
+- [x] Schedule the diagnostic worker and check the timer and early wake paths while USB setup remains suspended.
+- [x] Count the setup delays and busy-loop iterations before the first status check and after either flag exhausts its poll.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the remaining waits in the setup transfers, look for the device source of both flags in register 0x99 and check for independent USB or FileMgr recovery.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V81 diagnostic processing after the sleep request
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v81-camera-checklist) · [8 simulator screenshots](replay/v81-display-observations.md)
