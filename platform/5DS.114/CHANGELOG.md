@@ -1580,3 +1580,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The alternate client ran while setup stayed suspended. Only the explicit resume reached the next open, USB selection and timer registration.
 - Added [offline tests](phase4/README.md#v199-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v199-camera-checklist), progress chart and [eight screenshots](phase4/replay/v199-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V200 Cold manager priority
+
+- The manager and client both requested priority 25. Two close packets preceded the manager request.
+- Added [offline tests](phase4/README.md#v200-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v200-camera-checklist), progress chart and [eight screenshots](phase4/replay/v200-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

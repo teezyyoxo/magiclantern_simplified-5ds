@@ -1542,3 +1542,8 @@ prism-v198-test:
 .PHONY: prism-v199-test
 prism-v199-test:
 	python3 -B phase4/test_startup_usb_resume_outcome.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V200 Cold manager priority
+.PHONY: prism-v200-test
+prism-v200-test:
+	python3 -B phase4/test_startup_usb_manager_install.py "$(PRISM_V33_OUT)" "$(ROM)"
