@@ -2,6 +2,45 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V195 Manager timer at the first timeout
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v195-camera-checklist) · [8 simulator screenshots](replay/v195-display-observations.md)
+
+**Command 24 reached its expiry diagnostic with no open posted or timer registered. The timer appeared after a supplied return.**
+
+With the command 24 service returning 9 and driver status 2, the first report identified line 0x20C. The driver was still inactive, the selector fields were zero and the destination for the open was empty.
+
+A supplied return let the registered callback post the open before selector publication. The selector and mode became 2, followed by registration of a 15,000 ms timer with handle 76. On this route the new timer depends on progress past the diagnostic.
+
+### V195 validation
+
+Each pass verified 64 menu starts. The replay checked 64 command 24 expiry stops and 64 supplied diagnostic returns per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v195-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v195-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v195-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v195-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_reopen.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V195 camera checklist
+
+- [x] Stop the manager at the first setup diagnostic.
+- [x] Check the empty timer slot, selector, driver and packet before supplying a return.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check status 1 and the command 27 wait under the same manager decision.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V194 Alternate client enable during suspension
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v194-camera-checklist) · [8 simulator screenshots](replay/v194-display-observations.md)
