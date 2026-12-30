@@ -1182,3 +1182,8 @@ prism-v126-test:
 .PHONY: prism-v127-test
 prism-v127-test:
 	python3 -B phase4/test_startup_usb_enable_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V128 USB command 27 takes the enable signal
+.PHONY: prism-v128-test
+prism-v128-test:
+	python3 -B phase4/test_startup_usb_enable_next.py "$(PRISM_V33_OUT)" "$(ROM)"
