@@ -1117,3 +1117,8 @@ prism-v113-test:
 .PHONY: prism-v114-test
 prism-v114-test:
 	python3 -B phase4/test_startup_usb_selector_client.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V115 USB driver retention across client reopen
+.PHONY: prism-v115-test
+prism-v115-test:
+	python3 -B phase4/test_startup_usb_selector_switch.py "$(PRISM_V33_OUT)" "$(ROM)"

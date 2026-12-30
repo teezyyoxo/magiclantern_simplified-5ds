@@ -1070,3 +1070,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - All three closes restored the default callbacks before releasing the object. The queued reopen reached construction after both old buffers had been overwritten.
 - Added [offline tests](phase4/README.md#v114-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v114-camera-checklist), progress chart and [eight screenshots](phase4/replay/v114-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V115 USB driver retention across client reopen
+
+- The reconstructed client skipped command 22 when the driver stayed active. Clearing the active word before the same reopen added a post and wait.
+- Added [offline tests](phase4/README.md#v115-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v115-camera-checklist), progress chart and [eight screenshots](phase4/replay/v115-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2,6 +2,52 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V115 USB driver retention across client reopen
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v115-camera-checklist) · [8 simulator screenshots](replay/v115-display-observations.md)
+
+**The reconstructed client skipped command 22 when the driver stayed active. Clearing the active word before the same reopen added a post and wait.**
+
+### Does every open take a completion?
+
+The switch to driver 2 dropped the alternate state. The selector stayed at 2, mode was zero and the USB active word at A954 was 1. The replay reads the posted client packet and copies the template into a different allocation. Both callback slots point to their installed targets again.
+
+| Active word at reopen | Driver action | Mode on return |
+| --- | --- | ---: |
+| Retained at 1 | Skip send and wait | 2 |
+| Changed to 0 by the test | Post 22 and wait with argument 10,000 | 2 |
+
+Both cases left the old object overwritten. The final mode does not reveal whether this particular open consumed a signal. The active word before enable distinguishes the paths.
+
+### V115 validation
+
+Each pass verified 64 menu starts. Each pass built 128 new clients. Exactly 64 of the reopens issued command 22. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v115-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v115-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v115-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v115-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_selector_switch.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V115 camera checklist
+
+- [x] Rebuild the client using the posted open and a fresh allocation.
+- [x] Compare driver activity and mode across the two enable decisions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check enable after a rejected command 22 post or a failed wait, including a second call.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V114 USB callback teardown before reopen
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v114-camera-checklist) · [8 simulator screenshots](replay/v114-display-observations.md)
