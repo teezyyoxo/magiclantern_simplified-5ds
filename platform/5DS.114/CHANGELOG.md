@@ -932,3 +932,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Dispatching the caller at 15 seconds produced the timeout report before the driver signaled. Completion at 20,040 ms left an unused token and the caller stayed suspended.
 - Added [offline tests](phase4/README.md#v91-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v91-camera-checklist), progress chart and [eight screenshots](phase4/replay/v91-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V92 USB input registration and startup event
+
+- Startup signaled mask 0x4000 on first and repeat calls. The USB ready and reply checks still depended on separate register reads.
+- Added [offline tests](phase4/README.md#v92-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v92-camera-checklist), progress chart and [eight screenshots](phase4/replay/v92-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

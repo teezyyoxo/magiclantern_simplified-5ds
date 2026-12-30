@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V92 USB input registration and startup event
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v92-camera-checklist) · [8 simulator screenshots](replay/v92-display-observations.md)
+
+**Startup signaled mask 0x4000 on first and repeat calls. The USB ready and reply checks still depended on separate register reads.**
+
+### Which source supplies the ready bit?
+
+The startup routine uses a one-time word at `0x4554`. With that word clear it stores the input pointer `0xD20B0050` and parameters 49 and 25 before checking the result of the first initialization service. The test uses a sentinel of 9 in the auxiliary state to distinguish an actual clear from an unchanged word.
+
+| First service result | USB driver initializer called | Auxiliary state | Startup event |
+| --- | --- | ---: | --- |
+| 0 | Yes | 0 | 0x4000 |
+| 1 | No | 9 | 0x4000 |
+| Repeat after either | No | Preserved from first call | 0x4000 |
+
+The subsequent call bypassed registration and went straight to the event service. The input getter still returned the stored pointer.
+
+### Separate flag checks
+
+With a one-sample poll, a zero read of logical register 24 failed both mask checks. Supplying the selected bit passed each one. Startup can issue an event with the same numeric value as the ready mask without supplying any register sample in this path. Whether another component changes the register in response remains open.
+
+### V92 validation
+
+Each pass verified 64 menu starts. Each pass observed 128 initial registrations, 128 repeat signals and 512 separate flag reads. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v92-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v92-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v92-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v92-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_line_selection.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V92 camera checklist
+
+- [x] Check the startup event and repeated USB input registration against the flag reader.
+- [x] Compare both initialization outcomes and event-only repeat calls.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Test input changes during the full status routine and the last accepted read on each retry.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V91 immediate USB caller dispatch
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v91-camera-checklist) · [8 simulator screenshots](replay/v91-display-observations.md)

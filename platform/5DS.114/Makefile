@@ -1000,3 +1000,8 @@ prism-v90-test:
 .PHONY: prism-v91-test
 prism-v91-test:
 	python3 -B phase4/test_startup_usb_immediate.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V92 USB input registration and startup event
+.PHONY: prism-v92-test
+prism-v92-test:
+	python3 -B phase4/test_startup_usb_line_selection.py "$(PRISM_V33_OUT)" "$(ROM)"
