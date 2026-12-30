@@ -979,3 +979,8 @@ prism-v86-test:
 .PHONY: prism-v87-test
 prism-v87-test:
 	python3 -B phase4/test_startup_usb_setup_blocks.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V88 USB flag samples and controller history
+.PHONY: prism-v88-test
+prism-v88-test:
+	python3 -B phase4/test_startup_usb_setup_sources.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V88 USB flag samples and controller history
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v88-camera-checklist) · [8 simulator screenshots](replay/v88-display-observations.md)
+
+**With the simulated return port held unchanged across missed interrupts, both USB flag checks could pass on an earlier register 13 value. The hardware source of either flag remains open.**
+
+### Where the flag values came from
+
+The replay connects the final register 13 read and write of the transmit path to the status request through the same controller worker. The logical addresses translate to bus registers `0x8E` and `0x99`. The worker extracts the 16-bit result from bits 8 through 23 of its input port for a read. The write descriptor skips that extraction.
+
+Two controls supplied fresh values of `0x4000` and `0x2000` on the corresponding flag reads. Both a normal interrupt and an error interrupt with those values led to the same samples at the caller. The error path also logged its diagnostic.
+
+### Holding the simulated port unchanged
+
+The other four cases withhold eight interrupts each. These are the transmit tail write, the first read of each flag and the five writes between the polls. Each missing interrupt uses the V76 timeout return and leaves the simulated return port alone. A retry gets a fresh interrupt. The later status words are supplied independently.
+
+| Prior register 13 value | Ready samples | Reply samples |
+| --- | --- | --- |
+| `0` | 0, 0x4000 | 0x4000, 0x2000 |
+| `0x2000` | 0x2000, 0x4000 | 0x4000, 0x2000 |
+| `0x4000` | 0x4000 | 0x4000, 0x2000 |
+| `0x6000` | 0x6000 | 0x6000 |
+
+In the last case neither poll needed a second sample. The replay accounts for both apparent flags without observing a new transition in register 24. It does not show that a real controller retains data on these operations, that register 13 normally contains either bit, or that the device would generate this sequence.
+
+### V88 validation
+
+Each pass verified 64 menu starts. Each pass checked 384 status decisions. The worker verified the translated register, command, callback value and interrupt count. All cases ended with a supplied valid status of 2. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v88-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v88-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v88-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v88-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_setup_sources.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V88 camera checklist
+
+- [x] Distinguish newly supplied flag samples from retained data through the queued controller worker.
+- [x] Run both flag polls with successful and error interrupts and four prior halfwords under missing interrupts.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Measure the sleep requests across successive channel waits in one message 24 without charging time for individual reads.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V87 USB block queues and callback waits
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v87-camera-checklist) · [8 simulator screenshots](replay/v87-display-observations.md)

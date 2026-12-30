@@ -908,3 +908,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both setup block wrappers used the same queue and event bit. The receive wait requested 60,000 ms and the transmit wait passed zero. Neither callback signaled the manager directly.
 - Added [offline tests](phase4/README.md#v87-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v87-camera-checklist), progress chart and [eight screenshots](phase4/replay/v87-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V88 USB flag samples and controller history
+
+- With the simulated return port held unchanged across missed interrupts, both USB flag checks could pass on an earlier register 13 value. The hardware source of either flag remains open.
+- Added [offline tests](phase4/README.md#v88-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v88-camera-checklist), progress chart and [eight screenshots](phase4/replay/v88-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
