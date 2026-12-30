@@ -1377,3 +1377,8 @@ prism-v165-test:
 .PHONY: prism-v166-test
 prism-v166-test:
 	python3 -B phase4/test_startup_usb_boot_late.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V167 Stage completion after a rejected post
+.PHONY: prism-v167-test
+prism-v167-test:
+	python3 -B phase4/test_startup_usb_boot_publish.py "$(PRISM_V33_OUT)" "$(ROM)"

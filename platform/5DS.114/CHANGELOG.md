@@ -1382,3 +1382,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both orders posted stage 4 exactly once. A duplicate of either bit returned 3.
 - Added [offline tests](phase4/README.md#v166-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v166-camera-checklist), progress chart and [eight screenshots](phase4/replay/v166-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V167 Stage completion after a rejected post
+
+- When the post returned 9 the pending mask stayed empty. Repeating either event returned 3 without another post.
+- Added [offline tests](phase4/README.md#v167-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v167-camera-checklist), progress chart and [eight screenshots](phase4/replay/v167-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
