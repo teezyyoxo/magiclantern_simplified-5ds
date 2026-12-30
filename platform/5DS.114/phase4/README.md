@@ -2,6 +2,45 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V186 Client cleanup during suspended setup
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v186-camera-checklist) · [8 simulator screenshots](replay/v186-display-observations.md)
+
+**Releasing the client restored the default callbacks. The selector stayed 2 with mode and USB progress zero, and setup remained suspended.**
+
+The worker processed the posted stop. The replay continued the actual close on its saved stack and paused before FE572408. The client pointer and marker cleared. The USB registration slots matched their defaults and one completion remained.
+
+Both wake requests and four scheduler checks preceded explicit resume. The original setup caller and poster remained suspended at those checks.
+
+### V186 validation
+
+Each pass verified 64 menu starts and 4 worker starts. The replay checked 4 client releases with 8 task wakes before explicit resume per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v186-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v186-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v186-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v186-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_clean.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V186 camera checklist
+
+- [x] Continue V160 through client cleanup before the alternate call.
+- [x] Compare the marker, client pointer, callback defaults and pending signal.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the alternate selection during suspension.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V185 Client dispatch between publication stores
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v185-camera-checklist) · [8 simulator screenshots](replay/v185-display-observations.md)

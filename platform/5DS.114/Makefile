@@ -1472,3 +1472,8 @@ prism-v184-test:
 .PHONY: prism-v185-test
 prism-v185-test:
 	python3 -B phase4/test_startup_usb_source_lock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V186 Client cleanup during suspended setup
+.PHONY: prism-v186-test
+prism-v186-test:
+	python3 -B phase4/test_startup_usb_recovery_clean.py "$(PRISM_V33_OUT)" "$(ROM)"
