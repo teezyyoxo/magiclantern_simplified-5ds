@@ -902,3 +902,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The full setup replay requested 295 block services and 335 register accesses. A valid final status still signaled completion after any one of three controlled transfer stops.
 - Added [offline tests](phase4/README.md#v86-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v86-camera-checklist), progress chart and [eight screenshots](phase4/replay/v86-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V87 USB block queues and callback waits
+
+- Both setup block wrappers used the same queue and event bit. The receive wait requested 60,000 ms and the transmit wait passed zero. Neither callback signaled the manager directly.
+- Added [offline tests](phase4/README.md#v87-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v87-camera-checklist), progress chart and [eight screenshots](phase4/replay/v87-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

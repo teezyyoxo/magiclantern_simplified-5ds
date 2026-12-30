@@ -974,3 +974,8 @@ prism-v85-test:
 .PHONY: prism-v86-test
 prism-v86-test:
 	python3 -B phase4/test_startup_usb_setup_chain.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V87 USB block queues and callback waits
+.PHONY: prism-v87-test
+prism-v87-test:
+	python3 -B phase4/test_startup_usb_setup_blocks.py "$(PRISM_V33_OUT)" "$(ROM)"
