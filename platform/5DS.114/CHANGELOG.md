@@ -824,3 +824,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The direct channel change belongs to a Ceres job completion. Submitting the job leaves it pending. With a matching record, explicit completion sends two pairs of manager messages around a sleep request.
 - Added [offline tests](phase4/README.md#v73-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v73-camera-checklist), progress chart and [eight screenshots](phase4/replay/v73-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V74 channel delivery during a USB wait
+
+- Four channel messages could queue while the USB sender held the manager lock. A timely USB completion let the manager drain them. After suspension, the same messages and a late completion left the sender stopped until explicit resume.
+- Added [offline tests](phase4/README.md#v74-validation) with 80 starts per pass. Updated the [checklist](phase4/README.md#v74-camera-checklist), progress chart and [eight screenshots](phase4/replay/v74-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

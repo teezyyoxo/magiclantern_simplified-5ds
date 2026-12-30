@@ -2,6 +2,87 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V74 channel delivery during a USB wait
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v74-camera-checklist) · [8 simulator screenshots](replay/v74-display-observations.md)
+
+**Four channel messages could queue while the USB sender held the manager lock. A timely USB completion let the manager drain them. After suspension, the same messages and a late completion left the sender stopped until explicit resume.**
+
+### What can release the manager
+
+The V73 completion now runs through the installed listener, the manager queue and its worker. The test starts with the manager processing message 4. It acquires the selector, sends USB request 24 and holds the manager lock across the wait. A supplied Ceres job completion finds a record with mask 16. It posts message 2 for channel 1 and then 0, requests a 1,000 ms sleep, then posts message 1 for channel 1 and then 0. Each packet has its own storage.
+
+| Supplied schedule | Observation before dispatch | Outcome |
+| --- | --- | --- |
+| USB setup finished, run manager between pairs | Two messages, then two more | The manager consumed the pairs in order. |
+| USB setup finished, defer both pairs | Four messages together | The same sequence and final state. |
+| Sender waiting, channel posts 1,001 ms and 1 ms before deadline | Four messages pending. The USB wait and manager lock remain in place. | USB worker completed request 24 with 1 ms left. The wait returned 0. The manager released the lock and drained the queue. No completion remained. |
+| Timer expired, sender suspended, USB worker finished, then channel posts | Four messages pending. The sender still holds the manager lock and one USB completion remains. | Checks at 1, 15 and 180 simulated seconds after expiry left the messages queued. The explicit resume control let the manager finish setup and drain them. One USB completion **still remained**. |
+
+The USB wait and the selector are separate. While the sender was suspended the manager had released the setup envelope but still held its payload. Neither half of the channel pair completed setup. After dispatch, all five envelopes and their payloads had been released. The four channel turns took selector depth through 1, 2, 2 and 1. No second selector request was needed. Mode 2 and the registered timer were present after setup returned.
+
+The simulated clock advances at chosen points. A real startup sequence could differ. In particular, the repeated diagnostic is present before the USB wait in the suspension case. The test does not establish that the same tasks and timing occur on a camera.
+
+### V71 through V74 at a glance
+
+| Report and screenshots | Starts per pass | What changed |
+| --- | ---: | --- |
+| [V71](replay/v71-display-observations.md) | 64 | The first matching slot owns initial and later notifications. |
+| [V72](replay/v72-display-observations.md) | 64 | The active key gates acknowledgment. The two methods handle the copied value differently. |
+| [V73](replay/v73-display-observations.md) | 64 | The channel change follows a supplied Ceres job completion. Submitting the job alone leaves it linked. |
+| [V74](replay/v74-display-observations.md) | 80 | A held manager lock can coexist with four queued messages and one pending USB completion. |
+
+Across four rounds, 272 starts per pass included 256 menu checks. Three passes yielded 816 starts and 768 verified menus. The galleries each keep eight menu captures. The screenshots verify stable display pixels. The worker assertions establish the state changes.
+
+### Camera readiness review
+
+| Evidence | Decision for a future test |
+| --- | --- |
+| V7b and V7c | The retained packages still converge in the offline restart comparison over three memory fill patterns. The original V7b card bytes are unknown. Keep V7b retired. No evidence links this USB scenario to the recorded hang. |
+| V8a and V8b | Both retained marker tests passed their loader, task and negative controls offline. The V8b power-on recording supports the five pulses. Task reclamation, repeatability, later stock behavior and a clean shutdown still need separate evidence. |
+| Startup map | The private zero-based import recorded one candidate. Both address views explain relative branches. The FE view alone resolves the checked absolute FE destinations. Five service veneers reach the expected copied RAM. Physical aliasing, lifetime of owned memory, earlier bootloader RAM and peer behavior remain open. |
+| Recovery | No independent resume was observed in this schedule. Physical watchdog behavior was outside the test. A queued Ceres operation cannot be counted as a proven recovery mechanism. |
+
+To repeat the retained build comparisons locally, use the private build archive and ROM from `platform/5DS.114`. The tests read the packages and run simulated controls. They do not produce a card image.
+
+```sh
+python3 -B phase4/test_v7bc.py build "$ROM"
+python3 -B phase4/test_v8a.py build/prism-v8a "$ROM"
+python3 -B phase4/test_v8a.py build/prism-v8b "$ROM" --v8b
+```
+
+The phase checklist moved from 123 of 167 at V70 to 131 of 171 at V74. Four investigation steps and four existing mapping items were completed. Forty items remain open. Before reconsidering hardware, the project still needs an independent review of the mapping and recovery evidence, a compatible minimal build with verified provenance, and an owner-approved plan for startup, abort and stock-operation checks. No new camera package was made.
+
+### V74 validation
+
+Each pass verified 64 menu starts and 16 worker starts. The menu cases ran both the V72 packet checks and the V73 job checks. Four worker schedules each covered both heaps under separate and combined sampling. They produced 64 channel deliveries. Four blocked senders returned with timely completions and four suspended senders required explicit resume in the test. The separate mapping test reproduced both address views on all three passes. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v74-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v74-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v74-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v74-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_channel_schedule.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_address_views.py build/prism-v33 "$ROM"
+```
+
+### V74 camera checklist
+
+- [x] Run channel delivery through the live simulated manager before the deadline and after suspension, with the lock, worker and pending count checked together.
+- [x] Compare both active queue schedules and verify the full ROM import, instruction transition, address references and three RAM copies.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the live origin of the manager setup request and whether its actual task can reach the 15-second deadline. Compare first and repeat diagnostic handling. Seek independent resume or reset evidence and a second mapping review.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V73 Ceres request and completion timing
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v73-camera-checklist) · [8 simulator screenshots](replay/v73-display-observations.md)

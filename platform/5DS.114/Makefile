@@ -906,3 +906,9 @@ prism-v72-test:
 .PHONY: prism-v73-test
 prism-v73-test:
 	python3 -B phase4/test_startup_usb_ceres_job.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V74 channel delivery during a USB wait
+.PHONY: prism-v74-test
+prism-v74-test:
+	python3 -B phase4/test_startup_usb_channel_schedule.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_address_views.py "$(PRISM_V33_OUT)" "$(ROM)"
