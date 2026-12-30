@@ -1282,3 +1282,8 @@ prism-v146-test:
 .PHONY: prism-v147-test
 prism-v147-test:
 	python3 -B phase4/test_startup_usb_pair_event.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V148 USB registration after a completed stop
+.PHONY: prism-v148-test
+prism-v148-test:
+	python3 -B phase4/test_startup_usb_pair_restore.py "$(PRISM_V33_OUT)" "$(ROM)"

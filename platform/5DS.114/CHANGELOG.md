@@ -1268,3 +1268,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The command 23 worker completed before client cleanup. Neither registered row changed during that worker turn.
 - Added [offline tests](phase4/README.md#v147-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v147-camera-checklist), progress chart and [eight screenshots](phase4/replay/v147-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V148 USB registration after a completed stop
+
+- The next open used a new client, installed both rows and issued command 22 after either preceding close sequence.
+- Added [offline tests](phase4/README.md#v148-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v148-camera-checklist), progress chart and [eight screenshots](phase4/replay/v148-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
