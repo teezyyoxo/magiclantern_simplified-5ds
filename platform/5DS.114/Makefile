@@ -1462,3 +1462,8 @@ prism-v182-test:
 .PHONY: prism-v183-test
 prism-v183-test:
 	python3 -B phase4/test_startup_usb_source_caller.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V184 Client dispatch after publication
+.PHONY: prism-v184-test
+prism-v184-test:
+	python3 -B phase4/test_startup_usb_source_notify.py "$(PRISM_V33_OUT)" "$(ROM)"

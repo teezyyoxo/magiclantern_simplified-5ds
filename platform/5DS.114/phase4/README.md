@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V184 Client dispatch after publication
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v184-camera-checklist) · [8 simulator screenshots](replay/v184-display-observations.md)
+
+**The same packets opened a USB client and posted command 22 after selector publication and before timer registration.**
+
+Only the client turn moved relative to V183. The manager released the driver and published selector 2 before the client ran. The client used handle 42, posted 22 and enabled after a supplied successful wait. The timer slot was still zero until the manager continued.
+
+### V184 validation
+
+Each pass verified 64 menu starts. The replay checked 64 published client opens before the manager timer was armed per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v184-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v184-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v184-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v184-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_source_notify.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V184 camera checklist
+
+- [x] Move packet consumption past the selector and mode writes.
+- [x] Check the driver handle, command and timer ordering.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Separate the selector write from the mode write.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V183 Client dispatch before driver release
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v183-camera-checklist) · [8 simulator screenshots](replay/v183-display-observations.md)

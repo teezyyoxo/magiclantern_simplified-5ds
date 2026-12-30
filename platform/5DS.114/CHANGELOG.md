@@ -1484,3 +1484,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Running the client before driver release reached diagnostic 0x52C with no published object. Continuing the manager then published 2.
 - Added [offline tests](phase4/README.md#v183-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v183-camera-checklist), progress chart and [eight screenshots](phase4/replay/v183-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V184 Client dispatch after publication
+
+- The same packets opened a USB client and posted command 22 after selector publication and before timer registration.
+- Added [offline tests](phase4/README.md#v184-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v184-camera-checklist), progress chart and [eight screenshots](phase4/replay/v184-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
