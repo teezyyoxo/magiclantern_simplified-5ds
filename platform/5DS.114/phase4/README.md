@@ -2,6 +2,52 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V198 Manager state during the timer retry
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v198-camera-checklist) · [8 simulator screenshots](replay/v198-display-observations.md)
+
+**Message 8 checked the manager state after the requested 100 ms sleep. Only final state 2 led to a repost.**
+
+The test held the decision result at 1, the secondary gate at zero and the USB selector at 2. It supplied a state change at the sleep service and followed the handler into the real submission wrappers when the post was taken.
+
+| State before sleep | State at return | New message 8 |
+| --- | --- | --- |
+| 1 | 2 | Yes |
+| 2 | 1 | No |
+| 2 | 2 | Yes |
+| 1 | 1 | No |
+
+Every call returned the same manager slot value. The manager field at offset 12 determined the repost on this path, independently of the fixed USB selector. No new setup dispatch or task resume call appeared in this handler trace.
+
+### V198 validation
+
+Each pass verified 64 menu starts. The replay checked 256 message 8 decisions with 128 changes of state during the sleep per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v198-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v198-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v198-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v198-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_idle.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V198 camera checklist
+
+- [x] Change the manager state at the sleep boundary.
+- [x] Compare both changes with two unchanged states while holding the USB selection fixed.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check timer registration and queue delivery after explicit resume in the suspended setup replay.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V197 Timer message delivery under queue pressure
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v197-camera-checklist) · [8 simulator screenshots](replay/v197-display-observations.md)

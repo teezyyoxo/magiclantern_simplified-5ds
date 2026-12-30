@@ -1532,3 +1532,8 @@ prism-v196-test:
 .PHONY: prism-v197-test
 prism-v197-test:
 	python3 -B phase4/test_startup_usb_recovery_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V198 Manager state during the timer retry
+.PHONY: prism-v198-test
+prism-v198-test:
+	python3 -B phase4/test_startup_usb_recovery_idle.py "$(PRISM_V33_OUT)" "$(ROM)"

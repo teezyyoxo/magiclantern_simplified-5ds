@@ -1568,3 +1568,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - When the first send failed, the timer path released the first envelope and submitted a replacement around the same message 8 payload.
 - Added [offline tests](phase4/README.md#v197-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v197-camera-checklist), progress chart and [eight screenshots](phase4/replay/v197-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V198 Manager state during the timer retry
+
+- Message 8 checked the manager state after the requested 100 ms sleep. Only final state 2 led to a repost.
+- Added [offline tests](phase4/README.md#v198-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v198-camera-checklist), progress chart and [eight screenshots](phase4/replay/v198-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
