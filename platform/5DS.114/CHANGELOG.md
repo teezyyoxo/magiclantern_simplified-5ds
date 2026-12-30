@@ -1352,3 +1352,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both initial callbacks ran with all four selector fields zero. The first ran before USB replaced its default handler.
 - Added [offline tests](phase4/README.md#v161-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v161-camera-checklist), progress chart and [eight screenshots](phase4/replay/v161-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V162 Startup event after cold USB registration
+
+- The caller posted event 0x4000 with the selector still zero on both success and error paths.
+- Added [offline tests](phase4/README.md#v162-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v162-camera-checklist), progress chart and [eight screenshots](phase4/replay/v162-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -1352,3 +1352,8 @@ prism-v160-test:
 .PHONY: prism-v161-test
 prism-v161-test:
 	python3 -B phase4/test_startup_usb_boot_fields.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V162 Startup event after cold USB registration
+.PHONY: prism-v162-test
+prism-v162-test:
+	python3 -B phase4/test_startup_usb_boot_event.py "$(PRISM_V33_OUT)" "$(ROM)"
