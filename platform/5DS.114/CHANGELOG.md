@@ -1046,3 +1046,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Cold startup did not reproduce signal reuse. With delayed registration, command 22 took the pending signal only after explicit resume. In separate controls, commands 26 and 27 each left another signal without waking the original caller.
 - Added [offline tests](phase4/README.md#v110-validation) with 76 starts per pass. Updated the [checklist](phase4/README.md#v110-camera-checklist), progress chart and [eight screenshots](phase4/replay/v110-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V111 USB selector and mode releases
+
+- The release paths cleared the published mode but retained the selector. A separate setter wrote the selector alone.
+- Added [offline tests](phase4/README.md#v111-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v111-camera-checklist), progress chart and [eight screenshots](phase4/replay/v111-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

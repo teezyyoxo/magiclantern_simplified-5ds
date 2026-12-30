@@ -1097,3 +1097,8 @@ prism-v109-test:
 prism-v110-test:
 	python3 -B phase4/test_startup_usb_client_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_delayed_client.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V111 USB selector and mode releases
+.PHONY: prism-v111-test
+prism-v111-test:
+	python3 -B phase4/test_startup_usb_selector_store.py "$(PRISM_V33_OUT)" "$(ROM)"
