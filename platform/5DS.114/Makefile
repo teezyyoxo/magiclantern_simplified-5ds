@@ -1422,3 +1422,8 @@ prism-v174-test:
 .PHONY: prism-v175-test
 prism-v175-test:
 	python3 -B phase4/test_startup_usb_source_filter.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V176 Manager row conditions
+.PHONY: prism-v176-test
+prism-v176-test:
+	python3 -B phase4/test_startup_usb_source_deferral.py "$(PRISM_V33_OUT)" "$(ROM)"
