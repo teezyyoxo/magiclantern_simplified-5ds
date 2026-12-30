@@ -950,3 +950,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The flag poll saw the value present at the controller load. A change before the callback but after that load did not change the result.
 - Added [offline tests](phase4/README.md#v94-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v94-camera-checklist), progress chart and [eight screenshots](phase4/replay/v94-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V95 late controller interrupts and flag delivery
+
+- An interrupt before the return-port load could still change the reported flag after the wait failed. A later error could leave the controller error word set.
+- Added [offline tests](phase4/README.md#v95-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v95-camera-checklist), progress chart and [eight screenshots](phase4/replay/v95-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

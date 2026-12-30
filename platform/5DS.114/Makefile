@@ -1015,3 +1015,8 @@ prism-v93-test:
 .PHONY: prism-v94-test
 prism-v94-test:
 	python3 -B phase4/test_startup_usb_flag_interleave.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V95 late controller interrupts and flag delivery
+.PHONY: prism-v95-test
+prism-v95-test:
+	python3 -B phase4/test_startup_usb_delayed_reply.py "$(PRISM_V33_OUT)" "$(ROM)"
