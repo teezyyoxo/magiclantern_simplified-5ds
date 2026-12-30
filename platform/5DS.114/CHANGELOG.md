@@ -974,3 +974,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Registration installed two reply handlers. Reply 13 cleared two client words even with an inactive owner. Cleanup restored both default handlers.
 - Added [offline tests](phase4/README.md#v98-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v98-camera-checklist), progress chart and [eight screenshots](phase4/replay/v98-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V99 USB client messages after a reply
+
+- With selector 2, reply 1 incremented a counter and sent client message 10. A failed post used a second service with the same buffer. Reply 13 reset the counter.
+- Added [offline tests](phase4/README.md#v99-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v99-camera-checklist), progress chart and [eight screenshots](phase4/replay/v99-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

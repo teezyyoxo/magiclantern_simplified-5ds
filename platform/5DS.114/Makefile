@@ -1035,3 +1035,8 @@ prism-v97-test:
 .PHONY: prism-v98-test
 prism-v98-test:
 	python3 -B phase4/test_startup_usb_resume_sources.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V99 USB client messages after a reply
+.PHONY: prism-v99-test
+prism-v99-test:
+	python3 -B phase4/test_startup_usb_reschedule.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V99 USB client messages after a reply
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v99-camera-checklist) · [8 simulator screenshots](replay/v99-display-observations.md)
+
+**With selector 2, reply 1 incremented a counter and sent client message 10. A failed post used a second service with the same buffer. Reply 13 reset the counter.**
+
+### Which message goes to the client?
+
+The owner is active. Its queue and pool services receive distinct handles. With the client gate at 9FBC cleared, the first reply 1 logged and returned without increasing the count. Enabling the gate changed the result.
+
+| Supplied selector | Reply | Count after delivery | Message |
+| --- | --- | --- | --- |
+| 2 | 1 three times | 1, 2, 3 | 10 each time |
+| 1 | 1 | 3 | 4 |
+| 1 | 13 | 0 | None |
+| 1 | 1 | 0 | 11 |
+
+The selector change deliberately keeps the original callback installed. This tests the branch at count 3 and the branch below it. Whether normal startup changes the selector in this order remains open.
+
+The send helper copied 36 bytes to the supplied pool buffer. The test checks the first word for message selection. On the second message 10, the first post returned 1. The fallback used the same queue handle and buffer with a third argument of zero. It returned success. The driver setup status remained 7. Delivery to the client queue alone does not establish what its consumer will do.
+
+### V99 validation
+
+Each pass verified 64 menu starts. Each pass delivered 448 replies and checked 320 client messages including 64 second attempts. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v99-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v99-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v99-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v99-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_reschedule.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V99 camera checklist
+
+- [x] Trace an active reply callback through client queue selection and the second post.
+- [x] Check the message number at the count threshold and after a reset.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Queue a notification on the expiry tick and check whether processing reply 13 lets the suspended setup caller continue.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V98 USB callback registration and cleanup
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v98-camera-checklist) · [8 simulator screenshots](replay/v98-display-observations.md)
