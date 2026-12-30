@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V71 channel record ownership and initial delivery
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v71-camera-checklist) · [8 simulator screenshots](replay/v71-display-observations.md)
+
+**Registration immediately delivers current values to the first matching slot. Repeating the same mask leaves the old callback and context in place. Removing the first match transfers the next notification to the next matching slot.**
+
+### Which callback receives the first value
+
+The test uses the methods at indices 69, 70 and 71 of the same table that dispatches the property messages. The allocation method reserves a 76-byte record and clears it. Registration writes a one-based slot number, mask, callback and context. It then reads three values from the current state and dispatches the selected bits in order. Delivery scans from the start for each bit.
+
+| Registration order, zero-based slots | Current value supplied | Destination observed |
+| --- | --- | --- |
+| Slot 9 accepts `0x51` | 11, 22, 33 for bits 1, 16, 64 | Slot 9 three times |
+| Slot 3 accepts `0x10` | 22 | Slot 3 |
+| Slot 5 accepts `0x11` | 11, 22 | Slot 5 for 11, **slot 3 for 22** |
+| Slot 3 repeats `0x10` with a different callback | No initial delivery | Result 1, original callback and context retained |
+
+For mask 16, the next deliveries went to slots 3, 5 and 9 as the earlier slots were removed. With all three removed there was no callback. Releasing an already removed record returned 1. A full table returned no record. After a supplied allocation failure at slot 3, the allocator continued to the next vacant slot, 5. Rebinding slot 3 from mask 16 to 64 stopped its mask 16 deliveries.
+
+### What this changes for startup
+
+A registration can produce a callback without a new peer update. Two records with the same bit can also have different effective owners as records are released. This is a reason to record the slots present at startup before inferring duplicate USB events from two subscriptions. The record callback takes a mask pointer and a value. The V70 direct helper uses a separate listener and a property structure. Its caller lies in a Ceres job handler, which still needs a separate trigger test.
+
+### V71 validation
+
+Each pass verified 64 menu starts. Across those starts the table admitted 768 allocations and 320 bindings. The test verified 512 initial deliveries and 256 subsequent callbacks, including their mask, value and context. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v71-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v71-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v71-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v71-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_record_owners.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V71 camera checklist
+
+- [x] Trace channel record creation, overlapping registrations, first delivery, replacement and release through the indexed handlers.
+- [x] Compare ten occupied slots, a failed allocation, duplicate masks, changed masks, repeated releases and callback arguments.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow queued paths 5 and 6 into their methods and check when the shared handle reaches acknowledgment. Trace the Ceres request that calls the direct listener.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V70 property producers and independent resumption
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v70-camera-checklist) · [8 simulator screenshots](replay/v70-display-observations.md)

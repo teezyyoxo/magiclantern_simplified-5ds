@@ -891,3 +891,8 @@ prism-v69-test:
 prism-v70-test:
 	python3 -B phase4/test_startup_usb_recovery_checks.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_usb_direct_listener.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V71 channel record ownership and initial delivery
+.PHONY: prism-v71-test
+prism-v71-test:
+	python3 -B phase4/test_startup_usb_record_owners.py "$(PRISM_V33_OUT)" "$(ROM)"

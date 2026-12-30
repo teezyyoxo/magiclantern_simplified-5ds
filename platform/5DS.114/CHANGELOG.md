@@ -806,3 +806,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Two property lists overlap. A separate helper requests a one-second pause between channel changes. In the replay, timer checks and a DMA wake left the USB sender suspended.
 - Added [offline tests](phase4/README.md#v70-validation) with 72 starts per pass. Updated the [checklist](phase4/README.md#v70-camera-checklist), progress chart and [eight screenshots](phase4/replay/v70-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V71 channel record ownership and initial delivery
+
+- Registration immediately delivers current values to the first matching slot. Repeating the same mask leaves the old callback and context in place. Removing the first match transfers the next notification to the next matching slot.
+- Added [offline tests](phase4/README.md#v71-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v71-camera-checklist), progress chart and [eight screenshots](phase4/replay/v71-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
