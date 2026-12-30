@@ -927,3 +927,9 @@ prism-v76-test:
 .PHONY: prism-v77-test
 prism-v77-test:
 	python3 -B phase4/test_startup_usb_nested_deadline.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V78 diagnostic queue progress and camera readiness
+.PHONY: prism-v78-test
+prism-v78-test:
+	python3 -B phase4/test_startup_usb_recovery_review.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_diagnostic_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"

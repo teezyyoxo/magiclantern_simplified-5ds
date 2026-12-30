@@ -848,3 +848,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A pending USB setup timed out in replay while every controller transfer succeeded. At exactly 15 seconds, the order of completion and timer service determined the outcome.
 - Added [offline tests](phase4/README.md#v77-validation) with 88 starts per pass. Updated the [checklist](phase4/README.md#v77-camera-checklist), progress chart and [eight screenshots](phase4/replay/v77-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V78 diagnostic queue progress and camera readiness
+
+- Freeing a diagnostic queue slot let the report finish. The USB caller then suspended. Draining the report and advancing the scheduler did not release setup.
+- Added [offline tests](phase4/README.md#v78-validation) with 76 starts per pass. Updated the [checklist](phase4/README.md#v78-camera-checklist), progress chart and [eight screenshots](phase4/replay/v78-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

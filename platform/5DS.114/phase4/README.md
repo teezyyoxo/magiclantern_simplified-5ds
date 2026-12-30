@@ -2,6 +2,87 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V78 diagnostic queue progress and camera readiness
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v78-camera-checklist) · [8 simulator screenshots](replay/v78-display-observations.md)
+
+**Freeing a diagnostic queue slot let the report finish. The USB caller then suspended. Draining the report and advancing the scheduler did not release setup.**
+
+### Does a diagnostic release the caller?
+
+Each setup used V77's 24 successful transfers at a supplied 626 ms each. The sender timed out. The driver left one token and the sender reached the registered diagnostic. The normal replay history already contains an earlier report. To compare the first-report path, the test explicitly clears its flag immediately before the USB diagnostic. This does not demonstrate a natural flag reset.
+
+| Prior report flag | Diagnostic queue | Result before the explicit resume control |
+| --- | --- | --- |
+| Set by earlier startup | No new report | Direct suspension. No diagnostic envelope needed. |
+| Cleared for comparison | One slot, empty | Posted error value 29 and queued message 14. The caller suspended. |
+| Cleared for comparison | One slot, full | Still blocked after 15 seconds. One supplied receive let the send finish. The same caller then suspended. |
+
+The property post is accepted at the service boundary. The diagnostic queue send and receive run through the kernel. In both first-report cases, a separate receive drained message 14 after suspension. It did not execute the message body. Four channel messages remained queued, the manager lock stayed held and the late USB token remained available.
+
+After those posts, the replay advanced by 1, 4,000, 15,000 and 180,000 ms in sequence. At each scheduler check both the startup poster and the setup caller remained suspended. There was no pending sender timer, registered alternate panic handler or setup continuation. Only the later explicit resume control let setup continue. These observations do not rule out an external supervisor.
+
+### Check the actual queue before interpreting pressure
+
+The separate startup test follows the diagnostic constructor through a request for **1,000 four-byte slots**, priority 31 and the message handler. The one-slot case above isolates blocking behavior. No evidence here places 1,000 messages in the live queue.
+
+A separate receive fixture supplies the checked envelope layout. Both dispatch states select the same message 14 handler and request a 50 ms sleep. Execution stops before the sleep or any subsequent device access. No diagnostic payload was sent to a device.
+
+### Independent recovery controls
+
+The earlier supervision test ran again with 9,180 modeled timer interrupts across 20 suspended startup cases. None produced startup progress. The separate reset replay passed 20 supplied reboot requests, 20 task exceptions, 20 interrupt exceptions and eight registered controls. The FileMgr comparison still required an explicit resume to continue. These are separate startup fixtures. They do not connect a hardware watchdog to the USB wait or observe a physical reboot.
+
+### Camera readiness review
+
+| Question | Evidence this round | Decision |
+| --- | --- | --- |
+| Can setup expire while transfers succeed? | Yes under V77's controlled timing. Physical flag persistence and latency remain unknown. | Keep open on hardware. |
+| Does the diagnostic independently recover setup? | A queue receive freed the send. The handler still suspended its caller. We observed no independent reset or watchdog action. | Keep recovery open. |
+| Did this explain V7b? | The saved V7b and V7c comparison converged after the cache call across three seeds. The original card file remains unverified. | No causal claim. Do not repeat V7b. |
+| What is the latest camera evidence? | The recorded V8b power-on marker remains the latest result. Its early and normal worker cases passed replay again. | No new camera trial. |
+
+The checklist counts completed investigations. It does not express the probability of a safe boot. Priority evidence for another review is a bounded delay or real timing trace for the flag source, an independently verified recovery path, and resolution of V7b with the exact test artifact accounted for.
+
+The recovery and historical comparisons used the retained local builds and the same private ROM as the replay.
+
+```sh
+python3 -B phase4/test_startup_supervision.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_reset.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_resume_control.py build/prism-v33 "$ROM"
+python3 -B phase4/test_v7bc.py build "$ROM"
+python3 -B phase4/test_v8a.py build/prism-v8b "$ROM" --v8b
+```
+
+### V78 validation
+
+Each pass verified 64 menu starts and 12 worker starts. The 12 worker starts comprised eight controlled first reports and four repeats. Four sends waited for space. The test checked 48 later scheduler observations before the explicit resume controls. The separate dispatch test matched on three runs, including both state entries and the 1,000-slot creation request. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v78-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v78-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v78-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v78-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_review.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_diagnostic_dispatch.py build/prism-v33 "$ROM"
+```
+
+### V78 camera checklist
+
+- [x] Compare first and repeated USB diagnostic paths and distinguish queue progress from independent recovery.
+- [x] Verify the requested queue size, both dispatch states, blocked send, envelope drain and 48 scheduler observations.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Establish the source and timing of the two USB flags and check the diagnostic worker after its first sleep for a verified recovery path.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V77 USB deadlines during successful transfers
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v77-camera-checklist) · [8 simulator screenshots](replay/v77-display-observations.md)
