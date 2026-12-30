@@ -1392,3 +1392,8 @@ prism-v168-test:
 .PHONY: prism-v169-test
 prism-v169-test:
 	python3 -B phase4/test_startup_usb_boot_retain.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V170 Stage five callback values
+.PHONY: prism-v170-test
+prism-v170-test:
+	python3 -B phase4/test_startup_usb_boot_select.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V170 Stage five callback values
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v170-camera-checklist) · [8 simulator screenshots](replay/v170-display-observations.md)
+
+**The callback cleared 0x200000 for 0 and 256. Value 255 left it pending.**
+
+Registration supplied the handle routine and notification routine together. The handle routine stored 88. Each delivery used that handle. Value 255 returned before the second service. The other two deliveries called the common event routine and left mask 0x9000. This distinguishes an exact word comparison from testing just the low byte.
+
+### V170 validation
+
+Each pass verified 64 menu starts. The replay checked 192 callback deliveries with 128 stage five bit clears per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v170-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v170-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v170-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v170-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_boot_select.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V170 camera checklist
+
+- [x] Check the setup and notification callbacks from stage four.
+- [x] Compare 0, 255 and 256 with both peer bits still pending.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Reorder the three final notifications.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V169 Stage four callback preparation
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v169-camera-checklist) · [8 simulator screenshots](replay/v169-display-observations.md)

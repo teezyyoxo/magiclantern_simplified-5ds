@@ -1400,3 +1400,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The selected handler reached callback setup after a service error and, conditionally, after an allocation report.
 - Added [offline tests](phase4/README.md#v169-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v169-camera-checklist), progress chart and [eight screenshots](phase4/replay/v169-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V170 Stage five callback values
+
+- The callback cleared 0x200000 for 0 and 256. Value 255 left it pending.
+- Added [offline tests](phase4/README.md#v170-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v170-camera-checklist), progress chart and [eight screenshots](phase4/replay/v170-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
