@@ -1112,3 +1112,8 @@ prism-v112-test:
 .PHONY: prism-v113-test
 prism-v113-test:
 	python3 -B phase4/test_startup_usb_selector_restore.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V114 USB callback teardown before reopen
+.PHONY: prism-v114-test
+prism-v114-test:
+	python3 -B phase4/test_startup_usb_selector_client.py "$(PRISM_V33_OUT)" "$(ROM)"

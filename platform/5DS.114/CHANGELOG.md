@@ -1064,3 +1064,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A marked client closing with a pending switch to driver 2 wrote selector 2 and posted another open. The current mode remained zero.
 - Added [offline tests](phase4/README.md#v113-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v113-camera-checklist), progress chart and [eight screenshots](phase4/replay/v113-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V114 USB callback teardown before reopen
+
+- All three closes restored the default callbacks before releasing the object. The queued reopen reached construction after both old buffers had been overwritten.
+- Added [offline tests](phase4/README.md#v114-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v114-camera-checklist), progress chart and [eight screenshots](phase4/replay/v114-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
