@@ -1357,3 +1357,8 @@ prism-v161-test:
 .PHONY: prism-v162-test
 prism-v162-test:
 	python3 -B phase4/test_startup_usb_boot_event.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V163 Repeated startup with a retained selector
+.PHONY: prism-v163-test
+prism-v163-test:
+	python3 -B phase4/test_startup_usb_boot_repeat.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -1358,3 +1358,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The caller posted event 0x4000 with the selector still zero on both success and error paths.
 - Added [offline tests](phase4/README.md#v162-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v162-camera-checklist), progress chart and [eight screenshots](phase4/replay/v162-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V163 Repeated startup with a retained selector
+
+- Re-entering startup after event publication posted the event again without changing the selector or repeating callback registration.
+- Added [offline tests](phase4/README.md#v163-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v163-camera-checklist), progress chart and [eight screenshots](phase4/replay/v163-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
