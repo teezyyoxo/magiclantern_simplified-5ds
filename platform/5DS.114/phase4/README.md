@@ -2,6 +2,64 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V73 Ceres request and completion timing
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v73-camera-checklist) · [8 simulator screenshots](replay/v73-display-observations.md)
+
+**The direct channel change belongs to a Ceres job completion. Submitting the job leaves it pending. With a matching record, explicit completion sends two pairs of manager messages around a sleep request.**
+
+### Where the channel pair comes from
+
+The V70 caller belongs to a Ceres job handler. The firmware labels the case as a request to reboot Ceres. The test checks three distinct steps, with no external device or transport.
+
+| Step | Input or condition | Observed result |
+| --- | --- | --- |
+| Registered operation callback | Supplied response result 0 or 2 | Calls the installed service with job 31 |
+| Same callback | Supplied result 1 or 3 | Calls the error helper and returns 1 |
+| Job admission | State query zero and override bit clear | Signals the supplied waiter and leaves the list empty |
+| Job admission | Nonzero query or bit 12 set | Links the job and attempts to allocate an eight-byte event |
+| Completion of job 31 | No record with mask 16 | Removes the job. No sleep or channel delivery |
+| Completion of job 31 | Slot 9 matches mask 16 | Removes the job. Posts message 2 to channels 1 and 0, requests 1,000 ms of sleep, then posts message 1 to channels 1 and 0 |
+
+The test checks both directions of the links with two outstanding jobs, then completes them in either order. A neighboring tag selected only at completion takes the waiter branch. With the matching record, the two job 31 completions each produce a channel pair regardless of which job completes first.
+
+### What happens without a reply
+
+The admitted job is linked before event allocation. A supplied allocation miss reaches a diagnostic log and leaves the job linked at return. When allocation succeeds the temporary event contains the job pointer and one copied word. Both supplied event-service results leave the job linked after the temporary storage is released. **The test supplies completion separately**, including after the allocation miss as a comparison. No automatic retry or eventual completion follows from these observations.
+
+### Relevance to camera testing
+
+The traced caller is a registered operation path. No observed link connects an ordinary startup timeout to that operation or to the later completion. A sleep request and four manager posts provide evidence of a channel transition. They give no evidence that a stalled USB task or the camera recovers independently.
+
+### V73 validation
+
+Each pass verified 64 menu starts. Per pass the test made 256 operation callback comparisons and supplied 1,792 completions including 128 neighboring-tag controls. It observed 832 sleep requests and 3,328 ordered manager posts. The first pass, repeat and checkout pass matched. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v73-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v73-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v73-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the test without saving screenshots.
+
+```sh
+make prism-v73-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ceres_job.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V73 camera checklist
+
+- [x] Separate the Ceres operation callback, job admission and job completion from the direct listener and its record lookup.
+- [x] Compare service return values, admission conditions, allocation failure, both completion orders and a neighboring job tag.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the Ceres completion through the manager queue while the USB sender is active, waiting or suspended. Compare the manager lock, pending count and selector state before and after explicit resume.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V72 queued property delivery and acknowledgment
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v72-camera-checklist) · [8 simulator screenshots](replay/v72-display-observations.md)

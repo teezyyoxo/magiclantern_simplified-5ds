@@ -901,3 +901,8 @@ prism-v71-test:
 .PHONY: prism-v72-test
 prism-v72-test:
 	python3 -B phase4/test_startup_usb_property_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V73 Ceres request and completion timing
+.PHONY: prism-v73-test
+prism-v73-test:
+	python3 -B phase4/test_startup_usb_ceres_job.py "$(PRISM_V33_OUT)" "$(ROM)"
