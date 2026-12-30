@@ -1202,3 +1202,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The interrupt handler acknowledged unmasked bit 28 and set its inhibit bit before posting event 2. A masked bit stayed pending in the replay.
 - Added [offline tests](phase4/README.md#v136-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v136-camera-checklist), progress chart and [eight screenshots](phase4/replay/v136-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V137 Alternate USB worker delivery
+
+- The worker copied the envelope fields before freeing it. With the channel active it dispatched the body and returned it to the packet pool.
+- Added [offline tests](phase4/README.md#v137-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v137-camera-checklist), progress chart and [eight screenshots](phase4/replay/v137-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2,6 +2,47 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V137 Alternate USB worker delivery
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v137-camera-checklist) · [8 simulator screenshots](replay/v137-display-observations.md)
+
+**The worker copied the envelope fields before freeing it. With the channel active it dispatched the body and returned it to the packet pool.**
+
+### What is still live during dispatch?
+
+The replay overwrote the 16-byte wrapper at release. The running worker still delivered event 2 with the original body address and length 28. At pool release the wrapper was overwritten and the body still contained event 2.
+
+Clearing the run flag during receive left the wrapper released but bypassed the dispatcher. No body release was observed by that return. In both cases bit 28 stayed masked at the simulated dispatch boundary.
+
+### V137 validation
+
+Each pass verified 64 menu starts. Each pass verified 128 receives with 64 normal deliveries and 64 stop controls. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v137-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v137-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v137-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v137-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_alt_pending.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V137 camera checklist
+
+- [x] Deliver the interrupt packet through the channel receive loop.
+- [x] Poison released storage and observe the stop check between receive and dispatch.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the copied state machine and verify which handler receives the group 4 event.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V136 Alternate USB interrupt masking
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v136-camera-checklist) · [8 simulator screenshots](replay/v136-display-observations.md)

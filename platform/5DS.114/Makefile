@@ -1227,3 +1227,8 @@ prism-v135-test:
 .PHONY: prism-v136-test
 prism-v136-test:
 	python3 -B phase4/test_startup_usb_alt_mask.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V137 Alternate USB worker delivery
+.PHONY: prism-v137-test
+prism-v137-test:
+	python3 -B phase4/test_startup_usb_alt_pending.py "$(PRISM_V33_OUT)" "$(ROM)"
