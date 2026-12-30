@@ -878,3 +878,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The diagnostic worker processed four records and returned to its queue after both normal and early wakes. The USB setup caller stayed suspended in all 12 worker runs.
 - Added [offline tests](phase4/README.md#v82-validation) with 76 starts per pass. Updated the [checklist](phase4/README.md#v82-camera-checklist), progress chart and [eight screenshots](phase4/replay/v82-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V83 USB setup wait batches
+
+- One setup wait can request 500 sleeps of 20 ms before returning failure. The full replay counted five million register reads and 10 seconds of requested sleep.
+- Added [offline tests](phase4/README.md#v83-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v83-camera-checklist), progress chart and [eight screenshots](phase4/replay/v83-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

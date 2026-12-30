@@ -954,3 +954,8 @@ prism-v81-test:
 prism-v82-test:
 	python3 -B phase4/test_startup_usb_recovery_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_setup_budget.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V83 USB setup wait batches
+.PHONY: prism-v83-test
+prism-v83-test:
+	python3 -B phase4/test_startup_usb_setup_poll.py "$(PRISM_V33_OUT)" "$(ROM)"
