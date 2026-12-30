@@ -1362,3 +1362,8 @@ prism-v162-test:
 .PHONY: prism-v163-test
 prism-v163-test:
 	python3 -B phase4/test_startup_usb_boot_repeat.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V164 USB status readback and selection gate
+.PHONY: prism-v164-test
+prism-v164-test:
+	python3 -B phase4/test_startup_usb_boot_gate.py "$(PRISM_V33_OUT)" "$(ROM)"
