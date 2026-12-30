@@ -1522,3 +1522,8 @@ prism-v194-test:
 .PHONY: prism-v195-test
 prism-v195-test:
 	python3 -B phase4/test_startup_usb_recovery_reopen.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V196 Manager timer at the second timeout
+.PHONY: prism-v196-test
+prism-v196-test:
+	python3 -B phase4/test_startup_usb_recovery_repeat.py "$(PRISM_V33_OUT)" "$(ROM)"

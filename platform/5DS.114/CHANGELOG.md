@@ -1556,3 +1556,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 24 reached its expiry diagnostic with no open posted or timer registered. The timer appeared after a supplied return.
 - Added [offline tests](phase4/README.md#v195-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v195-camera-checklist), progress chart and [eight screenshots](phase4/replay/v195-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V196 Manager timer at the second timeout
+
+- Status 1 led to a second wait on the same handle. Neither expiry had a new manager timer available.
+- Added [offline tests](phase4/README.md#v196-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v196-camera-checklist), progress chart and [eight screenshots](phase4/replay/v196-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
