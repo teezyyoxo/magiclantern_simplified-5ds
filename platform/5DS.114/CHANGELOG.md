@@ -1106,3 +1106,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The reply that reached the enabled client led to command 27 and a new close packet with target 1 at both pin levels.
 - Added [offline tests](phase4/README.md#v120-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v120-camera-checklist), progress chart and [eight screenshots](phase4/replay/v120-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V121 USB stop on the switch to selector 1
+
+- An active driver posted command 23 before the client changed the selector from 2 to 1. The inactive comparison skipped that wait.
+- Added [offline tests](phase4/README.md#v121-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v121-camera-checklist), progress chart and [eight screenshots](phase4/replay/v121-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

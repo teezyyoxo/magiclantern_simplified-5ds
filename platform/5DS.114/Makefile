@@ -1147,3 +1147,8 @@ prism-v119-test:
 .PHONY: prism-v120-test
 prism-v120-test:
 	python3 -B phase4/test_startup_usb_scan_consume.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V121 USB stop on the switch to selector 1
+.PHONY: prism-v121-test
+prism-v121-test:
+	python3 -B phase4/test_startup_usb_client_close.py "$(PRISM_V33_OUT)" "$(ROM)"
