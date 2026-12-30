@@ -1382,3 +1382,8 @@ prism-v166-test:
 .PHONY: prism-v167-test
 prism-v167-test:
 	python3 -B phase4/test_startup_usb_boot_publish.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V168 Stage four dispatch after USB registration
+.PHONY: prism-v168-test
+prism-v168-test:
+	python3 -B phase4/test_startup_usb_boot_rechoose.py "$(PRISM_V33_OUT)" "$(ROM)"
