@@ -1172,3 +1172,8 @@ prism-v124-test:
 .PHONY: prism-v125-test
 prism-v125-test:
 	python3 -B phase4/test_startup_usb_client_duplicate.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V126 USB command 22 completion after setup reuse
+.PHONY: prism-v126-test
+prism-v126-test:
+	python3 -B phase4/test_startup_usb_enable_credit.py "$(PRISM_V33_OUT)" "$(ROM)"

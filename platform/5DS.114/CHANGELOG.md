@@ -1136,3 +1136,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The client reached selector 2 again through a posted close and open. It issued a new command 22 because stopping USB had cleared its active word.
 - Added [offline tests](phase4/README.md#v125-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v125-camera-checklist), progress chart and [eight screenshots](phase4/replay/v125-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V126 USB command 22 completion after setup reuse
+
+- After enable took the late setup signal the worker processed 22 and left a new signal on the same semaphore.
+- Added [offline tests](phase4/README.md#v126-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v126-camera-checklist), progress chart and [eight screenshots](phase4/replay/v126-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
