@@ -1472,3 +1472,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With the driver already active and status 2 retained, the manager published USB without posting command 24. Configuration value 3 skipped publication.
 - Added [offline tests](phase4/README.md#v181-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v181-camera-checklist), progress chart and [eight screenshots](phase4/replay/v181-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V182 USB open before selector publication
+
+- The registered USB callback posted an open after the two cold closes while selector and mode were still zero. The timer call came later.
+- Added [offline tests](phase4/README.md#v182-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v182-camera-checklist), progress chart and [eight screenshots](phase4/replay/v182-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
