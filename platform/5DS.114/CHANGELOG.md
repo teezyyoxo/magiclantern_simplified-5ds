@@ -1586,3 +1586,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The manager and client both requested priority 25. Two close packets preceded the manager request.
 - Added [offline tests](phase4/README.md#v200-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v200-camera-checklist), progress chart and [eight screenshots](phase4/replay/v200-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V201 Manager queue and task creation
+
+- The manager requested a 1200 entry queue and a second store before creating the worker at priority 25.
+- Added [offline tests](phase4/README.md#v201-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v201-camera-checklist), progress chart and [eight screenshots](phase4/replay/v201-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -1547,3 +1547,8 @@ prism-v199-test:
 .PHONY: prism-v200-test
 prism-v200-test:
 	python3 -B phase4/test_startup_usb_manager_install.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V201 Manager queue and task creation
+.PHONY: prism-v201-test
+prism-v201-test:
+	python3 -B phase4/test_startup_usb_manager_job.py "$(PRISM_V33_OUT)" "$(ROM)"
