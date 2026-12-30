@@ -1502,3 +1502,8 @@ prism-v190-test:
 .PHONY: prism-v191-test
 prism-v191-test:
 	python3 -B phase4/test_startup_usb_recovery_post.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V192 Alternate registrations at client release
+.PHONY: prism-v192-test
+prism-v192-test:
+	python3 -B phase4/test_startup_usb_recovery_early.py "$(PRISM_V33_OUT)" "$(ROM)"
