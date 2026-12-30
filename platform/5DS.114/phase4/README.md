@@ -2,6 +2,52 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V135 Alternate USB interrupt event selection
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v135-camera-checklist) · [8 simulator screenshots](replay/v135-display-observations.md)
+
+**The top byte of the pending word selects events 0 through 3. Bit 28 produces group 4 event 2 before the client notifications.**
+
+### Which input posts the alternate event?
+
+| Bit | Group 4 event |
+| ---: | ---: |
+| 25 | 0 |
+| 24 | 1 |
+| 28 | 2 |
+| 30 | 3 |
+
+The combined word posted those records in table order. Each had six zero or group fields followed by its event number. Bit 28 also called the client service with handle 42 after the post. Bit 27 took a separate client path. The three auxiliary client slots were empty.
+
+### V135 validation
+
+Each pass verified 64 menu starts. The 576 routes produced 128 event 2 records on the main channel. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v135-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v135-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v135-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v135-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_alt_source.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V135 camera checklist
+
+- [x] Map the high byte to group 4 event packets.
+- [x] Compare the eight individual inputs with the combined input and verify all record words.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the interrupt filter with the event masked and unmasked.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V134 Alternate USB queue ownership
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v134-camera-checklist) · [8 simulator screenshots](replay/v134-display-observations.md)

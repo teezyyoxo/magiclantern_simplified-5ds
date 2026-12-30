@@ -1190,3 +1190,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A rejected send released the 16-byte wrapper. The separate 28-byte record remained with the caller at the return boundary.
 - Added [offline tests](phase4/README.md#v134-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v134-camera-checklist), progress chart and [eight screenshots](phase4/replay/v134-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V135 Alternate USB interrupt event selection
+
+- The top byte of the pending word selects events 0 through 3. Bit 28 produces group 4 event 2 before the client notifications.
+- Added [offline tests](phase4/README.md#v135-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v135-camera-checklist), progress chart and [eight screenshots](phase4/replay/v135-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

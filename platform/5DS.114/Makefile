@@ -1217,3 +1217,8 @@ prism-v133-test:
 .PHONY: prism-v134-test
 prism-v134-test:
 	python3 -B phase4/test_startup_usb_alt_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V135 Alternate USB interrupt event selection
+.PHONY: prism-v135-test
+prism-v135-test:
+	python3 -B phase4/test_startup_usb_alt_source.py "$(PRISM_V33_OUT)" "$(ROM)"
