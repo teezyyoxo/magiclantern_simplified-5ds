@@ -1437,3 +1437,8 @@ prism-v177-test:
 .PHONY: prism-v178-test
 prism-v178-test:
 	python3 -B phase4/test_startup_usb_source_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V179 Setup transition request and reversal
+.PHONY: prism-v179-test
+prism-v179-test:
+	python3 -B phase4/test_startup_usb_source_route.py "$(PRISM_V33_OUT)" "$(ROM)"
