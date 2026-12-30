@@ -1272,3 +1272,8 @@ prism-v144-test:
 .PHONY: prism-v145-test
 prism-v145-test:
 	python3 -B phase4/test_startup_usb_pair_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V146 USB callback rows during ordinary close
+.PHONY: prism-v146-test
+prism-v146-test:
+	python3 -B phase4/test_startup_usb_pair_unregister.py "$(PRISM_V33_OUT)" "$(ROM)"

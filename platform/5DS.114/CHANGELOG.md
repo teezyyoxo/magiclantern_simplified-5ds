@@ -1256,3 +1256,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both installed rows sent message 5 with the supplied argument. Clearing the owner gate suppressed delivery.
 - Added [offline tests](phase4/README.md#v145-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v145-camera-checklist), progress chart and [eight screenshots](phase4/replay/v145-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V146 USB callback rows during ordinary close
+
+- The ordinary close restored the completion callback and row 1. Row 2 remained unchanged at the observed return.
+- Added [offline tests](phase4/README.md#v146-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v146-camera-checklist), progress chart and [eight screenshots](phase4/replay/v146-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
