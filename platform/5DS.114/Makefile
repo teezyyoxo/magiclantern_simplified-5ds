@@ -1046,3 +1046,8 @@ prism-v99-test:
 prism-v100-test:
 	python3 -B phase4/test_startup_usb_cutover.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_client_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V101 USB client startup object check
+.PHONY: prism-v101-test
+prism-v101-test:
+	python3 -B phase4/test_startup_usb_client_gate.py "$(PRISM_V33_OUT)" "$(ROM)"
