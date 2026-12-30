@@ -1316,3 +1316,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Stop cleared activity before the send. A rejection freed the message and still reached the wait. A repeat stop skipped the post in all four comparisons.
 - Added [offline tests](phase4/README.md#v155-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v155-camera-checklist), progress chart and [eight screenshots](phase4/replay/v155-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V156 USB client state at the stop diagnostic
+
+- The stop diagnostic saw USB selected and the client still published with driver activity already clear. Both post outcomes reached the same boundary.
+- Added [offline tests](phase4/README.md#v156-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v156-camera-checklist), progress chart and [eight screenshots](phase4/replay/v156-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

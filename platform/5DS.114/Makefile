@@ -1322,3 +1322,8 @@ prism-v154-test:
 .PHONY: prism-v155-test
 prism-v155-test:
 	python3 -B phase4/test_startup_usb_stop_event.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V156 USB client state at the stop diagnostic
+.PHONY: prism-v156-test
+prism-v156-test:
+	python3 -B phase4/test_startup_usb_stop_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
