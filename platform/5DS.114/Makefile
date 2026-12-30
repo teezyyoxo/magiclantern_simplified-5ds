@@ -1076,3 +1076,8 @@ prism-v105-test:
 .PHONY: prism-v106-test
 prism-v106-test:
 	python3 -B phase4/test_startup_usb_client_switch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V107 USB command 26 and client status timing
+.PHONY: prism-v107-test
+prism-v107-test:
+	python3 -B phase4/test_startup_usb_driver_cycle.py "$(PRISM_V33_OUT)" "$(ROM)"

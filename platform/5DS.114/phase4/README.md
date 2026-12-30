@@ -2,6 +2,52 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V107 USB command 26 and client status timing
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v107-camera-checklist) · [8 simulator screenshots](replay/v107-display-observations.md)
+
+**When command 26 ran first, the client saw status 1 and sent command 27. When the wait returned early, the client used the previous status 2 and kept that decision after the update.**
+
+### What does the client read when the wait returns?
+
+After the V103 open and enable sequence, the client receives message 11. The driver wrapper sends command 26. The replay pauses at the wait with the previous status set to 2. The worker receives and releases the actual command buffer and eventually samples status 1 in both orders.
+
+| Worker runs | Status at client read | Next action | Client words at 9FC4 and 9FC8 |
+| --- | ---: | --- | --- |
+| Before wait return | 1 | Send 27 and wait | 0, 1 |
+| After client returns to receive | 2 | Call FE310CDA | 1, 2 |
+
+The client reads the shared status after the wait. The later command 26 completion updated the driver word but did not revise the client decision already made. The early return here is supplied to isolate the two branches. The arrival of message 11 after a selector change is still conditional.
+
+### V107 validation
+
+Each pass verified 64 menu starts. Each pass ran command 26 through the worker 128 times, split equally between both schedules. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v107-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v107-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v107-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v107-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_driver_cycle.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V107 camera checklist
+
+- [x] Compare command 26 dispatch before and after the client status read.
+- [x] Check the next command and the two client state words after a late worker update.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Test command 27 on both input levels and follow the resulting client message.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V106 Cold USB registration from initialized data
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v106-camera-checklist) · [8 simulator screenshots](replay/v106-display-observations.md)

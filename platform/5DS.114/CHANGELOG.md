@@ -1022,3 +1022,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both driver states started at zero and remained zero through registration. The two immediate callbacks produced close packets. Neither opened the client.
 - Added [offline tests](phase4/README.md#v106-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v106-camera-checklist), progress chart and [eight screenshots](phase4/replay/v106-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V107 USB command 26 and client status timing
+
+- When command 26 ran first, the client saw status 1 and sent command 27. When the wait returned early, the client used the previous status 2 and kept that decision after the update.
+- Added [offline tests](phase4/README.md#v107-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v107-camera-checklist), progress chart and [eight screenshots](phase4/replay/v107-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
