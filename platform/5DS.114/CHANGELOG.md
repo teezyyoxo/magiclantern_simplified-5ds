@@ -1034,3 +1034,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 27 signaled on either input level. A successful client wait led to message 3 even when the worker ran later. The setup status stayed at 2.
 - Added [offline tests](phase4/README.md#v108-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v108-camera-checklist), progress chart and [eight screenshots](phase4/replay/v108-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V109 USB state delivery across a suspended caller
+
+- With both callbacks installed before timeout, the two initial close packets were the only client posts until explicit resume. The late completion stayed pending.
+- Added [offline tests](phase4/README.md#v109-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v109-camera-checklist), progress chart and [eight screenshots](phase4/replay/v109-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

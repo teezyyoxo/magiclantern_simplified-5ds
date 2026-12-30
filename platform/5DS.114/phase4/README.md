@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V109 USB state delivery across a suspended caller
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v109-camera-checklist) · [8 simulator screenshots](replay/v109-display-observations.md)
+
+**With both callbacks installed before timeout, the two initial close packets were the only client posts until explicit resume. The late completion stayed pending.**
+
+### Does a late completion start the client on its own?
+
+The V91 test supplied a return at the state dispatch service. This round executes the dispatch function and the V104 callback instead. It installs both callbacks after the driver request has been queued and before running setup work. Both state words initially read zero.
+
+| Point | Client packets in post order | Available signals |
+| --- | --- | ---: |
+| Registration | 3, 3 | 0 |
+| Immediate dispatch at 15,000 ms | 3, 3 | 0 |
+| Setup complete at 20,040 ms | 3, 3 | 1 |
+| After DMA work, four channel posts and timer checks | 3, 3 | 1 |
+| After explicit resume | 3, 3, 2 | 1 |
+
+The two initial packets came from registration. The table counts available signals. During registration the sender was still waiting on the semaphore. With the caller suspended, the driver state changed to 1 and the completion count rose, but the state dispatch function had no calls. Timer steps of 1,000, 15,000 and 180,000 ms left the same result. The explicit resume reached the dispatch function once and produced message 2. The client still has to process that packet.
+
+This schedule offers no automatic open from the late completion. Registration after the state change is a separate case because registration immediately invokes both callbacks.
+
+### V109 validation
+
+Each pass verified 64 menu starts and 4 worker starts. Each pass also checked the cold registration controls from V106. Four worker starts followed the actual timeout, scheduler and callback paths. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v109-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v109-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v109-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v109-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_client_sequence.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V109 camera checklist
+
+- [x] Keep both startup callbacks installed while the caller times out and setup finishes.
+- [x] Compare the observed client posts and completion count before and after explicit resume.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Finish the two queued driver commands and compare delayed client registration before and after the caller publishes the selector.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V108 USB command 27 and the client close request
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v108-camera-checklist) · [8 simulator screenshots](replay/v108-display-observations.md)

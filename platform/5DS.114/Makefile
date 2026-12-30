@@ -1086,3 +1086,8 @@ prism-v107-test:
 .PHONY: prism-v108-test
 prism-v108-test:
 	python3 -B phase4/test_startup_usb_driver_close.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V109 USB state delivery across a suspended caller
+.PHONY: prism-v109-test
+prism-v109-test:
+	python3 -B phase4/test_startup_usb_client_sequence.py "$(PRISM_V33_OUT)" "$(ROM)"
