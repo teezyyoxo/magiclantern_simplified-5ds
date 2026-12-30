@@ -1317,3 +1317,8 @@ prism-v153-test:
 .PHONY: prism-v154-test
 prism-v154-test:
 	python3 -B phase4/test_startup_usb_stop_credit.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V155 USB stop rejection and repeat calls
+.PHONY: prism-v155-test
+prism-v155-test:
+	python3 -B phase4/test_startup_usb_stop_event.py "$(PRISM_V33_OUT)" "$(ROM)"

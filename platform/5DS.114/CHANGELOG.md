@@ -1310,3 +1310,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The command 23 signal returned zero with one completion already pending. The count stayed at one. The next take emptied it.
 - Added [offline tests](phase4/README.md#v154-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v154-camera-checklist), progress chart and [eight screenshots](phase4/replay/v154-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V155 USB stop rejection and repeat calls
+
+- Stop cleared activity before the send. A rejection freed the message and still reached the wait. A repeat stop skipped the post in all four comparisons.
+- Added [offline tests](phase4/README.md#v155-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v155-camera-checklist), progress chart and [eight screenshots](phase4/replay/v155-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
