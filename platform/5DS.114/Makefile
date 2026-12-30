@@ -1367,3 +1367,8 @@ prism-v163-test:
 .PHONY: prism-v164-test
 prism-v164-test:
 	python3 -B phase4/test_startup_usb_boot_gate.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V165 Repeated USB startup at stage four
+.PHONY: prism-v165-test
+prism-v165-test:
+	python3 -B phase4/test_startup_usb_boot_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
