@@ -995,3 +995,8 @@ prism-v89-test:
 prism-v90-test:
 	python3 -B phase4/test_startup_usb_setup_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_setup_inputs.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V91 immediate USB caller dispatch
+.PHONY: prism-v91-test
+prism-v91-test:
+	python3 -B phase4/test_startup_usb_immediate.py "$(PRISM_V33_OUT)" "$(ROM)"
