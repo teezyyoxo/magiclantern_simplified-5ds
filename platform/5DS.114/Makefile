@@ -1020,3 +1020,8 @@ prism-v94-test:
 .PHONY: prism-v95-test
 prism-v95-test:
 	python3 -B phase4/test_startup_usb_delayed_reply.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V96 notification reply timing after a missed flag
+.PHONY: prism-v96-test
+prism-v96-test:
+	python3 -B phase4/test_startup_usb_inflight.py "$(PRISM_V33_OUT)" "$(ROM)"
