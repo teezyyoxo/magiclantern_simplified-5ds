@@ -968,3 +968,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Two reply types selected callbacks, one stored a combined word and two sent driver messages. No direct route in the tested table sent driver command 2.
 - Added [offline tests](phase4/README.md#v97-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v97-camera-checklist), progress chart and [eight screenshots](phase4/replay/v97-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V98 USB callback registration and cleanup
+
+- Registration installed two reply handlers. Reply 13 cleared two client words even with an inactive owner. Cleanup restored both default handlers.
+- Added [offline tests](phase4/README.md#v98-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v98-camera-checklist), progress chart and [eight screenshots](phase4/replay/v98-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

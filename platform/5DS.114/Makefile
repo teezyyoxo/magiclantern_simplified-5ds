@@ -1030,3 +1030,8 @@ prism-v96-test:
 .PHONY: prism-v97-test
 prism-v97-test:
 	python3 -B phase4/test_startup_usb_line_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V98 USB callback registration and cleanup
+.PHONY: prism-v98-test
+prism-v98-test:
+	python3 -B phase4/test_startup_usb_resume_sources.py "$(PRISM_V33_OUT)" "$(ROM)"

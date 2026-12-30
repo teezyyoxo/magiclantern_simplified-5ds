@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V98 USB callback registration and cleanup
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v98-camera-checklist) · [8 simulator screenshots](replay/v98-display-observations.md)
+
+**Registration installed two reply handlers. Reply 13 cleared two client words even with an inactive owner. Cleanup restored both default handlers.**
+
+### Who receives a late reply?
+
+The opening sequence copies an 84-byte template. With selector 2 it installs two Thumb pointers with zero context. Both null replacement attempts returned 3 and preserved the installed slots. Passing a null object to close returned 7 and also preserved the slots.
+
+| Reply | Slot from driver base | Installed target | After removal |
+| --- | --- | --- | --- |
+| 1 | +72 | FE57211B | FE49D85D |
+| 13 | +80 | FE572109 | FE49D7EF |
+
+With the owner word at 300F0 set to zero, reply 1 left the test values 7 and 9 intact. Reply 13 cleared both words at 9FD4 and 9FC4. Neither operation issued a setup command in these calls.
+
+The valid template took the other close path. The code cleared the object marker at offset 80 before replacing both callbacks. With 7 restored at 9FD4, the same two replies left it there. The driver status stayed at 7. The next question is what reply 1 sends when the owner is active.
+
+### V98 validation
+
+Each pass verified 64 menu starts. Each pass checked 64 registration and cleanup sequences and 256 replies through the notification handler. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v98-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v98-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v98-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v98-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_resume_sources.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V98 camera checklist
+
+- [x] Trace installation and removal of both USB reply callbacks for selector 2.
+- [x] Verify the effect of reply 13 before and after the cleanup calls.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the active reply 1 handler to its queue and test what happens when the first post fails.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V97 USB reply routing and local updates
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v97-camera-checklist) · [8 simulator screenshots](replay/v97-display-observations.md)
