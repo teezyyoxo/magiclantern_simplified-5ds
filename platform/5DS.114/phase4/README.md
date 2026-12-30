@@ -2,6 +2,127 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V65 USB completion and recovery
+
+**December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v65-camera-checklist) · [8 simulator screenshots](replay/v65-display-observations.md)
+
+**The sender can see two outcomes at the same simulated time.** When the worker completed first, the sender consumed the completion and selected mode 2. When the deadline ran first, the sender reached a diagnostic with one completion still pending. The worker finished in both cases. The replay controls the order and stops at diagnostic entry.
+
+**There are two separate 15-second intervals.** The first limits a wait for a USB request. Only after mode selection returns does the caller register the second timer. Its callback posts message 8 to another queue. That message can repeat. None of the paths tested here released the activity left by combined sampling.
+
+### Status reads
+
+After the V33 Shoot Preferences menu, the simulator supplies the pin and register reads for six independent decisions. Each starts with busy clear and a distinctive previous status of 7. The reader uses the full word built from registers 25 and 26. The other two register values stay fixed.
+
+| Supplied replies in order | Return | Busy | Stored status |
+| --- | ---: | ---: | ---: |
+| 1 | 0 | 0 | 1 |
+| 2 | 0 | 1 | 2 |
+| `0x10001`, 2 | 0 | 1 | 2 |
+| 0, 3, 0, 1 | 0 | 0 | 1 |
+| 3, 3, 3, 3 | 1 | 0 | 7 |
+| Pin low, no register reads | 0 | 0 | 7 |
+
+A low pin and a valid reply can both return zero. Only the valid reply replaced the previous status. Four invalid replies reached a log call and returned 1. The test distinguishes the two polls by supplying the other flag before the expected one. The `0x4000` poll uses a limit of 10,000. The `0x2000` poll uses 10,000 initially and 100,000 on retries. These are loop limits. No physical elapsed time was measured.
+
+The 64 starts vary the heap, ARM or Thumb entry, event order, notice kind 0 or 14 and four controller schedules. Each executes all six sequences, totaling 384 decisions, 768 reply words and 1,536 calls to the polling routine.
+
+### USB requests and waits
+
+The remaining tests start from two earlier sampling schedules and both heap layouts. Combined sampling leaves one activity outstanding. Separate sampling reaches zero with an idle timer pending. The tests run the stock queue and semaphore code with extra table records, allocated memory and separate stacks supplied by the fixture. They enter setup directly, enable the outer gate and supply two zero service returns to select this path. Natural USB detection and task creation are outside the test.
+
+The creation sequence sets up a lock with one token, a completion semaphore with none and a ten-entry queue. In the first schedule, the test switches stacks just after each send. The worker receives the 12-byte request, processes it and frees it before the sender takes the completion.
+
+| Reply during request 24 | Selection messages | Mode | Cleanup message |
+| --- | --- | ---: | ---: |
+| 1 | 24, 27 | 1 | 25 |
+| 2 | 24 | 2 | 25 |
+| 0, 0, 0, 2 | 24 | 2 | 25 |
+
+For 27 the test supplies a low pin on the second read. The first status remains 1. The lock take uses 180,000 ms. The completion waits for 24 and 27 each use 15,000 ms. Cleanup waits 10,000 ms for 25. All 28 completion takes returned zero with no remaining token. The tests check message order, queue slots, lock and completion counts, status, timer registration and release.
+
+Request 24 signals bit 16 on the newer DMA worker's event. The worker wakes, clears the bit and waits again. The original event receives no writes. The USB gate suppresses a new idle timer on the return to zero. Explicit cleanup cancels the newly registered 15-second timer, clears the driver gate and idle inhibition, sends 25 and clears the selected mode. This sequence by itself leaves the 4-second idle timer unarmed.
+
+### Two orders at the same deadline
+
+A second schedule puts a supplied priority-24 sender to sleep on the empty semaphore before running the USB task. The test checks its wait links and exact due time. At that time it delivers the worker turn and timer service in each order. The priority-21 DMA worker runs before the sender resumes in both cases.
+
+| First at 15,000 ms | Wait result | Completion left | Driver status | Mode | Last observation |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Worker | 0 | 0 | 2 | 2 | The sender registers the separate 15-second timer. |
+| Timer | 9 | 1 | 2 | 0 | The sender reaches the diagnostic with argument `0x20C`. No callback timer has been registered at this point. |
+
+Each row matched four times. No simulated time passes inside the worker turn. The diagnostic body, later handling of the token and whether either ordering occurs in normal startup remain open.
+
+### Cleanup and the second end call
+
+The other caller of the shared end first runs cleanup. In four controls with no saved operation, the end sent no signal. In four more cases the test paused a mode-2 operation just after its begin. Both saved and held flags survived cleanup, even though mode was now zero. The shared end cleared both flags and signaled the newer worker.
+
+Only the two separate-sampling runs with that saved operation requested the 4,000 ms idle timer. Combined sampling returned to one outstanding activity. The interrupted operation is an explicit control. This does not show that the two operations normally overlap.
+
+### What the callback delivers
+
+The test checks both callback slots at timer registration, advances simulated time by 15,000 ms and invokes the registered entry explicitly. It supplies a manager and separate queue. The constructor and dispatch routines use the stock state table. The callback sends a 16-byte envelope carrying message 8 and a 24-byte payload. The receiving task delivers the payload to the handler in state 0. The two fields below are byte offsets in the manager.
+
+| `+0x0C` | `+0x10` | Supplied decisions | Observed result per invocation |
+| ---: | ---: | --- | --- |
+| 2 | 0 | 1, 1, 0 | Two sleep requests and two reposts, then the optional callback check |
+| 1 | 0 | 1 | One sleep request, no repost or optional callback check |
+| 2 | 1 | Skipped | Immediate optional callback check |
+| 2 | 0 | 0 | Immediate optional callback check |
+
+The handler requests 100 ms of sleep before each check for a repost. The test records the request without advancing time. Four controls share the nominal timestamp in each run. They represent separate inputs, with 16 explicit invocations, 24 deliveries and 8 reposts overall. The optional callback pointer is zero. The queue drains, the selected mode remains 2 and neither the activity count nor the idle timer changes. This establishes no independent recovery.
+
+### V65 validation
+
+| Test | Starts per pass | Checks |
+| --- | ---: | --- |
+| `usb_status` | 64 | Six decisions after each verified menu, with both polling limits checked |
+| `usb_exchange` | 4 | 12 mode selections, 12 cleanups, 28 messages and 28 completion takes |
+| `usb_pending` | 8 | Four successful handoffs and four timeout diagnostics |
+| `usb_close` | 4 | Eight cleanup paths, four saved ends and two idle timer requests |
+| `usb_callback` | 4 | 16 explicit callback entries, 24 deliveries and eight reposts |
+| **Total** | **84** | **64 verified menu starts per pass** |
+
+| Nested heap, first poll ready | Default heap, final transaction timeout |
+| --- | --- |
+| ![Shoot Preferences after the status checks with first-poll readiness](replay/v65-nested-ready.png) | ![Shoot Preferences after the status checks with a queued timeout](replay/v65-fallback-timeout.png) |
+
+The [eight simulator screenshots](replay/v65-display-observations.md) come from the status test. All show the same menu because display inputs stay fixed. Separate assertions check driver state, message contents, task selection, timers and completion counts.
+
+All five tests matched over two passes and a third run from the checkout. Negative checks rejected 57 altered observations, eight image substitutions and missing, extra or renamed captures. Both V64 parent trees, 7,250 earlier starts from V34–V64, 318 earlier screenshots and 52 inherited groups matched the saved evidence. All eight V33 files matched three saved builds. The verifier rejected eight single-file corruptions.
+
+### Reproduce V65
+
+Run from `platform/5DS.114` with Python 3.10 or later, Unicorn 2.1.4, the pinned V33 package and the private EOS 5DS 1.1.4 ROM1. Set `ROM` to its path and `CAPTURES` to a fresh directory path for each pass.
+
+```sh
+make prism-v65-test ROM="$ROM"
+# Individual commands with screenshot collection
+python3 -B phase4/test_startup_usb_status.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_exchange.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_usb_pending.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_usb_close.py build/prism-v33 "$ROM"
+python3 -B phase4/test_startup_usb_callback.py build/prism-v33 "$ROM"
+```
+
+### V65 camera checklist
+
+- [x] Trace driver status reads, retry limits and the low-pin and invalid-reply paths.
+- [x] Connect mode selection, queue delivery, worker dispatch, completion takes and cleanup. Compare both orders at the deadline.
+- [x] Follow the second end with and without a saved begin. Check both DMA events and the outstanding count.
+- [x] Follow the registered timer to message 8 and check reposts. Review the 26 direct sites for a sender of 2.
+- [x] Repeat the five tests, check both galleries, compare prior results and recheck V33.
+- [ ] **Next offline work.** Trace the manager fields, decision service and optional callback registration. Follow the diagnostic and pending completion. Find what initiates setup, whether the ordering occurs naturally and whether another path sends 2.
+- [ ] Check independent shutdown, cancellation, FileMgr resumption, original worker wake-up and release of the retained activity.
+- [ ] Check full subscriber registration, natural report order, peer responses and retries.
+- [ ] Resolve controller arbitration, reply ownership, physical DMA freshness, data after timeouts, sector lookup, media update conditions and cache visibility.
+- [ ] Resolve drive status, file mode, prepare timing, independent `0x80` and `0xC00` completion, key 2 format, overlap and abort acknowledgment.
+- [ ] Check independent watchdog and reset evidence, lost events, GUI record reuse, callback capacity, media writes, live memory and LCD lifetime.
+- [ ] Review the V7b incident and define recovery and abort criteria before any separately authorized trial. V8b remains the latest hardware milestone.
+
+Codex assisted with offline analysis, tests, validation, simulator screenshots, the progress chart and documentation for both personal forks. V33 is unchanged. No camera or SD operations or upstream submissions were made.
+
 ## V64 grouped reports and USB driver signals
 
 **December 29, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v64-camera-checklist) · [8 simulator screenshots](replay/v64-display-observations.md)

@@ -768,3 +768,10 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Checked [full, partial and unchanged samples](phase4/README.md#data-after-readiness-misses) and followed [USB driver signals and idle timer suppression](phase4/README.md#usb-driver-and-conditional-signals).
 - Added six host tests covering 92 starts per pass, including 72 verified menus. Updated the [checklist](phase4/README.md#v64-camera-checklist) and added [8 simulator screenshots](phase4/replay/v64-display-observations.md). V33 remains unchanged and camera tests remain on hold.
 - Codex assisted with offline tests, analysis, validation, simulator captures and documentation for the personal fork.
+
+## 2026-12-29 · V65 USB completion and recovery
+
+- Connected the [USB request and worker](phase4/README.md#usb-requests-and-waits) and checked [both orders at the deadline](phase4/README.md#two-orders-at-the-same-deadline).
+- Followed the [second end](phase4/README.md#cleanup-and-the-second-end-call) and the [timer callback](phase4/README.md#what-the-callback-delivers). Recovery remains open.
+- Added five host tests covering 84 starts per pass, with 64 verified menus. Added the Prism progress chart and updated the [checklist](phase4/README.md#v65-camera-checklist) and [8 simulator screenshots](phase4/replay/v65-display-observations.md). V33 is unchanged. Camera tests remain on hold.
+- Codex assisted with offline tests, analysis, validation, simulator captures, progress tracking and documentation for the personal fork.

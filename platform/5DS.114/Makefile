@@ -851,3 +851,12 @@ prism-v64-test:
 	python3 -B phase4/test_startup_signal_callers.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_mode_source.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V65 checks USB status, completion timing, cleanup and callback delivery.
+.PHONY: prism-v65-test
+prism-v65-test:
+	python3 -B phase4/test_startup_usb_status.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_exchange.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_pending.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_close.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_callback.py "$(PRISM_V33_OUT)" "$(ROM)"
