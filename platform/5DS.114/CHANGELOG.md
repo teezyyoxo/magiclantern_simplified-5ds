@@ -1994,3 +1994,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The successful wait changed USB progress from 2 to 1 and queued a close on the same client.
 - Added [offline tests](phase4/README.md#v268-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v268-camera-checklist), progress chart and [eight screenshots](phase4/replay/v268-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V269 Stop queued behind command 27
+
+- The client processed its close and queued command 23 before command 27 ran.
+- Added [offline tests](phase4/README.md#v269-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v269-camera-checklist), progress chart and [eight screenshots](phase4/replay/v269-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -1887,3 +1887,8 @@ prism-v267-test:
 .PHONY: prism-v268-test
 prism-v268-test:
 	python3 -B phase4/test_startup_usb_handoff_record.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V269 Stop queued behind command 27
+.PHONY: prism-v269-test
+prism-v269-test:
+	python3 -B phase4/test_startup_usb_handoff_close.py "$(PRISM_V33_OUT)" "$(ROM)"
