@@ -2032,3 +2032,8 @@ prism-v296-test:
 .PHONY: prism-v297-test
 prism-v297-test:
 	python3 -B phase4/test_startup_usb_natural_control.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V298 Signal order with a fixed worker wake
+.PHONY: prism-v298-test
+prism-v298-test:
+	python3 -B phase4/test_startup_usb_natural_check.py "$(PRISM_V33_OUT)" "$(ROM)"

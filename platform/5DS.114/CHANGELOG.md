@@ -2168,3 +2168,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - At 15,000 and 15,001 ms both timers expired. The worker ran first and the manager still returned 9.
 - Added [offline tests](phase4/README.md#v297-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v297-camera-checklist), progress chart and [eight screenshots](phase4/replay/v297-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V298 Signal order with a fixed worker wake
+
+- With the same 20 ms worker wake and final ready order, only the signal-first case published selector 2.
+- Added [offline tests](phase4/README.md#v298-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v298-camera-checklist), progress chart and [eight screenshots](phase4/replay/v298-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

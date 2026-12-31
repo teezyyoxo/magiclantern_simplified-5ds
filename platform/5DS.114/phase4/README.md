@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V298 Signal order with a fixed worker wake
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v298-camera-checklist) · [8 simulator screenshots](replay/v298-display-observations.md)
+
+**With the same 20 ms worker wake and final ready order, only the signal-first case published selector 2.**
+
+Both trials woke the worker at its requested time. The replay serviced the 15 second clock immediately before or after the completion give. Giving first produced success and no spare token. Expiring first produced 9 and one spare token. Both trials selected the worker ahead of the manager.
+
+### V298 validation
+
+Each pass verified 64 menu starts. The replay checked 128 ordered signal and expiry pairs after the same 20 millisecond wake per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v298-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v298-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v298-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v298-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_natural_check.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V298 camera checklist
+
+- [x] Isolate the ordering of command 24 completion and timeout service.
+- [x] Check identical ready order against the two return values and signal counts.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare the corresponding command 22 deadline following a clean setup.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V297 Both USB timers due together
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v297-camera-checklist) · [8 simulator screenshots](replay/v297-display-observations.md)
