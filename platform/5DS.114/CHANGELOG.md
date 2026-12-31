@@ -2042,3 +2042,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The USB object was retired and the callback entries returned to their defaults before the next selector call.
 - Added [offline tests](phase4/README.md#v276-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v276-camera-checklist), progress chart and [eight screenshots](phase4/replay/v276-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V277 The alternate selector takes effect
+
+- The client published selector 1 before notifying the already initialized alternate driver.
+- Added [offline tests](phase4/README.md#v277-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v277-camera-checklist), progress chart and [eight screenshots](phase4/replay/v277-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

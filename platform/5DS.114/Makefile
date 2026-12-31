@@ -1927,3 +1927,8 @@ prism-v275-test:
 .PHONY: prism-v276-test
 prism-v276-test:
 	python3 -B phase4/test_startup_usb_natural_delay.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V277 The alternate selector takes effect
+.PHONY: prism-v277-test
+prism-v277-test:
+	python3 -B phase4/test_startup_usb_natural_pick.py "$(PRISM_V33_OUT)" "$(ROM)"
