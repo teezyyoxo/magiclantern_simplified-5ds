@@ -1752,3 +1752,8 @@ prism-v240-test:
 .PHONY: prism-v241-test
 prism-v241-test:
 	python3 -B phase4/test_startup_usb_gate_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V242 Command 24 without an available signal
+.PHONY: prism-v242-test
+prism-v242-test:
+	python3 -B phase4/test_startup_usb_gate_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
