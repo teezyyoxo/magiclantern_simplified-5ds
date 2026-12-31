@@ -1652,3 +1652,8 @@ prism-v220-test:
 .PHONY: prism-v221-test
 prism-v221-test:
 	python3 -B phase4/test_startup_usb_sixth_join.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V222 Stop order across two active drivers
+.PHONY: prism-v222-test
+prism-v222-test:
+	python3 -B phase4/test_startup_usb_sixth_switch.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -1712,3 +1712,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The client decoded its pending close and entered alternate stop with both enable flags still set.
 - Added [offline tests](phase4/README.md#v221-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v221-camera-checklist), progress chart and [eight screenshots](phase4/replay/v221-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V222 Stop order across two active drivers
+
+- The close requested alternate event 4 and then USB command 23. Both enable flags were clear at the USB wait.
+- Added [offline tests](phase4/README.md#v222-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v222-camera-checklist), progress chart and [eight screenshots](phase4/replay/v222-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
