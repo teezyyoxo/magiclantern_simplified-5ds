@@ -2162,3 +2162,8 @@ prism-v520-test:
 .PHONY: prism-v530-test
 prism-v530-test:
 	python3 -B phase4/test_startup_usb_power_gui.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V540 Power acknowledgment and serial frame order
+.PHONY: prism-v540-test
+prism-v540-test:
+	python3 -B phase4/test_startup_usb_power_release.py "$(PRISM_V33_OUT)" "$(ROM)"

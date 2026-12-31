@@ -2324,3 +2324,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The queued callback and the timer could each complete stage 1. When the timer was spent on stage 0, a missing listener or an undrained GUI event left the worker waiting.
 - Added [offline tests](phase4/README.md#v530-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v530-camera-checklist), progress chart and [eight screenshots](phase4/replay/v530-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V540 Power acknowledgment and serial frame order
+
+- The power worker requested processor command `0x180F` before the property task ran. Tracked input produced a power change followed by a separate acknowledgment.
+- Added [offline tests](phase4/README.md#v540-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v540-camera-checklist), progress chart and [eight screenshots](phase4/replay/v540-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

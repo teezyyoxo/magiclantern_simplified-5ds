@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V540 Power acknowledgment and serial frame order
+
+**V531–V540 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v540-camera-checklist) · [8 simulator screenshots](replay/v540-display-observations.md)
+
+**The power worker requested processor command `0x180F` before the property task ran. Tracked input produced a power change followed by a separate acknowledgment.**
+
+### What runs before acknowledgment
+
+The priority 17 power worker continued at `FE0F3124` with the priority 20 property worker ready. With the power flag set, three pairs of calls received `0x05000000`, `0x02000000` and `0x10000000`, followed by a peripheral service. The supplied return values zero and one both reached the acknowledgment path. Clearing the flag skipped those calls. These comparisons cover the caller's decisions only.
+
+The worker compared the current property key with `0x80010002`. A match buffered message 5 with the original subscriber token behind message 6, which had already crossed directly to the waiting property task. With tracking off, there was no match and no second message. In both cases the worker reached the processor call with command `0x180F` and zero arguments before the property task dispatched the change.
+
+### Serial output when the property task runs
+
+| Input | First outgoing frame | Second outgoing frame | Final read index |
+| --- | --- | --- | --- |
+| Tracked, including both peripheral controls | Group 4 item 1, data `00 00` | Group 0 item 0, data `02 0C` | 3 |
+| Untracked | Group 4 item 1, data `00 00` | None | 2 |
+
+The index began at one after the original diagnostic frame. Processing message 5 cleared the tracked count and returned the pending key to all ones. That happened before either frame was clocked out. The serial handlers transmitted three words for the change and four more for the tracked acknowledgment. The local signal changed to its empty state only after the final frame. The original USB manager stayed suspended throughout.
+
+The group 0 payload identifies the supplied group 2 item 12 input. It does not establish a peer response to the earlier group 3 diagnostic.
+
+### V540 validation
+
+Each pass verified 64 menu starts. The menu route used a tracked power input and ordinary service returns. The 16 separate cases per pass tested four continuations across four transfer positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v540-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v540-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v540-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v540-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_power_release.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V540 camera checklist
+
+- [x] Check the power worker from the property post through peripheral calls and the processor command.
+- [x] Compare the tracked and untracked inputs, the peripheral flag and supplied nonzero service returns. Clock every serial word.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Combine the controller overrun with the power sequence. Check the processor transfer, late USB completion and timer fallback.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V530 Queued power callback through the GUI and controller
 
 **V521–V530 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v530-camera-checklist) · [8 simulator screenshots](replay/v530-display-observations.md)
