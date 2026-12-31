@@ -2120,3 +2120,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The later interrupt led to a blocking command 27 wait before any close was queued.
 - Added [offline tests](phase4/README.md#v289-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v289-camera-checklist), progress chart and [eight screenshots](phase4/replay/v289-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V290 Matched completion before the close
+
+- The client queued its close only after command 27 completed and the driver blocked again.
+- Added [offline tests](phase4/README.md#v290-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v290-camera-checklist), progress chart and [eight screenshots](phase4/replay/v290-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

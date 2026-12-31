@@ -1992,3 +1992,8 @@ prism-v288-test:
 .PHONY: prism-v289-test
 prism-v289-test:
 	python3 -B phase4/test_startup_usb_natural_drive.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V290 Matched completion before the close
+.PHONY: prism-v290-test
+prism-v290-test:
+	python3 -B phase4/test_startup_usb_natural_usb.py "$(PRISM_V33_OUT)" "$(ROM)"
