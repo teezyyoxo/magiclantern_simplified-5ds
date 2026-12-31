@@ -2,6 +2,62 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V640 UI lock replies and the two direct reboot property callers
+
+**V631–V640 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v640-camera-checklist) · [8 simulator screenshots](replay/v640-display-observations.md)
+
+**The version dialog accepted a matching lock reply and ignored both USB values for the shared key. The two direct callers required separate application entries.**
+
+### Why the shared property key is insufficient
+
+The version dialog uses a different callback from the flash and lens completion windows. Supplying item 4 with an empty extra argument started the UI lock path. With a free owner and source byte `0x41`, the application requested `0x4100017F` on `0x80020009`. A busy owner suppressed the post. An unchanged mask recorded the new owner but also suppressed the post. With a supplied setter error, the local owner and requested mask were already recorded. These three controls ended before a reply.
+
+For a controller notification of type `0x1000012A`, the callback checked the property and the lock handler compared the current owner with the version dialog. It also checked the high byte against the source, the next byte for status and the low bits for coverage of the requested mask.
+
+| Reply or control | Observed outcome |
+| --- | --- |
+| Exact mask or `0x4100FFFF` | Clears the owner and reaches one reboot request through the helper. |
+| Repeat confirmation and matching reply | The second reply finds the owner cleared. Total requests stay at one. |
+| Missing bit, changed owner or source | No reboot request. |
+| Nonzero status | Releases the lock with a zero mask and takes the dialog cleanup path. |
+| USB values `0x4100005F` and `0x41000000` | Both miss required bits. Neither reaches the reboot helper. |
+| Different key or power event `0x1000014F` | No reboot request. |
+
+### What the direct callers do
+
+The named factory table entry requested four zero bytes for `0x80010003` and returned zero. The other table wrapper issued two preceding property changes, called two preparation services, then requested the same reboot property and a 500 ms sleep. Its return came from a supplied continuation record. Both results were unchanged with setter responses 0 and 9.
+
+The direct tests start at the table destinations. They establish the caller behavior once selected. They establish no automatic selection by USB startup. All property setters and both preparation services are simulated boundaries.
+
+### V640 validation
+
+Each pass verified 64 menu starts. Each menu checked the matching reply, USB on and both direct callers. Each pass also included 14 version cases and four direct entry controls. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v640-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v640-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v640-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v640-test ROM="$ROM"
+python3 -B phase4/test_startup_reboot_sources.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V640 camera checklist
+
+- [x] Compare version dialog lock acquisition, suppression, reply matching and repeated delivery.
+- [x] Test both direct property callers and compare their behavior when setter results change.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Carry the installed processor interrupt through exception return. Compare immediate scheduling before expiry with late delivery and monitor the five request paths during startup.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V630 Native response of the focused completion item
 
 **V621–V630 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v630-camera-checklist) · [8 simulator screenshots](replay/v630-display-observations.md)

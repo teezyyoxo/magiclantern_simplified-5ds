@@ -2384,3 +2384,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The registered item method forwarded the startup power notification unchanged. Three other controller events selected item 6 with the default class settings.
 - Added [offline tests](phase4/README.md#v630-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v630-camera-checklist), progress chart and [eight screenshots](phase4/replay/v630-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V640 UI lock replies and the two direct reboot property callers
+
+- The version dialog accepted a matching lock reply and ignored both USB values for the shared key. The two direct callers required separate application entries.
+- Added [offline tests](phase4/README.md#v640-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v640-camera-checklist), progress chart and [eight screenshots](phase4/replay/v640-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2212,3 +2212,8 @@ prism-v620-test:
 .PHONY: prism-v630-test
 prism-v630-test:
 	python3 -B phase4/test_startup_reboot_item.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V640 UI lock replies and the two direct reboot property callers
+.PHONY: prism-v640-test
+prism-v640-test:
+	python3 -B phase4/test_startup_reboot_sources.py "$(PRISM_V33_OUT)" "$(ROM)"
