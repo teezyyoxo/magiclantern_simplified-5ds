@@ -1790,3 +1790,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A zero delay left the manager running. One millisecond put the manager on the timer list and selected the client.
 - Added [offline tests](phase4/README.md#v234-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v234-camera-checklist), progress chart and [eight screenshots](phase4/replay/v234-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V235 Manager wake at the sleep deadline
+
+- At 20 ms the manager rejoined the ready list behind the running client.
+- Added [offline tests](phase4/README.md#v235-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v235-camera-checklist), progress chart and [eight screenshots](phase4/replay/v235-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

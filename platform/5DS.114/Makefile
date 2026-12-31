@@ -1717,3 +1717,8 @@ prism-v233-test:
 .PHONY: prism-v234-test
 prism-v234-test:
 	python3 -B phase4/test_startup_usb_tick_rotate.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V235 Manager wake at the sleep deadline
+.PHONY: prism-v235-test
+prism-v235-test:
+	python3 -B phase4/test_startup_usb_tick_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
