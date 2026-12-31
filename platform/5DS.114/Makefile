@@ -1997,3 +1997,8 @@ prism-v289-test:
 .PHONY: prism-v290-test
 prism-v290-test:
 	python3 -B phase4/test_startup_usb_natural_usb.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V291 Direct stop on the interrupt path
+.PHONY: prism-v291-test
+prism-v291-test:
+	python3 -B phase4/test_startup_usb_natural_client.py "$(PRISM_V33_OUT)" "$(ROM)"
