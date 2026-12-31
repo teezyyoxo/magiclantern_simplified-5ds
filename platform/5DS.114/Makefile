@@ -2137,3 +2137,8 @@ prism-v470-test:
 .PHONY: prism-v480-test
 prism-v480-test:
 	python3 -B phase4/test_startup_usb_report_wake.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V490 Incoming power abort and the two stage sequence
+.PHONY: prism-v490-test
+prism-v490-test:
+	python3 -B phase4/test_startup_usb_abort_schedule.py "$(PRISM_V33_OUT)" "$(ROM)"

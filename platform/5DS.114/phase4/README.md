@@ -2,6 +2,62 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V490 Incoming power abort and the two stage sequence
+
+**V481–V490 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v490-camera-checklist) · [8 simulator screenshots](replay/v490-display-observations.md)
+
+**The separate group 2 item 12 input reached the power subscriber. A nondefault value created a priority 17 sequence and requested a 400 ms timer while USB remained suspended.**
+
+### Two different abort paths
+
+The outgoing startup diagnostic used property `0x80030001`. The fixed receive table for group 2 item 12 points instead to `0x80010002`. This test supplied that second input only after the outgoing slot retired. The registered power subscriber handled it through the normal serial listener and property task. The already waiting priority 20 property worker had processed the original report before the priority 25 manager suspended.
+
+| Incoming value | Tracking | Observed result |
+| --- | --- | --- |
+| Four bytes of FF | Off | Default initialization. No execute sequence. |
+| Zero | Off | Sequence created with no tracked key. |
+| Zero | On | Sequence created. The power key stayed pending with count one. |
+| Decimal 101 | On | Same sequence parameters and one outstanding acknowledgment. |
+
+### What the subscriber started
+
+For each tested nondefault value the constructor requested a ten-entry queue, priority 17 and a 4,096 byte stack. It copied the first mask `0x80` into the sequence record. The second stage in the initialized data uses `0x8000`. The subscriber registered a media callback with the first mask and requested a 400 ms timer. The power worker had yet to consume a stage when this test stopped.
+
+The USB setup manager remained suspended. Its private transfer was still outstanding. This separate power sequence cannot by itself establish a reset or recovery of startup.
+
+### Fixture review
+
+An initial menu run detected a second registration attempt against the monitored subscriber. The corrected menu fixture reuses its installed callback and token, checks the original record and connects it to the isolated lookup list. Fresh standalone replays have no menu subscriber. They run the two group 2 owner registrations and install the six-key subscription using the earlier captured callback fields. Only the corrected runs contribute to the validation totals.
+
+### V490 validation
+
+Each pass verified 64 menu starts. Each menu trial delivered a tracked zero value. The monitored menu subscriber stayed installed. Sixteen standalone trials exercised four input variants at each transfer position with the six-key subscription reconstructed. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v490-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v490-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v490-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v490-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_abort_schedule.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V490 camera checklist
+
+- [x] Follow a separate incoming power abort through the receiver, registered power subscriber and sequence creation.
+- [x] Compare the default, zero with and without tracking, and tracked decimal 101 across the four USB transfer positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare the media callback and timer at both power stages. Check whether either path restores the USB manager after the actual controller deadline.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V480 Property handoff before manager suspension
 
 **V471–V480 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v480-camera-checklist) · [8 simulator screenshots](replay/v480-display-observations.md)

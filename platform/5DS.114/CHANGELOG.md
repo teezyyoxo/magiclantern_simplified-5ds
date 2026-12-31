@@ -2294,3 +2294,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A waiting priority 20 worker queued the serial abort before the priority 25 manager finished posting the error. Equal or lower worker priority reversed that order.
 - Added [offline tests](phase4/README.md#v480-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v480-camera-checklist), progress chart and [eight screenshots](phase4/replay/v480-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V490 Incoming power abort and the two stage sequence
+
+- The separate group 2 item 12 input reached the power subscriber. A nondefault value created a priority 17 sequence and requested a 400 ms timer while USB remained suspended.
+- Added [offline tests](phase4/README.md#v490-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v490-camera-checklist), progress chart and [eight screenshots](phase4/replay/v490-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
