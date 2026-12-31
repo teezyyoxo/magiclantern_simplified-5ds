@@ -2378,3 +2378,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The controller can pass event 6 directly or substitute the focused item ID. The startup power message reached confirmation only when the test supplied the substitution response.
 - Added [offline tests](phase4/README.md#v620-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v620-camera-checklist), progress chart and [eight screenshots](phase4/replay/v620-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V630 Native response of the focused completion item
+
+- The registered item method forwarded the startup power notification unchanged. Three other controller events selected item 6 with the default class settings.
+- Added [offline tests](phase4/README.md#v630-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v630-camera-checklist), progress chart and [eight screenshots](phase4/replay/v630-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

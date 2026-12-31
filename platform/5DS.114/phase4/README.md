@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V630 Native response of the focused completion item
+
+**V621–V630 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v630-camera-checklist) · [8 simulator screenshots](replay/v630-display-observations.md)
+
+**The registered item method forwarded the startup power notification unchanged. Three other controller events selected item 6 with the default class settings.**
+
+### A control from V620 can now be resolved
+
+The directory lookup for template `0xD3` returned six items. Walking their variable-length attributes ended at the next directory entry. The item with ID 6 uses class 2. Its registration routine installed the event method at class offset `0x18`. The test uses this registered method in the controller path in place of V620's chosen return value.
+
+The power event `0x1000014F` and the comparison input `0x82B` both returned 1 from the item. The application received the original number. Neither callback requested a reboot. V620 demonstrated that forcing response 2 would send the item ID instead. That response did not occur for either input with the native method in this test.
+
+### Which values selected item 6?
+
+| Instance word at +0x58 | Word at +0x190 | Inputs that returned 2 |
+| --- | --- | --- |
+| 0 | 0, 1, 3 or 5 | None |
+| 1 | 0 or 5 | `0x812`, `0x81D` |
+| 1 | 1 or 3 | `0x812`, `0x81D`, `0x823` |
+
+Registration supplied defaults of 1 and 3. With those defaults all three inputs produced a request through each application's callback. A raw 6 also produced a request by passing through unchanged. The method sweep included raw 6, the power event and `0x1000012A` alongside the contiguous range. The latter two events never selected an item in the tested states.
+
+The screenshots show the standard simulator display. They cannot identify a physical button or establish that either completion dialog opens on startup.
+
+### V630 validation
+
+Each pass verified 64 menu starts. Each menu delivered power and then a confirmation input in both applications. Twelve additional controller cases ran per pass. Eight independent combinations of two state fields also checked 77 method inputs each, including every value from 0x800 through 0x849. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v630-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v630-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v630-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v630-test ROM="$ROM"
+python3 -B phase4/test_startup_reboot_item.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V630 camera checklist
+
+- [x] Resolve item 6 in the candidate template directory and execute class registration and lookup.
+- [x] Compare the native widget method against the V620 substitution control and verify both callback paths.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the version dialog through UI lock acquisition and replies. Compare the two direct property callers with the dialog route.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V620 How the controller delivers item six
 
 **V611–V620 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v620-camera-checklist) · [8 simulator screenshots](replay/v620-display-observations.md)

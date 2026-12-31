@@ -2207,3 +2207,8 @@ prism-v610-test:
 .PHONY: prism-v620-test
 prism-v620-test:
 	python3 -B phase4/test_startup_reboot_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V630 Native response of the focused completion item
+.PHONY: prism-v630-test
+prism-v630-test:
+	python3 -B phase4/test_startup_reboot_item.py "$(PRISM_V33_OUT)" "$(ROM)"
