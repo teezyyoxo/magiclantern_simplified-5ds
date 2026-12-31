@@ -1952,3 +1952,8 @@ prism-v280-test:
 .PHONY: prism-v281-test
 prism-v281-test:
 	python3 -B phase4/test_startup_usb_natural_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V282 Enable without an earlier token
+.PHONY: prism-v282-test
+prism-v282-test:
+	python3 -B phase4/test_startup_usb_natural_exit.py "$(PRISM_V33_OUT)" "$(ROM)"

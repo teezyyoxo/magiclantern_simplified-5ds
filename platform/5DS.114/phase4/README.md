@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V282 Enable without an earlier token
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v282-camera-checklist) · [8 simulator screenshots](replay/v282-display-observations.md)
+
+**The client blocked on command 22 with the enable field clear and the worker selected.**
+
+The replay supplied a clock reading of 20 ms. The client sent command 22 to the blocked driver. Its subsequent take requested an alarm at 10,020 ms and linked the client on the wait list. The restored driver received the message while the enable field was still zero.
+
+### V282 validation
+
+Each pass verified 64 menu starts. The replay checked 64 clean command 22 waits with the first completion already consumed per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v282-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v282-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v282-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v282-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_natural_exit.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V282 camera checklist
+
+- [x] Trace the first enable take following a successful setup.
+- [x] Check the empty completion count, client timer and driver message.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run both register scan outcomes with the client waiting.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V281 On time setup without a resume
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v281-camera-checklist) · [8 simulator screenshots](replay/v281-display-observations.md)
