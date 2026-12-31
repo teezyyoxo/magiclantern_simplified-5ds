@@ -1640,3 +1640,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The manager blocked on a second empty queue. The selected client returned from its receive with the open and selector 2.
 - Added [offline tests](phase4/README.md#v209-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v209-camera-checklist), progress chart and [eight screenshots](phase4/replay/v209-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V210 Cold closes before the waiting open
+
+- The client drained two close packets without constructing an object. Its next receive selected the manager.
+- Added [offline tests](phase4/README.md#v210-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v210-camera-checklist), progress chart and [eight screenshots](phase4/replay/v210-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

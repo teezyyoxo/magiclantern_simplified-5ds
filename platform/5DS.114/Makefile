@@ -1592,3 +1592,8 @@ prism-v208-test:
 .PHONY: prism-v209-test
 prism-v209-test:
 	python3 -B phase4/test_startup_usb_priority_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V210 Cold closes before the waiting open
+.PHONY: prism-v210-test
+prism-v210-test:
+	python3 -B phase4/test_startup_usb_priority_close.py "$(PRISM_V33_OUT)" "$(ROM)"
