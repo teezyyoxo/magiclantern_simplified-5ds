@@ -1787,3 +1787,8 @@ prism-v247-test:
 .PHONY: prism-v248-test
 prism-v248-test:
 	python3 -B phase4/test_startup_usb_gate_replay.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V249 Suspension after the late completion
+.PHONY: prism-v249-test
+prism-v249-test:
+	python3 -B phase4/test_startup_usb_gate_release.py "$(PRISM_V33_OUT)" "$(ROM)"
