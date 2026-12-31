@@ -2202,3 +2202,8 @@ prism-v600-test:
 .PHONY: prism-v610-test
 prism-v610-test:
 	python3 -B phase4/test_startup_reboot_dialog.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V620 How the controller delivers item six
+.PHONY: prism-v620-test
+prism-v620-test:
+	python3 -B phase4/test_startup_reboot_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
