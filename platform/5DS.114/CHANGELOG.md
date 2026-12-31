@@ -1658,3 +1658,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Changing the blocked client to priority 24 selected it inside the open post. The early open reached report 0x52C.
 - Added [offline tests](phase4/README.md#v212-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v212-camera-checklist), progress chart and [eight screenshots](phase4/replay/v212-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V213 Equal priority rotation before release
+
+- An explicit rotation put the newly ready client first at priority 25. Its open reached line 0x52C.
+- Added [offline tests](phase4/README.md#v213-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v213-camera-checklist), progress chart and [eight screenshots](phase4/replay/v213-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

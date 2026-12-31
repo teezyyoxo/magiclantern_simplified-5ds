@@ -1607,3 +1607,8 @@ prism-v211-test:
 .PHONY: prism-v212-test
 prism-v212-test:
 	python3 -B phase4/test_startup_usb_priority_lock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V213 Equal priority rotation before release
+.PHONY: prism-v213-test
+prism-v213-test:
+	python3 -B phase4/test_startup_usb_priority_window.py "$(PRISM_V33_OUT)" "$(ROM)"

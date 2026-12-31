@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V213 Equal priority rotation before release
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v213-camera-checklist) · [8 simulator screenshots](replay/v213-display-observations.md)
+
+**An explicit rotation put the newly ready client first at priority 25. Its open reached line 0x52C.**
+
+After direct delivery, the replay asked the firmware to rotate the current row. The manager moved behind the client. The scheduler selected the client, whose stored receive continued into the same diagnostic as in V212. The earlier checks in V207 did not rotate the row.
+
+### V213 validation
+
+Each pass verified 64 menu starts. The replay checked 64 equal priority rotations before driver release per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v213-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v213-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v213-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v213-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_priority_window.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V213 camera checklist
+
+- [x] Request one rotation before the driver lock release.
+- [x] Compare the resulting list and handle with the higher priority control.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Move the rotation across the selector store and compare the client outcome.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V212 Higher priority client comparison
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v212-camera-checklist) · [8 simulator screenshots](replay/v212-display-observations.md)
