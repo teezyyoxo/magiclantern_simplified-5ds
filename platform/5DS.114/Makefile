@@ -1922,3 +1922,8 @@ prism-v274-test:
 .PHONY: prism-v275-test
 prism-v275-test:
 	python3 -B phase4/test_startup_usb_natural_manager.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V276 USB retirement before alternate selection
+.PHONY: prism-v276-test
+prism-v276-test:
+	python3 -B phase4/test_startup_usb_natural_delay.py "$(PRISM_V33_OUT)" "$(ROM)"
