@@ -2156,3 +2156,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker resumed after 20 ms and signalled the manager in time. The client received the open with a zero count.
 - Added [offline tests](phase4/README.md#v295-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v295-camera-checklist), progress chart and [eight screenshots](phase4/replay/v295-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V296 Delayed worker wake before setup expiry
+
+- Servicing the sleep at 10,000 or 14,999 ms still allowed setup to complete and a fresh enable deadline to be armed.
+- Added [offline tests](phase4/README.md#v296-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v296-camera-checklist), progress chart and [eight screenshots](phase4/replay/v296-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V296 Delayed worker wake before setup expiry
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v296-camera-checklist) · [8 simulator screenshots](replay/v296-display-observations.md)
+
+**Servicing the sleep at 10,000 or 14,999 ms still allowed setup to complete and a fresh enable deadline to be armed.**
+
+The worker had requested a 20 ms sleep in both trials. The later supplied service left the setup deadline outstanding until completion. The next 10 second enable wait belonged to the client and had a deadline at 20,000 or 24,999 ms respectively.
+
+### V296 validation
+
+Each pass verified 64 menu starts. The replay checked 128 delayed sleep returns before expiry with independently armed enable timers per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v296-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v296-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v296-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v296-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_natural_time.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V296 camera checklist
+
+- [x] Compare two delayed timer readings short of the setup deadline.
+- [x] Check the client timer owner and both absolute time fields after setup.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Move the timer reading to the deadline and one millisecond beyond it.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V295 Cold open after the worker sleep
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v295-camera-checklist) · [8 simulator screenshots](replay/v295-display-observations.md)
