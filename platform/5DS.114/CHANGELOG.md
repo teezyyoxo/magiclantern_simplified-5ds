@@ -2360,3 +2360,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - At the same simulated deadline, an interrupt processed first completed the wait. Processing the timer first left a late credit and two suspended tasks.
 - Added [offline tests](phase4/README.md#v590-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v590-camera-checklist), progress chart and [eight screenshots](phase4/replay/v590-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V600 USB release during a processor wait and the reboot request
+
+- USB released its lock while the processor was still waiting. Neither a late interrupt nor an explicit reboot request resumed USB setup through 300 simulated seconds.
+- Added [offline tests](phase4/README.md#v600-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v600-camera-checklist), progress chart and [eight screenshots](phase4/replay/v600-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

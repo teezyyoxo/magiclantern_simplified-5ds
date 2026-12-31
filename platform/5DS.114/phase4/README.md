@@ -2,6 +2,119 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V600 USB release during a processor wait and the reboot request
+
+**V591–V600 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v600-camera-checklist) · [8 simulator screenshots](replay/v600-display-observations.md)
+
+**USB released its lock while the processor was still waiting. Neither a late interrupt nor an explicit reboot request resumed USB setup through 300 simulated seconds.**
+
+### Can the USB worker finish while the processor is waiting?
+
+The USB worker released its lock and signalled completion even when the processor never replied. The USB manager had already suspended. A later processor interrupt left a second, separate signal pending. Neither signal made the manager runnable. This held at the header, receive, first send and last send positions.
+
+### How the two deadlines interact
+
+V550 supplied the processor wait result. This replay keeps the firmware semaphore wait and its timer in the scheduler while the controller recovers. It also runs the reboot property through the waiting property task.
+
+| Simulated time | Observed sequence |
+| --- | --- |
+| 14,999–15,002 ms | The property task was waiting before USB setup expired. The diagnostic sent the abort and the manager suspended. After the frame retired the test supplied group 2 item 12. |
+| 15,005 ms | The media callback and queued GUI path had advanced both stages. Command `0x180F` entered a 30,000 ms wait. The property task sent `0x80020001` as group 4 item 1, then the group 0 acknowledgment for `02 0C`. |
+| 15,161 or 15,163 ms | After 14 misses, the controller returned on receive or on a send, respectively. The processor deadline survived cancellation of the private USB timer. On receive the later 60,020 ms deadline could be removed without reprogramming the earlier timer. |
+| 15,181 or 15,183 ms | The worker finished its 20 ms sleep and released the USB lock. The client was waiting, with one USB completion pending and the device still closed. |
+| 15,412–15,413 ms | Both power stages had finished. The success control supplied the line `0x8A` interrupt and the scheduler selected the power worker. It returned the channel and ran cleanup. |
+| 45,005–45,007 ms | With no timely reply the wait returned 9. The retained report flag prevented another report and the power worker suspended. The late controls then delivered an interrupt. The two reboot controls also dispatched a property request. |
+| 120, 180 and 300 seconds | Each scheduler check selected idle. USB setup stayed suspended in every profile. The timed-out power worker also stayed suspended and retained the channel. |
+
+The 45,005 ms deadline is 408 ms earlier than the isolated V570 and V590 deadline. The integrated worker enters the wait at 15,005 ms instead of 15,413 ms. The wait duration is unchanged.
+
+### What the reboot request accomplished
+
+The test registered the handler for `0x80010003` in slot 24. After both tasks suspended it called the reboot helper on a separate stack. Message 6 carried four zero bytes. The property worker converted the value to one zero byte for group 4 item 7. With the serial route open, three words went out locally and the fourth frame retired. With the route closed, the worker still returned to receive and the read index stayed at three.
+
+| Profile | Processor completion count | Serial read index | Power worker |
+| --- | --- | --- | --- |
+| Timely interrupt | 0 | 3 | Returned, then parked by the test. |
+| No interrupt | 0 | 3 | Suspended on timeout. |
+| Late interrupt | 1 | 3 | Still suspended. |
+| Late interrupt and explicit reboot, route open | 1 | 4 | Still suspended. |
+| Late interrupt and explicit reboot, route closed | 1 | 3 | Still suspended. |
+
+The serial index records local transmission. Peer acceptance and a hardware reset remain unobserved.
+
+### Did startup request a reboot on its own?
+
+A scan of direct calls found three paths to the helper at `FE47F554`. The branch at `FE6A15CE` follows status and mask checks. The paths to `FE72EF8A` and `FE737EC0` check for event 6. Two more sites request the same property directly. None of those five sites ran in any of the 20 replays. The eight explicit controls reached the helper and setter once each. The other 12 runs never reached either for this property. This check covers the executed paths and leaves other event sources and indirect calls open.
+
+To repeat the observation, run the following from `platform/5DS.114/phase4` with the same verified `ROM` environment variable as the replay. The setter filter counts only the reboot property.
+
+```python
+from pathlib import Path
+import os
+from itertools import product
+from unicorn import UC_HOOK_CODE
+from unicorn.arm_const import UC_ARM_REG_R0
+from test_startup_usb_ipc_recovery import KEY, PROFILES, REBOOT, STAGES, Replay, trial
+
+rom = Path(os.environ["ROM"]).read_bytes()
+sites = (0xfe6a15ce, 0xfe72ef8a, 0xfe737ec0, 0xfe14143a, 0xfe3d86c0)
+setter = 0xfe465ce2
+
+def note(cpu, pc, size, hits):
+    if pc != setter or cpu.reg_read(UC_ARM_REG_R0) == KEY:
+        hits.append(pc)
+
+for stage, profile in product(STAGES, PROFILES):
+    r, hits = Replay(rom), []
+    for pc in (*sites, REBOOT, setter):
+        r.cpu.hook_add(UC_HOOK_CODE, note, hits, begin=pc, end=pc)
+    trial(r, stage, profile)
+    expected = [REBOOT, setter] if profile in ("reboot", "closed") else []
+    assert hits == expected, (stage, profile, hits)
+    print(stage, profile, [hex(pc) for pc in hits])
+```
+
+### V551–V600 evidence
+
+| Screenshot gallery | Question resolved in the replay | Additional cases per pass |
+| --- | --- | --- |
+| [V560](replay/v560-display-observations.md) | Which semaphore does each installed processor interrupt select? | 24 |
+| [V570](replay/v570-display-observations.md) | Can a timely interrupt finish the native wait and return the channel? | 32 |
+| [V580](replay/v580-display-observations.md) | Why does the processor timeout suspend a second task without a second report? | 16 |
+| [V590](replay/v590-display-observations.md) | Does the order of the interrupt and timer tick change the result at the same deadline? | 24 |
+| [V600](replay/v600-display-observations.md) | Can a late completion or a locally transmitted reboot request resume USB setup? | 20 |
+
+Across all five batches, three passes cover 960 menu starts and 348 additional cases. The 20 instrumented caller checks above are separate. All 120 menu captures use the same display inputs. Identical pixels confirm display stability only.
+
+### V600 validation
+
+Each pass verified 64 menu starts. The menu runs used a late interrupt and an explicit reboot with the route open. Each pass also checked five profiles at four transfer positions. An initial comparison exposed different scratch contents for the menu and standalone runs. The fixture now initializes both empty serial slots before posting the request. All three passes were repeated with that correction. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v600-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v600-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v600-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v600-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ipc_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V600 camera checklist
+
+- [x] Keep the native processor timer active through USB recovery and compare a timely interrupt, silence and a late interrupt.
+- [x] Dispatch the reboot property with the serial route open and closed and check the startup callers.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the producers of both event 6 paths and the direct reboot property requests. Check for a peer response or independent hardware reset and establish natural interrupt timing.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V590 Processor interrupt ordering at the timeout boundary
 
 **V581–V590 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v590-camera-checklist) · [8 simulator screenshots](replay/v590-display-observations.md)

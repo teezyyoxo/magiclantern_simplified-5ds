@@ -2192,3 +2192,8 @@ prism-v580-test:
 .PHONY: prism-v590-test
 prism-v590-test:
 	python3 -B phase4/test_startup_usb_ipc_late.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V600 USB release during a processor wait and the reboot request
+.PHONY: prism-v600-test
+prism-v600-test:
+	python3 -B phase4/test_startup_usb_ipc_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
