@@ -1712,3 +1712,8 @@ prism-v232-test:
 .PHONY: prism-v233-test
 prism-v233-test:
 	python3 -B phase4/test_startup_usb_tick_slice.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V234 Zero delay and one millisecond sleep
+.PHONY: prism-v234-test
+prism-v234-test:
+	python3 -B phase4/test_startup_usb_tick_rotate.py "$(PRISM_V33_OUT)" "$(ROM)"
