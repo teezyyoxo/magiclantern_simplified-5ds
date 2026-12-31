@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V520 Inline second stage callback and timer ordering
+
+**V511–V520 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v520-camera-checklist) · [8 simulator screenshots](replay/v520-display-observations.md)
+
+**With GUI readiness clear, the callback posted stage 1 before the timer mask changed. All four timer orders produced one property request.**
+
+### Two different mask updates
+
+The power worker advanced the sequence index and loaded `0x8000` as the remaining bit before it called the GUI registration routine. The timer still saw `0x80` at that point. With the ready word at `0x7384` clear, the registration routine called the supplied completion with `0x8000` immediately. Neither the GUI ring index nor the event count changed.
+
+The callback cleared the remaining bit and buffered the stage number 1 in the power queue. Its own worker was still running, so no receive was waiting. Only after this return did the worker store `0x8000` as the current timer mask.
+
+| Timer position | Mask read | Result |
+| --- | --- | --- |
+| First, while stage 0 is waiting | `0x80` | Timer advances the first stage. Inline callback completes the second. |
+| Just before GUI registration | `0x80` | The second stage already requires a different bit. |
+| Between inline return and the store | `0x80` | No remaining bit. No additional post. |
+| Just after the store | `0x8000` | The same bit was already cleared. No additional post. |
+
+The replay checked the timer list at 409 and 410 ms. Each path consumed exactly one buffered stage number and issued one `0x80020001` change while the USB manager remained suspended. These observations explain why the supplied registration return in V500 could leave a wait that the inline path completes without a later callback.
+
+### V520 validation
+
+Each pass verified 64 menu starts. Each menu trial placed the timer between callback return and the mask store. The 16 additional cases per pass covered four timer positions at each transfer position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v520-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v520-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v520-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v520-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_power_inline.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V520 camera checklist
+
+- [x] Execute the second-stage registration through the GUI readiness check and immediate callback.
+- [x] Compare timer delivery before registration, between return and the mask store, after the store and before media completion.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the GUI-ready route into the controller queue. Compare early and late callback delivery with a missing listener.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V510 Power property delivery after the USB abort
 
 **V501–V510 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v510-camera-checklist) · [8 simulator screenshots](replay/v510-display-observations.md)

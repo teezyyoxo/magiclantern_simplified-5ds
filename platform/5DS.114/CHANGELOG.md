@@ -2312,3 +2312,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The power worker handed `0x80020001` to the waiting property task. Its owner posted group 4 item 1 while the incoming abort stayed pending.
 - Added [offline tests](phase4/README.md#v510-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v510-camera-checklist), progress chart and [eight screenshots](phase4/replay/v510-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V520 Inline second stage callback and timer ordering
+
+- With GUI readiness clear, the callback posted stage 1 before the timer mask changed. All four timer orders produced one property request.
+- Added [offline tests](phase4/README.md#v520-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v520-camera-checklist), progress chart and [eight screenshots](phase4/replay/v520-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

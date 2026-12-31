@@ -2152,3 +2152,8 @@ prism-v500-test:
 .PHONY: prism-v510-test
 prism-v510-test:
 	python3 -B phase4/test_startup_usb_power_request.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V520 Inline second stage callback and timer ordering
+.PHONY: prism-v520-test
+prism-v520-test:
+	python3 -B phase4/test_startup_usb_power_inline.py "$(PRISM_V33_OUT)" "$(ROM)"
