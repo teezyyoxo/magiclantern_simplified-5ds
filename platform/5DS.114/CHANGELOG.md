@@ -2000,3 +2000,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The client processed its close and queued command 23 before command 27 ran.
 - Added [offline tests](phase4/README.md#v269-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v269-camera-checklist), progress chart and [eight screenshots](phase4/replay/v269-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V270 Worker selected by the stop wait
+
+- The stop wait armed a 10 second timer. The selected worker decoded 27 with command 23 still queued.
+- Added [offline tests](phase4/README.md#v270-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v270-camera-checklist), progress chart and [eight screenshots](phase4/replay/v270-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -1892,3 +1892,8 @@ prism-v268-test:
 .PHONY: prism-v269-test
 prism-v269-test:
 	python3 -B phase4/test_startup_usb_handoff_close.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V270 Worker selected by the stop wait
+.PHONY: prism-v270-test
+prism-v270-test:
+	python3 -B phase4/test_startup_usb_handoff_order.py "$(PRISM_V33_OUT)" "$(ROM)"
