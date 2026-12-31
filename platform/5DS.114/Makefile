@@ -1987,3 +1987,8 @@ prism-v287-test:
 .PHONY: prism-v288-test
 prism-v288-test:
 	python3 -B phase4/test_startup_usb_natural_retry.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V289 Command 27 without signal reuse
+.PHONY: prism-v289-test
+prism-v289-test:
+	python3 -B phase4/test_startup_usb_natural_drive.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2114,3 +2114,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - After enable the same kind 1 reply generated packet 10 with no earlier timeout or manual resume.
 - Added [offline tests](phase4/README.md#v288-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v288-camera-checklist), progress chart and [eight screenshots](phase4/replay/v288-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V289 Command 27 without signal reuse
+
+- The later interrupt led to a blocking command 27 wait before any close was queued.
+- Added [offline tests](phase4/README.md#v289-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v289-camera-checklist), progress chart and [eight screenshots](phase4/replay/v289-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
