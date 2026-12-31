@@ -1742,3 +1742,8 @@ prism-v238-test:
 .PHONY: prism-v239-test
 prism-v239-test:
 	python3 -B phase4/test_startup_usb_tick_setup.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V240 Return from lock preemption
+.PHONY: prism-v240-test
+prism-v240-test:
+	python3 -B phase4/test_startup_usb_tick_close.py "$(PRISM_V33_OUT)" "$(ROM)"

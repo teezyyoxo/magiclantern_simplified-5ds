@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="960" height="184" viewBox="0 0 960 184" role="img" aria-labelledby="title detail">
-<title id="title">Prism Project checklist · V239 · 296 of 336 items · 2 of 8 phases complete</title>
-<desc id="detail">Setup 7 of 7, ROM 6 of 6, Mapping 6 of 10, Boot 11 of 17, Platform 264 of 272, Features 0 of 7, Connect 2 of 9, Release 0 of 8. Items carry equal weight. Camera readiness requires separate evidence.</desc>
+<title id="title">Prism Project checklist · V240 · 297 of 337 items · 2 of 8 phases complete</title>
+<desc id="detail">Setup 7 of 7, ROM 6 of 6, Mapping 6 of 10, Boot 11 of 17, Platform 265 of 273, Features 0 of 7, Connect 2 of 9, Release 0 of 8. Items carry equal weight. Camera readiness requires separate evidence.</desc>
 <rect width="960" height="184" rx="16" fill="#101c2b"/>
 <g font-family="Arial, Helvetica, sans-serif" fill="#f2f7ff">
-<text x="28" y="39" text-anchor="start" font-size="24" font-weight="700" fill="#f4f8ff">Project checklist · V239</text>
-<text x="932" y="38" text-anchor="end" font-size="19" font-weight="400" fill="#d4e3f6">296 of 336 done   ·   40 open   ·   2 of 8 phases complete</text>
+<text x="28" y="39" text-anchor="start" font-size="24" font-weight="700" fill="#f4f8ff">Project checklist · V240</text>
+<text x="932" y="38" text-anchor="end" font-size="19" font-weight="400" fill="#d4e3f6">297 of 337 done   ·   40 open   ·   2 of 8 phases complete</text>
 <rect x="28" y="57" width="904" height="14" rx="7" fill="#36485c"/>
-<rect x="28" y="57" width="796.38" height="14" rx="7" fill="#55dfc4"/>
+<rect x="28" y="57" width="796.7" height="14" rx="7" fill="#55dfc4"/>
 <text x="28" y="108" text-anchor="start" font-size="16" font-weight="400" fill="#b7cbe0">Setup</text>
 <text x="28" y="137" text-anchor="start" font-size="21" font-weight="700" fill="#f4f8ff">7 / 7</text>
 <rect x="28" y="151" width="99" height="6" rx="3" fill="#36485c"/>
@@ -24,9 +24,9 @@
 <rect x="373" y="151" width="99" height="6" rx="3" fill="#36485c"/>
 <rect x="373" y="151" width="64.06" height="6" rx="3" fill="#80bbff"/>
 <text x="488" y="108" text-anchor="start" font-size="16" font-weight="400" fill="#b7cbe0">Platform</text>
-<text x="488" y="137" text-anchor="start" font-size="21" font-weight="700" fill="#f4f8ff">264 / 272</text>
+<text x="488" y="137" text-anchor="start" font-size="21" font-weight="700" fill="#f4f8ff">265 / 273</text>
 <rect x="488" y="151" width="99" height="6" rx="3" fill="#36485c"/>
-<rect x="488" y="151" width="96.09" height="6" rx="3" fill="#80bbff"/>
+<rect x="488" y="151" width="96.1" height="6" rx="3" fill="#80bbff"/>
 <text x="603" y="108" text-anchor="start" font-size="16" font-weight="400" fill="#b7cbe0">Features</text>
 <text x="603" y="137" text-anchor="start" font-size="21" font-weight="700" fill="#f4f8ff">0 / 7</text>
 <rect x="603" y="151" width="99" height="6" rx="3" fill="#36485c"/>
