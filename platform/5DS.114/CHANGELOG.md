@@ -1850,3 +1850,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The first signal made the manager ready behind the worker. The timer was still linked and the lock count was still zero.
 - Added [offline tests](phase4/README.md#v244-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v244-camera-checklist), progress chart and [eight screenshots](phase4/replay/v244-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V245 Timer cleanup at the wait return
+
+- The timer stayed linked after the worker released the lock and blocked again. The returning manager removed it.
+- Added [offline tests](phase4/README.md#v245-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v245-camera-checklist), progress chart and [eight screenshots](phase4/replay/v245-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

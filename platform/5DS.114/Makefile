@@ -1767,3 +1767,8 @@ prism-v243-test:
 .PHONY: prism-v244-test
 prism-v244-test:
 	python3 -B phase4/test_startup_usb_gate_wake.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V245 Timer cleanup at the wait return
+.PHONY: prism-v245-test
+prism-v245-test:
+	python3 -B phase4/test_startup_usb_gate_ready.py "$(PRISM_V33_OUT)" "$(ROM)"
