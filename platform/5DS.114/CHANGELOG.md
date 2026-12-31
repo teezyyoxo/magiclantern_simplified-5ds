@@ -1886,3 +1886,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - After an explicit manager resume, the client used the late command 24 signal to finish its command 22 wait before the driver decoded 22.
 - Added [offline tests](phase4/README.md#v250-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v250-camera-checklist), progress chart and [eight screenshots](phase4/replay/v250-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V251 Command 22 after early enable
+
+- The worker selected command 22 after releasing the message storage. The client was already enabled and waiting for its next message.
+- Added [offline tests](phase4/README.md#v251-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v251-camera-checklist), progress chart and [eight screenshots](phase4/replay/v251-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -1797,3 +1797,8 @@ prism-v249-test:
 .PHONY: prism-v250-test
 prism-v250-test:
 	python3 -B phase4/test_startup_usb_gate_review.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V251 Command 22 after early enable
+.PHONY: prism-v251-test
+prism-v251-test:
+	python3 -B phase4/test_startup_usb_handoff_decode.py "$(PRISM_V33_OUT)" "$(ROM)"
