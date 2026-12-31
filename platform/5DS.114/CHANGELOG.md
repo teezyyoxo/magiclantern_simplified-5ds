@@ -2198,3 +2198,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - All 34 controller calls fit at 294 ms each. At 295 ms each the client expired on the final status read while the driver was still waiting.
 - Added [offline tests](phase4/README.md#v320-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v320-camera-checklist), progress chart and [eight screenshots](phase4/replay/v320-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V330 Three live deadlines during the USB enable scan
+
+- Ten missing controller interrupts used the full client wait. Each one-second expiry still ran the private callback. Nine misses allowed enable with immediate replies elsewhere.
+- Added [offline tests](phase4/README.md#v330-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v330-camera-checklist), progress chart and [eight screenshots](phase4/replay/v330-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

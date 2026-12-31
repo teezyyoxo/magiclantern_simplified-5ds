@@ -2057,3 +2057,8 @@ prism-v310-test:
 .PHONY: prism-v320-test
 prism-v320-test:
 	python3 -B phase4/test_startup_usb_controller_waits.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V330 Three live deadlines during the USB enable scan
+.PHONY: prism-v330-test
+prism-v330-test:
+	python3 -B phase4/test_startup_usb_controller_bus.py "$(PRISM_V33_OUT)" "$(ROM)"

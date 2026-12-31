@@ -2,6 +2,67 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V330 Three live deadlines during the USB enable scan
+
+**V321–V330 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v330-camera-checklist) · [8 simulator screenshots](replay/v330-display-observations.md)
+
+**Ten missing controller interrupts used the full client wait. Each one-second expiry still ran the private callback. Nine misses allowed enable with immediate replies elsewhere.**
+
+### The timeouts belong to three different tasks
+
+| Task | Wait | What the test observed |
+| --- | ---: | --- |
+| Controller worker | 1,000 ms | The initial controller value reached the real take. A missed interrupt returned 9 and took the logging path. |
+| Driver | 5,000 ms per transaction | The controller still ran the callback. The private wait succeeded for each transaction resumed before the client deadline. |
+| Client | 10,000 ms for the entire enable | At the shared deadline the controller ran first. The client reached diagnostic `0x166` before the driver resumed. |
+
+The earlier sweep supplied one duration for every register call. Here the test reads the controller default from the mapped initializer, runs the controller worker, allows its own timer to expire, and follows the callback. Each missing interrupt accounts for a one-second timeout without a separate long delay. The controller is at priority 21 and the USB tasks at 25. Its dispatch mailbox is a test fixture. Hardware register values and the availability of queued work are controlled.
+
+### Timing and placement
+
+| Schedule across the 34 accesses | Outcome |
+| --- | --- |
+| Immediate interrupts, or 294 ms each | Enabled |
+| Nine misses at the beginning or end | Enabled |
+| Ten misses at the beginning | Client diagnostic on access 10 |
+| Ten misses at the end | Client diagnostic on access 34 |
+| One miss every three accesses, starting at the first | Client diagnostic on access 28 |
+| Ten replies at 999 ms, or nine misses and a 999 ms reply | Enabled |
+| Four replies at 250 ms then nine misses | Client diagnostic on access 13 |
+
+All other replies were immediate. The timer checks and interrupt handler execute in the simulator. At a shared expiry the callback cleared the private waiter and the controller parked. The client ran with enable clear and the driver's timer still linked. Completion of an individual access does not settle that client result.
+
+The key remaining question is whether controller interrupt loss or comparable latency occurs during an ordinary startup. These tests neither observe a physical device nor assign a probability to these schedules.
+
+### V330 validation
+
+Each pass verified 64 menu starts. Each menu executed ten controller expiries followed by the client diagnostic. Ten separate scans varied interrupt latency and position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v330-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v330-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v330-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v330-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_controller_bus.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V330 camera checklist
+
+- [x] Run the controller worker, callback and interrupt timers alongside the driver and client.
+- [x] Distinguish controller expiry from private expiry and compare clustered, scattered, timely and missing interrupts.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check the two bulk waits inside command 24 and follow the manager when either transfer is still pending.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V320 Nested controller deadlines during USB setup and enable
 
 **V311–V320 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v320-camera-checklist) · [8 simulator screenshots](replay/v320-display-observations.md)
