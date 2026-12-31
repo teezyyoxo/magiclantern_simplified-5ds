@@ -1988,3 +1988,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 27 used the signal left by command 22. Clearing that signal made the client block for the worker.
 - Added [offline tests](phase4/README.md#v267-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v267-camera-checklist), progress chart and [eight screenshots](phase4/replay/v267-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V268 Client close before driver dispatch
+
+- The successful wait changed USB progress from 2 to 1 and queued a close on the same client.
+- Added [offline tests](phase4/README.md#v268-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v268-camera-checklist), progress chart and [eight screenshots](phase4/replay/v268-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

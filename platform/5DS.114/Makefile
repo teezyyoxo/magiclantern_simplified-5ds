@@ -1882,3 +1882,8 @@ prism-v266-test:
 .PHONY: prism-v267-test
 prism-v267-test:
 	python3 -B phase4/test_startup_usb_handoff_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V268 Client close before driver dispatch
+.PHONY: prism-v268-test
+prism-v268-test:
+	python3 -B phase4/test_startup_usb_handoff_record.py "$(PRISM_V33_OUT)" "$(ROM)"
