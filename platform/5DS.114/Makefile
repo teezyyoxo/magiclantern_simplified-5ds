@@ -1732,3 +1732,8 @@ prism-v236-test:
 .PHONY: prism-v237-test
 prism-v237-test:
 	python3 -B phase4/test_startup_usb_tick_late.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V238 Order after waking a lock waiter
+.PHONY: prism-v238-test
+prism-v238-test:
+	python3 -B phase4/test_startup_usb_tick_delay.py "$(PRISM_V33_OUT)" "$(ROM)"

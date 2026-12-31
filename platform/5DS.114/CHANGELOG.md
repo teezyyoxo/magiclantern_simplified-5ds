@@ -1808,3 +1808,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With an empty lock wait list the manager published selector 2 and the client then reached command 22.
 - Added [offline tests](phase4/README.md#v237-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v237-camera-checklist), progress chart and [eight screenshots](phase4/replay/v237-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V238 Order after waking a lock waiter
+
+- An equal priority waiter joined behind the client. A lower priority waiter occupied a separate row.
+- Added [offline tests](phase4/README.md#v238-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v238-camera-checklist), progress chart and [eight screenshots](phase4/replay/v238-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
