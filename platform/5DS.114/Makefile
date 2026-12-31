@@ -1817,3 +1817,8 @@ prism-v253-test:
 .PHONY: prism-v254-test
 prism-v254-test:
 	python3 -B phase4/test_startup_usb_handoff_enable.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V255 Command 22 completion ownership
+.PHONY: prism-v255-test
+prism-v255-test:
+	python3 -B phase4/test_startup_usb_handoff_release.py "$(PRISM_V33_OUT)" "$(ROM)"

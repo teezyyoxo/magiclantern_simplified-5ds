@@ -1910,3 +1910,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Registration results 0 and 5 both reached the completion call with the same queue contents.
 - Added [offline tests](phase4/README.md#v254-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v254-camera-checklist), progress chart and [eight screenshots](phase4/replay/v254-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V255 Command 22 completion ownership
+
+- The worker gave the completion semaphore with no waiter. One token remained even with a reply already queued.
+- Added [offline tests](phase4/README.md#v255-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v255-camera-checklist), progress chart and [eight screenshots](phase4/replay/v255-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
