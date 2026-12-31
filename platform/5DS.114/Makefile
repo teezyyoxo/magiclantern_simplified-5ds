@@ -1667,3 +1667,8 @@ prism-v223-test:
 .PHONY: prism-v224-test
 prism-v224-test:
 	python3 -B phase4/test_startup_usb_sixth_event.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V225 Reopen after the stop report control
+.PHONY: prism-v225-test
+prism-v225-test:
+	python3 -B phase4/test_startup_usb_sixth_release.py "$(PRISM_V33_OUT)" "$(ROM)"

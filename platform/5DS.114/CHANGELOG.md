@@ -1730,3 +1730,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A successful stop wait released the new client. The alternate event contexts and USB row 2 retained their values at return.
 - Added [offline tests](phase4/README.md#v224-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v224-camera-checklist), progress chart and [eight screenshots](phase4/replay/v224-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V225 Reopen after the stop report control
+
+- A supplied report return allowed cleanup. A subsequent open installed a third object in both USB rows without changing the alternate rows.
+- Added [offline tests](phase4/README.md#v225-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v225-camera-checklist), progress chart and [eight screenshots](phase4/replay/v225-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
