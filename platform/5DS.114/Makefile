@@ -1707,3 +1707,8 @@ prism-v231-test:
 .PHONY: prism-v232-test
 prism-v232-test:
 	python3 -B phase4/test_startup_usb_tick_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V233 Clock service with an empty timer list
+.PHONY: prism-v233-test
+prism-v233-test:
+	python3 -B phase4/test_startup_usb_tick_slice.py "$(PRISM_V33_OUT)" "$(ROM)"
