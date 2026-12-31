@@ -2,6 +2,87 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V450 Startup recovery after the USB diagnostic and serial abort
+
+**V441–V450 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v450-camera-checklist) · [8 simulator screenshots](replay/v450-display-observations.md)
+
+**Completing the abort locally left the manager suspended. An explicit resume let the client reuse a late setup signal, while a full property queue led to another suspension.**
+
+### Does a completed abort restart setup?
+
+No independent restart appeared in the tested schedules. The manager timed out at 15,000 simulated ms during the fourteenth controller readiness read. The handler tried to post error 29 and suspended the manager. With room in the queue, the property worker ran at 15,001 ms, translated the error, dispatched the abort and blocked again. The DMA read, USB driver wait and client wait were still pending.
+
+The local serial transfer could finish while the controller was still waiting. The driver later completed setup with the supplied remaining services, released the lock and left one signal available. Timer checks at 120, 180 and 300 simulated seconds still found the manager suspended. The client had received no open. These checks cover the reconstructed tasks and timers. They cannot establish what the other processor would do.
+
+| Case in each transfer position | Last serial state | Late setup signal on send / receive | After one explicit resume |
+| --- | --- | --- | --- |
+| No request | Queued | 15,183 / 15,181 ms | Manager published open. |
+| Pause after first word | Active | 15,183 / 15,181 ms | Manager published open. |
+| Four completions | Slot released | 15,183 / 15,181 ms | Manager published open. |
+| Pause and continue, all 50 restart reads missed | Slot released | 51,542 / 51,540 ms | Manager published open. |
+| Property queue already full | No abort queued | 15,183 / 15,181 ms | Manager suspended again. |
+
+The four positions were the header, receive, first payload block and last payload block. The late signal times include the last setup sleep. The longer case deliberately combines a continued serial frame and restart exhaustion. The missed reads determine its extra time.
+
+### Why a forced resume is an incomplete recovery
+
+Only after the 300 second observation did the control explicitly resume the manager. For the accepted reports, its saved context returned through the original diagnostic. The manager published open and the client sent command 22. The earlier command 24 completion was still available.
+
+| Control after open | Command 22 result before driver processing | Cases per sweep |
+| --- | --- | ---: |
+| Preserve the late signal | The client consumed it and recorded enable immediately. No new timer was armed. | 16 |
+| Remove just that signal in the fixture | The client left enable clear and waited with a deadline at 310 seconds. The scheduler selected the driver. | 16 |
+| Queue full, first resume only | The nested report returned to the outer handler, which suspended again. No open was published. | 4 |
+
+The paired comparison reproduces the earlier command ownership result with the property and serial paths active. Clearing the signal is a test control. The test stops before command 22 executes. It establishes neither a fix nor a working connection.
+
+### V401–V450 screenshots and results
+
+| Batch | What the replay checked | Gallery |
+| --- | --- | --- |
+| V401–V410 | Native queue acceptance, rejection and worker delivery | [Property queue](replay/v410-display-observations.md) |
+| V411–V420 | Error lookup, registration order and the saved first value | [Error owner](replay/v420-display-observations.md) |
+| V421–V430 | Action dispatch, sender flags and ring wrap | [Abort sender](replay/v430-display-observations.md) |
+| V431–V440 | Pause, continuation and local slot retirement | [Serial completion](replay/v440-display-observations.md) |
+| V441–V450 | Late setup, independent progress and explicit resume controls | [Recovery](replay/v450-display-observations.md) |
+
+**Series validation.** Each of five batches ran 64 menu starts in three passes, for 960 starts in total. The five sweeps added 116 cases per pass. Logs matched within each batch. All 120 fixed-input menu captures were byte-identical. Each repository retains 40 screenshots. The menu is rendered before the task exercise and captured after it. The images check that those pixels stayed intact. They cannot identify task suspension or physical recovery.
+
+The supervision, reset, resume, diagnostic dispatch and delayed client checks matched the V400 logs byte for byte. The supervision control ran 9,180 simulated timer interrupts over 20 suspensions. The reset regression supplied reboot requests and exception conditions. Twenty Prism tests passed on the host and the remaining import test passed in the offline container.
+
+**Camera decision.** Keep hardware testing on hold. The evidence distinguishes a local serial completion from a peer response and a resumed task from a successful startup. A peer acknowledgment, independent restart source, natural occurrence of the tested schedules and the V7b cause remain unverified. V8b is still the latest camera observation.
+
+**Checklist accounting.** The five batches refine the open startup recovery requirement. The tracker remains at 357 of 397 items complete, 40 open, 325 of 333 platform items complete and two of eight phases complete.
+
+### V450 validation
+
+Each pass verified 64 menu starts. Each menu trial ran the header deadline through local abort completion and explicit resume. Thirty-six more trials checked the four transfer positions with four paired serial schedules and one full queue case per position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v450-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v450-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v450-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v450-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_abort_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V450 camera checklist
+
+- [x] Connect the controller deadline, diagnostic queue, abort transmission and late completion in one scheduled replay.
+- [x] Test continued suspension, an explicit resume, removal of the old completion as a control and the full queue path.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the serial receive path for a documented abort response and identify any task that can independently resume the manager or reset startup. Check the actual property task wake order.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V440 Serial abort pauses and local completion
 
 **V431–V440 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v440-camera-checklist) · [8 simulator screenshots](replay/v440-display-observations.md)

@@ -2270,3 +2270,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A low request could not restart a paused abort. An additional incoming clock let the original frame finish. Local completion left the USB manager suspended.
 - Added [offline tests](phase4/README.md#v440-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v440-camera-checklist), progress chart and [eight screenshots](phase4/replay/v440-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V450 Startup recovery after the USB diagnostic and serial abort
+
+- Completing the abort locally left the manager suspended. An explicit resume let the client reuse a late setup signal, while a full property queue led to another suspension.
+- Added [offline tests](phase4/README.md#v450-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v450-camera-checklist), progress chart and [eight screenshots](phase4/replay/v450-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

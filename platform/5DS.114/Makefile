@@ -2117,3 +2117,8 @@ prism-v430-test:
 .PHONY: prism-v440-test
 prism-v440-test:
 	python3 -B phase4/test_startup_usb_abort_result.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V450 Startup recovery after the USB diagnostic and serial abort
+.PHONY: prism-v450-test
+prism-v450-test:
+	python3 -B phase4/test_startup_usb_abort_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
