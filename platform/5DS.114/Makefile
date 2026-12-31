@@ -1627,3 +1627,8 @@ prism-v215-test:
 .PHONY: prism-v216-test
 prism-v216-test:
 	python3 -B phase4/test_startup_usb_sixth_select.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V217 Alternate shutdown before USB enable
+.PHONY: prism-v217-test
+prism-v217-test:
+	python3 -B phase4/test_startup_usb_sixth_open.py "$(PRISM_V33_OUT)" "$(ROM)"
