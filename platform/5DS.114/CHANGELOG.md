@@ -2024,3 +2024,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker received the queued stop before the newly ready client ran.
 - Added [offline tests](phase4/README.md#v273-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v273-camera-checklist), progress chart and [eight screenshots](phase4/replay/v273-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V274 The stop signal arrives second
+
+- Command 23 left a second signal available with the client already ready.
+- Added [offline tests](phase4/README.md#v274-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v274-camera-checklist), progress chart and [eight screenshots](phase4/replay/v274-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

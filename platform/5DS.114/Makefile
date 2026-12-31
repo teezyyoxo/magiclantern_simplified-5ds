@@ -1912,3 +1912,8 @@ prism-v272-test:
 .PHONY: prism-v273-test
 prism-v273-test:
 	python3 -B phase4/test_startup_usb_natural_ready.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V274 The stop signal arrives second
+.PHONY: prism-v274-test
+prism-v274-test:
+	python3 -B phase4/test_startup_usb_natural_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
