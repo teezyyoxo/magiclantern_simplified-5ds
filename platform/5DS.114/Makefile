@@ -2002,3 +2002,8 @@ prism-v290-test:
 .PHONY: prism-v291-test
 prism-v291-test:
 	python3 -B phase4/test_startup_usb_natural_client.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V292 Retirement with no surplus signal
+.PHONY: prism-v292-test
+prism-v292-test:
+	python3 -B phase4/test_startup_usb_natural_result.py "$(PRISM_V33_OUT)" "$(ROM)"

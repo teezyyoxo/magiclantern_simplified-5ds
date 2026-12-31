@@ -2132,3 +2132,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The driver received command 23 directly and woke its own waiting client. No token was left over.
 - Added [offline tests](phase4/README.md#v291-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v291-camera-checklist), progress chart and [eight screenshots](phase4/replay/v291-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V292 Retirement with no surplus signal
+
+- The on-time interrupt path reached the same USB retirement state with zero completions remaining.
+- Added [offline tests](phase4/README.md#v292-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v292-camera-checklist), progress chart and [eight screenshots](phase4/replay/v292-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
