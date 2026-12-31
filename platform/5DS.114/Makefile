@@ -2112,3 +2112,8 @@ prism-v420-test:
 .PHONY: prism-v430-test
 prism-v430-test:
 	python3 -B phase4/test_startup_usb_abort_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V440 Serial abort pauses and local completion
+.PHONY: prism-v440-test
+prism-v440-test:
+	python3 -B phase4/test_startup_usb_abort_result.py "$(PRISM_V33_OUT)" "$(ROM)"

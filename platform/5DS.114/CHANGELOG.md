@@ -2264,3 +2264,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The abort reached a serial slot only with the action owner installed and both sender conditions satisfied. The property worker went back to sleep in every case.
 - Added [offline tests](phase4/README.md#v430-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v430-camera-checklist), progress chart and [eight screenshots](phase4/replay/v430-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V440 Serial abort pauses and local completion
+
+- A low request could not restart a paused abort. An additional incoming clock let the original frame finish. Local completion left the USB manager suspended.
+- Added [offline tests](phase4/README.md#v440-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v440-camera-checklist), progress chart and [eight screenshots](phase4/replay/v440-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

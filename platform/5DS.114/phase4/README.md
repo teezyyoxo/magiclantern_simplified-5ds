@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V440 Serial abort pauses and local completion
+
+**V431–V440 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v440-camera-checklist) · [8 simulator screenshots](replay/v440-display-observations.md)
+
+**A low request could not restart a paused abort. An additional incoming clock let the original frame finish. Local completion left the USB manager suspended.**
+
+### What happened to the same frame
+
+The property task posted the abort and went back to sleep. The replay checked the request and serial handler pointers and recorded their writes to simulated port memory. The four abort words were `0806 0303 6501 0000` in output register order. A separately requested zero word during a pause is excluded from that sequence.
+
+| Link schedule | Slot state | Byte offset | Last observation |
+| --- | ---: | ---: | --- |
+| No request | 1 | 0 | Queued. |
+| Stop after the second output | 2 | 4 | Active. |
+| High level at first completion, then low request | 2 | 2 | No next clock started. |
+| Same pause, then an incoming clock | 0 | 0 | Remaining three words sent in order. |
+| Four uninterrupted completions | 0 | 0 | Slot freed. |
+| Request while busy on the last word | 0 | 0 | Deferred flag cleared without duplicate output. |
+
+### Distinguish a new clock from a retry
+
+After the first output, the high level at completion stopped outgoing progress. A low request left the active slot in place. A further high request started a zero output word. Completing that separate clock with the line low selected the second word of the original abort. The send continued from its saved offset.
+
+On completion the read cursor advanced once, including from 49 to 0. The notification word became `0xD0002`. A further idle request produced no repeat. Throughout these schedules, the saved error was 29, the property task was waiting again and the USB driver still owned the activity interval and lock. Its private callback remained pending. No completion was available to the suspended manager.
+
+### V440 validation
+
+Each pass verified 64 menu starts. Each menu run paused and then finished the receive case at slot 49. Twenty-four additional runs covered six link schedules at each of four transfer positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v440-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v440-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v440-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v440-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_abort_result.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V440 camera checklist
+
+- [x] Follow the abort across the registered serial handlers through a pause, a further clock and final slot retirement.
+- [x] Compare no clock, partial output, a paused frame, continuation, uninterrupted output and a deferred request.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Combine the abort path with the controller restart that crosses the setup deadline. Follow independent progress and the explicit resume through the next command.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V430 Abort dispatch and serial sender gates
 
 **V421–V430 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v430-camera-checklist) · [8 simulator screenshots](replay/v430-display-observations.md)
