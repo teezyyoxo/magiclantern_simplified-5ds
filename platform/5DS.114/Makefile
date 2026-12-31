@@ -1657,3 +1657,8 @@ prism-v221-test:
 .PHONY: prism-v222-test
 prism-v222-test:
 	python3 -B phase4/test_startup_usb_sixth_switch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V223 Client ownership at stop expiry
+.PHONY: prism-v223-test
+prism-v223-test:
+	python3 -B phase4/test_startup_usb_sixth_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
