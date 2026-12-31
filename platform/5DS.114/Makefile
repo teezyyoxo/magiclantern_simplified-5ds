@@ -1582,3 +1582,8 @@ prism-v206-test:
 .PHONY: prism-v207-test
 prism-v207-test:
 	python3 -B phase4/test_startup_usb_priority_wake.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V208 Manager callback with a blocked client
+.PHONY: prism-v208-test
+prism-v208-test:
+	python3 -B phase4/test_startup_usb_priority_post.py "$(PRISM_V33_OUT)" "$(ROM)"

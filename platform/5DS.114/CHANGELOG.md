@@ -1628,3 +1628,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Direct delivery woke the client at the end of the ready list. Four further scheduler checks retained the manager.
 - Added [offline tests](phase4/README.md#v207-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v207-camera-checklist), progress chart and [eight screenshots](phase4/replay/v207-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V208 Manager callback with a blocked client
+
+- The registered callback delivered its open at selector zero. The manager stayed current through USB publication and timer registration.
+- Added [offline tests](phase4/README.md#v208-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v208-camera-checklist), progress chart and [eight screenshots](phase4/replay/v208-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
