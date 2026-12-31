@@ -2077,3 +2077,8 @@ prism-v350-test:
 .PHONY: prism-v360-test
 prism-v360-test:
 	python3 -B phase4/test_startup_usb_bulk_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V370 Bulk interrupt delivery and setup after a failed block
+.PHONY: prism-v370-test
+prism-v370-test:
+	python3 -B phase4/test_startup_usb_bulk_waits.py "$(PRISM_V33_OUT)" "$(ROM)"

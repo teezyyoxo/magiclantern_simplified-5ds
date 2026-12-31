@@ -2222,3 +2222,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The bulk worker woke the driver on success and failure. Both paths returned the descriptor, and neither woke the setup manager directly.
 - Added [offline tests](phase4/README.md#v360-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v360-camera-checklist), progress chart and [eight screenshots](phase4/replay/v360-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V370 Bulk interrupt delivery and setup after a failed block
+
+- The worker reported a failed block to the driver, yet a later status 2 still opened the client. The receive reply bytes independently selected whether to send the payload.
+- Added [offline tests](phase4/README.md#v370-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v370-camera-checklist), progress chart and [eight screenshots](phase4/replay/v370-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
