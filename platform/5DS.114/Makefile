@@ -2042,3 +2042,8 @@ prism-v298-test:
 .PHONY: prism-v299-test
 prism-v299-test:
 	python3 -B phase4/test_startup_usb_natural_pair.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V300 USB completion ownership and the two timeout paths
+.PHONY: prism-v300-test
+prism-v300-test:
+	python3 -B phase4/test_startup_usb_natural_review.py "$(PRISM_V33_OUT)" "$(ROM)"

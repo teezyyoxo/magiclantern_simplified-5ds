@@ -2,6 +2,132 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V300 USB completion ownership and the two timeout paths
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v300-camera-checklist) · [8 simulator screenshots](replay/v300-display-observations.md)
+
+**Expiry of command 22 suspended the client with one signal available. Four later timer checks left it suspended.**
+
+The worker can report completion even after the caller has timed out. In the enable test, the worker had finished and the client had a token available. The caller still read its original timeout result, reached diagnostic 0x166 and suspended. The manager and worker remained on their own queues. The error packet carried key 0x80030002 and value 29.
+
+Timer checks at 10,021, 15,000, 30,000 and 180,000 ms left the idle task current. The client stayed suspended with enable clear. All four mode fields kept the values 2, 2, 2 and 0. These are discrete readings on the simulated clock. The replay includes no hardware watchdog, external reset or property recipient capable of deciding recovery.
+
+### What determines the result
+
+| Test | Observation | Why it matters |
+| --- | --- | --- |
+| Command 24 setup, V293–V298 | The 20 ms sleep and the 15 second wait were live together. After the sleep, giving first returned success. Expiring first returned 9 even with the same final ready order. | The ready list alone cannot establish whether setup succeeded. |
+| Command 22 enable, V281–V286 and V299–V300 | With a timely completion the client set enable after the worker blocked. Expiry first took the client to diagnostic 0x166. | The suspended task differs from the manager at setup diagnostic 0x20C. |
+| Kind 1 reply, V286–V289 | A pending scan notice ran the callback before enable and produced no packet 10. An interrupt delivered after enable produced packet 10. | A reply can start the close sequence without a setup timeout. The interrupt timing was supplied. |
+| Commands 27 and 23, V267–V276 and V289–V292 | The resumed run reached retirement with one spare token. The on-time run reached the same selector fields with none. | Check the semaphore and the waiting task alongside the mode fields. |
+
+### Where the signals went
+
+| Wait | Setup expired and the manager was explicitly resumed | On-time setup with the later interrupt |
+| --- | --- | --- |
+| Command 22 | Took the late command 24 signal before the driver decoded 22. | Blocked until the worker completed 22. |
+| Command 27 | Took the signal left by 22. | Blocked until the worker completed 27. |
+| Command 23 | Woke on 27. The driver then completed 23 before the client resumed. | Woke on its own stop command. |
+| USB retirement | One signal remained. The alternate open used a separate lock. | No signal remained. |
+
+V300 records all 13 queue and semaphore operations for each path. The observer checks the driver queue and the shared completion separately. On the on-time path, all four gives found a waiting task. In the resumed case only the give from command 27 found a waiter. Command 21 carries a notice and contributes no completion.
+
+The first comparison follows the explicit V250 resume through V280. The second uses the V281–V292 on-time path. These runs also differ in the source and arrival time of the reply. V267 separately cleared just the available token before command 27 and confirmed that the client then blocked.
+
+**Camera decision.** Hold physical testing. No replay establishes that normal startup delays either command to its deadline. A real independent recovery mechanism and the cause of the V7b incident remain unresolved. The next useful measurement is the interval between the controller request and the completion on the two wait paths, including time spent blocked on individual controller services.
+
+**Progress.** The checklist moved from 307 of 347 at V250 to 357 of 397 at V300. The 50 completed investigations added offline evidence. The same 40 items remain open and two of eight phases are complete.
+
+**Series validation.** Each of the 50 rounds ran 64 fresh menu starts per pass. The three passes matched across 9,600 starts. All 1,200 captures had identical pixels with fixed display inputs. Each repository retains 400 screenshots across the 50 galleries.
+
+**Regression review.** The diagnostic dispatch, reset, supervision, resume control and delayed client tests reproduced their V110 logs byte for byte. The supervision test exercised 9,180 simulated timer interrupts across 20 suspensions without startup progress. The reset tests used supplied reset requests. Neither result establishes an independent hardware reset. Twenty Prism tests passed on the host and the remaining synthetic import passed separately in an offline container.
+
+### V251 through V300 screenshot index
+
+Each gallery contains eight simulator captures. The fixed menu inputs check display stability across runs. Test assertions provide the timing and queue evidence.
+
+| Gallery | Investigation |
+| --- | --- |
+| [V251](replay/v251-display-observations.md) | Command 22 after early enable |
+| [V252](replay/v252-display-observations.md) | Driver setup before the register scan |
+| [V253](replay/v253-display-observations.md) | Which scan sample queues command 21 |
+| [V254](replay/v254-display-observations.md) | Registration before command 22 completion |
+| [V255](replay/v255-display-observations.md) | Command 22 completion ownership |
+| [V256](replay/v256-display-observations.md) | Three empty receives |
+| [V257](replay/v257-display-observations.md) | Reply cleared before dispatch |
+| [V258](replay/v258-display-observations.md) | Inactive input during reply handling |
+| [V259](replay/v259-display-observations.md) | Reply acknowledgement and driver completion |
+| [V260](replay/v260-display-observations.md) | Delayed reply through the worker poll |
+| [V261](replay/v261-display-observations.md) | Status storage for reply kind 12 |
+| [V262](replay/v262-display-observations.md) | Client fields cleared by reply kind 13 |
+| [V263](replay/v263-display-observations.md) | Packet selection for reply kind 1 |
+| [V264](replay/v264-display-observations.md) | Packet 10 delivery from the worker |
+| [V265](replay/v265-display-observations.md) | Client dispatch of packet 10 |
+| [V266](replay/v266-display-observations.md) | Command selected by packet 10 |
+| [V267](replay/v267-display-observations.md) | Command 27 consumes the prior completion |
+| [V268](replay/v268-display-observations.md) | Client close before driver dispatch |
+| [V269](replay/v269-display-observations.md) | Stop queued behind command 27 |
+| [V270](replay/v270-display-observations.md) | Worker selected by the stop wait |
+| [V271](replay/v271-display-observations.md) | Command 27 wakes the stop waiter |
+| [V272](replay/v272-display-observations.md) | Inactive and delayed command 27 inputs |
+| [V273](replay/v273-display-observations.md) | Stop dispatch after the client wake |
+| [V274](replay/v274-display-observations.md) | The stop signal arrives second |
+| [V275](replay/v275-display-observations.md) | Stop return with one spare signal |
+| [V276](replay/v276-display-observations.md) | USB retirement before alternate selection |
+| [V277](replay/v277-display-observations.md) | The alternate selector takes effect |
+| [V278](replay/v278-display-observations.md) | Alternate open before progress publication |
+| [V279](replay/v279-display-observations.md) | Next open on the original client stack |
+| [V280](replay/v280-display-observations.md) | Alternate enable and the USB completion |
+| [V281](replay/v281-display-observations.md) | On time setup without a resume |
+| [V282](replay/v282-display-observations.md) | Enable without an earlier token |
+| [V283](replay/v283-display-observations.md) | Scan while the client waits |
+| [V284](replay/v284-display-observations.md) | Direct completion of command 22 |
+| [V285](replay/v285-display-observations.md) | Enable publication on the quiet path |
+| [V286](replay/v286-display-observations.md) | Kind 1 before enable publication |
+| [V287](replay/v287-display-observations.md) | Late notification to the waiting driver |
+| [V288](replay/v288-display-observations.md) | Kind 1 after enable publication |
+| [V289](replay/v289-display-observations.md) | Command 27 without signal reuse |
+| [V290](replay/v290-display-observations.md) | Matched completion before the close |
+| [V291](replay/v291-display-observations.md) | Direct stop on the interrupt path |
+| [V292](replay/v292-display-observations.md) | Retirement with no surplus signal |
+| [V293](replay/v293-display-observations.md) | Two live timers in USB setup |
+| [V294](replay/v294-display-observations.md) | First wake on the shared timer list |
+| [V295](replay/v295-display-observations.md) | Cold open after the worker sleep |
+| [V296](replay/v296-display-observations.md) | Delayed worker wake before setup expiry |
+| [V297](replay/v297-display-observations.md) | Both USB timers due together |
+| [V298](replay/v298-display-observations.md) | Signal order with a fixed worker wake |
+| [V299](replay/v299-display-observations.md) | Enable completion at its own deadline |
+| [V300](replay/v300-display-observations.md) | USB completion ownership and the two timeout paths |
+
+### V300 validation
+
+Each pass verified 64 menu starts. The replay checked 128 complete command traces, 64 enable diagnostics and 256 later timer checks per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v300-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v300-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v300-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v300-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_natural_review.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V300 camera checklist
+
+- [x] Compare command 22 suspension with the command 24 manager timeout.
+- [x] Verify the diagnostic property, suspended client, distinct queue owners, mode fields and remaining completion.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the source and duration of controller waits in commands 24 and 22. Check independent recovery beyond timer service.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V299 Enable completion at its own deadline
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v299-camera-checklist) · [8 simulator screenshots](replay/v299-display-observations.md)

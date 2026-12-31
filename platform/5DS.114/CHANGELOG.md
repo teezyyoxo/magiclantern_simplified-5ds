@@ -2180,3 +2180,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A late command 22 signal left the client at diagnostic 0x166 with enable clear. Giving first allowed the client to finish.
 - Added [offline tests](phase4/README.md#v299-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v299-camera-checklist), progress chart and [eight screenshots](phase4/replay/v299-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V300 USB completion ownership and the two timeout paths
+
+- Expiry of command 22 suspended the client with one signal available. Four later timer checks left it suspended.
+- Added [offline tests](phase4/README.md#v300-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v300-camera-checklist), progress chart and [eight screenshots](phase4/replay/v300-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
