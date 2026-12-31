@@ -1622,3 +1622,8 @@ prism-v214-test:
 .PHONY: prism-v215-test
 prism-v215-test:
 	python3 -B phase4/test_startup_usb_sixth_decode.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V216 Callback owners during the sixth open
+.PHONY: prism-v216-test
+prism-v216-test:
+	python3 -B phase4/test_startup_usb_sixth_select.py "$(PRISM_V33_OUT)" "$(ROM)"

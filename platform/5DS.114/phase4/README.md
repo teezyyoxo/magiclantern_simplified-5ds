@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V216 Callback owners during the sixth open
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v216-camera-checklist) · [8 simulator screenshots](replay/v216-display-observations.md)
+
+**The USB record acquired two new event contexts while both alternate contexts still referred to the previous client.**
+
+The replay starts with V190's enabled alternate client and supplies the four selector fields observed after V199. The new open runs the USB registration routines. The published client now points to the new allocation. Each driver retains a different client in rows 1 and 2. Execution reaches the alternate shutdown call before the USB enable flag is set.
+
+### V216 validation
+
+Each pass verified 64 menu starts. The replay checked 64 USB opens over an alternate client with four installed event rows per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v216-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v216-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v216-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v216-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_sixth_select.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V216 camera checklist
+
+- [x] Recreate the sixth open with separate driver records.
+- [x] Compare both registration rows and the completion handler on each driver.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the alternate shutdown that precedes USB enable.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V215 Sixth packet on the alternate client stack
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v215-camera-checklist) · [8 simulator screenshots](replay/v215-display-observations.md)

@@ -1676,3 +1676,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The sixth packet requested another command 22. A prior completion was available before the new wait.
 - Added [offline tests](phase4/README.md#v215-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v215-camera-checklist), progress chart and [eight screenshots](phase4/replay/v215-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V216 Callback owners during the sixth open
+
+- The USB record acquired two new event contexts while both alternate contexts still referred to the previous client.
+- Added [offline tests](phase4/README.md#v216-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v216-camera-checklist), progress chart and [eight screenshots](phase4/replay/v216-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
