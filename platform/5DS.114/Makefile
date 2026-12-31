@@ -2052,3 +2052,8 @@ prism-v300-test:
 .PHONY: prism-v310-test
 prism-v310-test:
 	python3 -B phase4/test_startup_usb_controller_start.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V320 Nested controller deadlines during USB setup and enable
+.PHONY: prism-v320-test
+prism-v320-test:
+	python3 -B phase4/test_startup_usb_controller_waits.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2192,3 +2192,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker requested two 20 ms sleeps. Status 1 sent command 27 before open, while status 2 allowed a fresh command 22 wait.
 - Added [offline tests](phase4/README.md#v310-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v310-camera-checklist), progress chart and [eight screenshots](phase4/replay/v310-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V320 Nested controller deadlines during USB setup and enable
+
+- All 34 controller calls fit at 294 ms each. At 295 ms each the client expired on the final status read while the driver was still waiting.
+- Added [offline tests](phase4/README.md#v320-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v320-camera-checklist), progress chart and [eight screenshots](phase4/replay/v320-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

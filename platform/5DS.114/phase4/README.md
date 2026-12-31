@@ -2,6 +2,64 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V320 Nested controller deadlines during USB setup and enable
+
+**V311–V320 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v320-camera-checklist) · [8 simulator screenshots](replay/v320-display-observations.md)
+
+**All 34 controller calls fit at 294 ms each. At 295 ms each the client expired on the final status read while the driver was still waiting.**
+
+### Three different waits
+
+The two setup control writes used separate 5 second takes. The test reused the same empty slot after each delete. Delivering each callback at 4,999 ms returned both writes at simulated time 10,018 ms. The manager was still on its original deadline of 15,000 ms. No transfer time is included in that figure.
+
+With the first callback withheld, setup reached diagnostic `0x451` at 5,020 ms. Withholding the first enable write instead reached the same diagnostic at 5,040 ms. Both times the enclosing caller remained on its own wait. The wait returned 9 in the driver. No diagnostic return was supplied.
+
+### How 34 successful short waits add up
+
+The enable path issued two writes, read registers 0 through 30 and read register 24 again. The test checks the posted packet for each access, the semaphore linked to the callback, and the head and tail of the timer list. The client’s own 10 second deadline started at 40 ms. When a callback and client deadline coincide the clock runs first in this sweep.
+
+| Supplied delay per access | Completed while client waits | Result |
+| --- | ---: | --- |
+| 0, 1, 10, 150, 250 or 294 ms | 34 | Enabled, no leftover completion |
+| 295 or 300 ms | 33 | Final status read still pending |
+| 500 ms | 19 | Client expiry on access 20 |
+| 999 ms | 10 | Client expiry on access 11 |
+| 1,000 or 1,001 ms | 9 | Client expiry on access 10 |
+| 2,100 or 2,499 ms | 4 | Client expiry on access 5 |
+| 2,500, 2,501 or 3,333 ms | 3 | Client expiry on access 4 |
+| 3,334, 4,900 or 4,999 ms | 2 | Client expiry on access 3 |
+
+At 294 ms the total is 9,996 ms. At 295 ms the projected total is 10,030 ms. The client actually ran first at its deadline and reported `0x166` with enable clear. No individual access needed to reach its private deadline. Establishing what could produce those latencies requires the next layer of the controller worker.
+
+### V320 validation
+
+Each pass verified 64 menu starts. Each menu exercised both control writes and two private expiry cases. The extra sweep executed the scan under 20 supplied per-access times from 0 to 4,999 ms. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v320-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v320-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v320-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v320-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_controller_waits.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V320 camera checklist
+
+- [x] Run the private controller semaphore on the same timer list as both USB callers.
+- [x] Check the setup writes, private callbacks, scan order, timer ownership and diagnostics across 20 delay profiles.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the controller worker and its interrupt wait alongside the private and client timers.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V310 USB setup from the driver queue to the first client wait
 
 **V301–V310 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v310-camera-checklist) · [8 simulator screenshots](replay/v310-display-observations.md)
