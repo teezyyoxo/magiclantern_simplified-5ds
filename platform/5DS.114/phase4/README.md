@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V430 Abort dispatch and serial sender gates
+
+**V421–V430 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v430-camera-checklist) · [8 simulator screenshots](replay/v430-display-observations.md)
+
+**The abort reached a serial slot only with the action owner installed and both sender conditions satisfied. The property worker went back to sleep in every case.**
+
+### Two separate decisions after the abort is dequeued
+
+The error callback queued the two data bytes `65 01`. The action registration fragment installed a different owner for key `0x80030001`. When found, that callback appended zero and requested group 3, item 3. The send routine checked an inhibit word before building its message, then an enable word before writing the local ring.
+
+| Condition | Local result |
+| --- | --- |
+| Action owner absent | The property handler released the packet without invoking the sender. |
+| Inhibit word set | The sender returned before copying the three data bytes. |
+| Output disabled | The sender copied the bytes locally and left the ring unchanged. |
+| Output enabled, inhibit clear | The sender marked one slot ready, wrote the notification and advanced its write cursor. |
+
+### What was still waiting
+
+For an available slot at index 0, the write cursor advanced to 1. At index 49 it wrapped to 0. The read cursor stayed at the starting position. The slot contained an eight byte transfer with the abort data, and the notification word was `0xC0003`.
+
+In every case the property task freed the action packet and blocked on its empty queue. The saved error remained 29 and the USB manager was still suspended. A return to the property receive loop therefore cannot be used as evidence that any bytes have left the controller.
+
+### V430 validation
+
+Each pass verified 64 menu starts. Each menu case ran the last payload failure with serial slot 49. The 32 additional trials covered four transfer positions, four dispatch states and two cursor positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v430-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v430-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v430-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v430-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_abort_dispatch.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V430 camera checklist
+
+- [x] Check the second lookup, action callback and the serial ring write through the property worker's return to receive.
+- [x] Compare an absent owner, send inhibition, disabled output and enabled output at the first and last ring slots.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the request and word handlers through a pause, delayed clocks and completion. Check which waits are still active.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V420 Registration order and the first saved error
 
 **V411–V420 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v420-camera-checklist) · [8 simulator screenshots](replay/v420-display-observations.md)

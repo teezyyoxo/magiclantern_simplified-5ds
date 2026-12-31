@@ -2107,3 +2107,8 @@ prism-v410-test:
 .PHONY: prism-v420-test
 prism-v420-test:
 	python3 -B phase4/test_startup_usb_report_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V430 Abort dispatch and serial sender gates
+.PHONY: prism-v430-test
+prism-v430-test:
+	python3 -B phase4/test_startup_usb_abort_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
