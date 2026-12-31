@@ -2282,3 +2282,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The outgoing group 3 item 3 had no matching fixed receive row. Item 2 updated the action property. Neither input resumed the USB manager.
 - Added [offline tests](phase4/README.md#v460-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v460-camera-checklist), progress chart and [eight screenshots](phase4/replay/v460-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V470 Receiving candidate replies through the serial handlers
+
+- The last serial word handed message 10 directly to a waiting property worker. The constructed replies left the setup manager suspended, including after a tracked update completed.
+- Added [offline tests](phase4/README.md#v470-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v470-camera-checklist), progress chart and [eight screenshots](phase4/replay/v470-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

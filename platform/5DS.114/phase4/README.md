@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V470 Receiving candidate replies through the serial handlers
+
+**V461–V470 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v470-camera-checklist) · [8 simulator screenshots](replay/v470-display-observations.md)
+
+**The last serial word handed message 10 directly to a waiting property worker. The constructed replies left the setup manager suspended, including after a tracked update completed.**
+
+### When the receiver wakes
+
+Each replay ran the local abort to completion, leaving the property worker blocked in its receive loop. A new request then started four incoming word clocks. The replay checked the data copied to the receive mirror, the 20 byte property record and the outer task envelope. Both 80 slot rings advanced once. Starting at 79 wrapped both to zero.
+
+Through the third word the worker was still waiting. The fourth word produced a direct handoff, so the property queue depth remained zero. The interrupt completed with idle still current. At the next supplied scheduler observation the property task ran, returned from receive and dispatched message 10.
+
+| Supplied group and item | Result after the worker ran |
+| --- | --- |
+| 3 and 3, original data and zero trailer | No fixed match and no new output. |
+| 3 and 3, tracking requested | The lookup miss produced a generic reply in the output ring. |
+| 3 and 2, tracking requested | The record changed. The worker queued message 5 to itself, consumed it and retired the tracked key. |
+| 0 and 0, data bytes 03 03 | This acknowledgment-shaped input took the unmapped path without another reply. |
+
+### What the handoff proves
+
+All four cases returned the property worker to its empty queue. The private USB wait, lock and client wait remained in place. The error value stayed at 29. The zero queue depth on the first handoff cannot establish absence of traffic. The separate self-post for message 5 did occupy a queue slot.
+
+### V470 validation
+
+Each pass verified 64 menu starts. Each menu case received the tracked item 2 update at slot 79. Thirty-two more trials covered four candidate frames, two receive positions and the four USB block positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v470-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v470-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v470-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v470-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_abort_receive.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V470 camera checklist
+
+- [x] Run the request, serial clock, listener, queue post and waiting property task for four candidate incoming messages.
+- [x] Check the final word, direct handoff, property completion and receive cursor wrap at every USB block position.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Start the property receiver before the first diagnostic. Measure whether it preempts the manager before suspension.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V460 Incoming abort candidates and property lookup
 
 **V451–V460 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v460-camera-checklist) · [8 simulator screenshots](replay/v460-display-observations.md)

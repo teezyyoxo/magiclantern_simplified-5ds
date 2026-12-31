@@ -2127,3 +2127,8 @@ prism-v450-test:
 .PHONY: prism-v460-test
 prism-v460-test:
 	python3 -B phase4/test_startup_usb_abort_input.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V470 Receiving candidate replies through the serial handlers
+.PHONY: prism-v470-test
+prism-v470-test:
+	python3 -B phase4/test_startup_usb_abort_receive.py "$(PRISM_V33_OUT)" "$(ROM)"
