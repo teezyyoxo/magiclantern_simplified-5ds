@@ -1604,3 +1604,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Five supplied construction failures released the acquired worker resources in reverse order. The manager still recorded result 5.
 - Added [offline tests](phase4/README.md#v203-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v203-camera-checklist), progress chart and [eight screenshots](phase4/replay/v203-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V204 Task priority forwarding
+
+- Both task wrappers passed the requested priority to the kernel without changing it.
+- Added [offline tests](phase4/README.md#v204-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v204-camera-checklist), progress chart and [eight screenshots](phase4/replay/v204-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

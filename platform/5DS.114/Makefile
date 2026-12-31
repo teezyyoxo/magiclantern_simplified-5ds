@@ -1562,3 +1562,8 @@ prism-v202-test:
 .PHONY: prism-v203-test
 prism-v203-test:
 	python3 -B phase4/test_startup_usb_manager_cleanup.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V204 Task priority forwarding
+.PHONY: prism-v204-test
+prism-v204-test:
+	python3 -B phase4/test_startup_usb_manager_priority.py "$(PRISM_V33_OUT)" "$(ROM)"
