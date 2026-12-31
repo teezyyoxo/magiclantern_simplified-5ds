@@ -1577,3 +1577,8 @@ prism-v205-test:
 .PHONY: prism-v206-test
 prism-v206-test:
 	python3 -B phase4/test_startup_usb_priority_block.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V207 Client delivery and scheduling
+.PHONY: prism-v207-test
+prism-v207-test:
+	python3 -B phase4/test_startup_usb_priority_wake.py "$(PRISM_V33_OUT)" "$(ROM)"

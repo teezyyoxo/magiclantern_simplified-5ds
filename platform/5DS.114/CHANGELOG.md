@@ -1622,3 +1622,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A blocking receive removed the client from the equal priority list and selected the manager.
 - Added [offline tests](phase4/README.md#v206-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v206-camera-checklist), progress chart and [eight screenshots](phase4/replay/v206-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V207 Client delivery and scheduling
+
+- Direct delivery woke the client at the end of the ready list. Four further scheduler checks retained the manager.
+- Added [offline tests](phase4/README.md#v207-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v207-camera-checklist), progress chart and [eight screenshots](phase4/replay/v207-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
