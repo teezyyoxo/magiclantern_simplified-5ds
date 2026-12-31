@@ -1867,3 +1867,8 @@ prism-v263-test:
 .PHONY: prism-v264-test
 prism-v264-test:
 	python3 -B phase4/test_startup_usb_handoff_empty.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V265 Client dispatch of packet 10
+.PHONY: prism-v265-test
+prism-v265-test:
+	python3 -B phase4/test_startup_usb_handoff_timing.py "$(PRISM_V33_OUT)" "$(ROM)"

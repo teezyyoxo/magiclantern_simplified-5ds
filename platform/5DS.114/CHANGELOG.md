@@ -1970,3 +1970,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Packet 10 reached the waiting client directly. The worker remained at the head of priority 25.
 - Added [offline tests](phase4/README.md#v264-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v264-camera-checklist), progress chart and [eight screenshots](phase4/replay/v264-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V265 Client dispatch of packet 10
+
+- The next empty driver receive selected the client. Its original receive frame returned packet 10.
+- Added [offline tests](phase4/README.md#v265-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v265-camera-checklist), progress chart and [eight screenshots](phase4/replay/v265-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
