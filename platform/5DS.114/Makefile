@@ -1687,3 +1687,8 @@ prism-v227-test:
 .PHONY: prism-v228-test
 prism-v228-test:
 	python3 -B phase4/test_startup_usb_sixth_stop.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V229 End of the seven packet sequence
+.PHONY: prism-v229-test
+prism-v229-test:
+	python3 -B phase4/test_startup_usb_sixth_cleanup.py "$(PRISM_V33_OUT)" "$(ROM)"

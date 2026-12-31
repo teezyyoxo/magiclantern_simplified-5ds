@@ -1754,3 +1754,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The new command 22 worker supplied a signal. The seventh packet consumed it in the stop wait with command 23 still queued.
 - Added [offline tests](phase4/README.md#v228-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v228-camera-checklist), progress chart and [eight screenshots](phase4/replay/v228-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V229 End of the seven packet sequence
+
+- After all seven packets the client and driver queues had no outstanding messages. One signal remained available.
+- Added [offline tests](phase4/README.md#v229-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v229-camera-checklist), progress chart and [eight screenshots](phase4/replay/v229-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
