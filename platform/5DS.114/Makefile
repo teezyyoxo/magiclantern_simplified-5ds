@@ -1832,3 +1832,8 @@ prism-v256-test:
 .PHONY: prism-v257-test
 prism-v257-test:
 	python3 -B phase4/test_startup_usb_handoff_next.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V258 Inactive input during reply handling
+.PHONY: prism-v258-test
+prism-v258-test:
+	python3 -B phase4/test_startup_usb_handoff_post.py "$(PRISM_V33_OUT)" "$(ROM)"

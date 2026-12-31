@@ -1928,3 +1928,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 21 left the completion count unchanged when the reply bit had cleared by the next read.
 - Added [offline tests](phase4/README.md#v257-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v257-camera-checklist), progress chart and [eight screenshots](phase4/replay/v257-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V258 Inactive input during reply handling
+
+- A reply still present at dispatch entered the handler. With the input inactive the handler reported the condition and returned without consuming the signal.
+- Added [offline tests](phase4/README.md#v258-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v258-camera-checklist), progress chart and [eight screenshots](phase4/replay/v258-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
