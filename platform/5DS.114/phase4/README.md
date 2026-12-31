@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V278 Alternate open before progress publication
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v278-camera-checklist) · [8 simulator screenshots](replay/v278-display-observations.md)
+
+**The alternate callback queued an open before the alternate progress field reached 2.**
+
+The registered client callback received level one. A 36 byte packet entered the client ring while both progress fields were still zero. The selector helper then stored alternate progress 2 and returned to the client loop. The USB completion remained available.
+
+### V278 validation
+
+Each pass verified 64 menu starts. The replay checked 64 alternate notifications producing an open on the original client ring per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v278-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v278-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v278-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v278-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_natural_callback.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V278 camera checklist
+
+- [x] Follow the registered alternate callback to the client queue.
+- [x] Verify the open type and compare state immediately before and after the progress store.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Inspect the message received by the original client stack.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V277 The alternate selector takes effect
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v277-camera-checklist) · [8 simulator screenshots](replay/v277-display-observations.md)

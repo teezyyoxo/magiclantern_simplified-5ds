@@ -2048,3 +2048,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The client published selector 1 before notifying the already initialized alternate driver.
 - Added [offline tests](phase4/README.md#v277-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v277-camera-checklist), progress chart and [eight screenshots](phase4/replay/v277-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V278 Alternate open before progress publication
+
+- The alternate callback queued an open before the alternate progress field reached 2.
+- Added [offline tests](phase4/README.md#v278-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v278-camera-checklist), progress chart and [eight screenshots](phase4/replay/v278-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

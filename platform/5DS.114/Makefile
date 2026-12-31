@@ -1932,3 +1932,8 @@ prism-v276-test:
 .PHONY: prism-v277-test
 prism-v277-test:
 	python3 -B phase4/test_startup_usb_natural_pick.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V278 Alternate open before progress publication
+.PHONY: prism-v278-test
+prism-v278-test:
+	python3 -B phase4/test_startup_usb_natural_callback.py "$(PRISM_V33_OUT)" "$(ROM)"
