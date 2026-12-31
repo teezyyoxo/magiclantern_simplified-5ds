@@ -2132,3 +2132,8 @@ prism-v460-test:
 .PHONY: prism-v470-test
 prism-v470-test:
 	python3 -B phase4/test_startup_usb_abort_receive.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V480 Property handoff before manager suspension
+.PHONY: prism-v480-test
+prism-v480-test:
+	python3 -B phase4/test_startup_usb_report_wake.py "$(PRISM_V33_OUT)" "$(ROM)"

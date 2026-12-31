@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V480 Property handoff before manager suspension
+
+**V471–V480 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v480-camera-checklist) · [8 simulator screenshots](replay/v480-display-observations.md)
+
+**A waiting priority 20 worker queued the serial abort before the priority 25 manager finished posting the error. Equal or lower worker priority reversed that order.**
+
+### The order depends on who is waiting
+
+The V450 comparison activated the property receiver after the manager suspended. Here the property worker entered its empty receive loop at 14,999 simulated ms. The manager timed out at 15,000 ms and submitted error 29 to that waiting worker. The native scheduler chose which task continued.
+
+| Property priority | First task after delivery | What happened next |
+| --- | --- | --- |
+| 20 or 24 | Property worker | It processed the error and its own follow-up message, marked the abort ready and blocked on receive. The manager returned from its interrupted post, finished the diagnostic and suspended. |
+| 25 or 26 | Setup manager | The manager finished reporting and suspended. The worker then processed both messages and marked the abort ready. |
+
+The manager stayed at priority 25. Smaller numbers have higher priority here. In the equal priority control the running manager continued. The first post used direct handoff. The worker's own action post instead occupied one slot until its next receive.
+
+### Same outcome after both tasks ran
+
+The serial notification was present, the saved error was 29, the property worker was waiting again and the USB driver was still blocked on its private callback. In every case the manager ended suspended. Running the error handler sooner changed when the abort could be offered to the link. It did not restore setup.
+
+### V480 validation
+
+Each pass verified 64 menu starts. Each menu trial used the priority 20 worker. Sixteen additional trials varied its priority and the USB transfer position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v480-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v480-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v480-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v480-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_report_wake.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V480 camera checklist
+
+- [x] Block the property worker on receive before the setup deadline and follow the original post through the scheduler switch.
+- [x] Compare priorities 20, 24, 25 and 26 at the four USB block positions and check the final waiters.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Separate the power abort property from the group 3 command and follow its incoming callback into power sequencing.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V470 Receiving candidate replies through the serial handlers
 
 **V461–V470 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v470-camera-checklist) · [8 simulator screenshots](replay/v470-display-observations.md)

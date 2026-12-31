@@ -2288,3 +2288,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The last serial word handed message 10 directly to a waiting property worker. The constructed replies left the setup manager suspended, including after a tracked update completed.
 - Added [offline tests](phase4/README.md#v470-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v470-camera-checklist), progress chart and [eight screenshots](phase4/replay/v470-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V480 Property handoff before manager suspension
+
+- A waiting priority 20 worker queued the serial abort before the priority 25 manager finished posting the error. Equal or lower worker priority reversed that order.
+- Added [offline tests](phase4/README.md#v480-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v480-camera-checklist), progress chart and [eight screenshots](phase4/replay/v480-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
