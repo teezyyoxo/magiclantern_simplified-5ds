@@ -1907,3 +1907,8 @@ prism-v271-test:
 .PHONY: prism-v272-test
 prism-v272-test:
 	python3 -B phase4/test_startup_usb_natural_lock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V273 Stop dispatch after the client wake
+.PHONY: prism-v273-test
+prism-v273-test:
+	python3 -B phase4/test_startup_usb_natural_ready.py "$(PRISM_V33_OUT)" "$(ROM)"

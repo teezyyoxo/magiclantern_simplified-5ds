@@ -2018,3 +2018,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - An inactive input and a delayed ready bit both led to a wake before the worker took command 23.
 - Added [offline tests](phase4/README.md#v272-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v272-camera-checklist), progress chart and [eight screenshots](phase4/replay/v272-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V273 Stop dispatch after the client wake
+
+- The worker received the queued stop before the newly ready client ran.
+- Added [offline tests](phase4/README.md#v273-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v273-camera-checklist), progress chart and [eight screenshots](phase4/replay/v273-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
