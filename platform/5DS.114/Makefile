@@ -2187,3 +2187,8 @@ prism-v570-test:
 .PHONY: prism-v580-test
 prism-v580-test:
 	python3 -B phase4/test_startup_usb_ipc_assert.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V590 Processor interrupt ordering at the timeout boundary
+.PHONY: prism-v590-test
+prism-v590-test:
+	python3 -B phase4/test_startup_usb_ipc_late.py "$(PRISM_V33_OUT)" "$(ROM)"

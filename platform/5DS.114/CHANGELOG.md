@@ -2354,3 +2354,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The first USB diagnostic left its report flag set. The processor assertion skipped a second report and suspended the power worker. Clearing the flag changed the report count but left both tasks suspended.
 - Added [offline tests](phase4/README.md#v580-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v580-camera-checklist), progress chart and [eight screenshots](phase4/replay/v580-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V590 Processor interrupt ordering at the timeout boundary
+
+- At the same simulated deadline, an interrupt processed first completed the wait. Processing the timer first left a late credit and two suspended tasks.
+- Added [offline tests](phase4/README.md#v590-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v590-camera-checklist), progress chart and [eight screenshots](phase4/replay/v590-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

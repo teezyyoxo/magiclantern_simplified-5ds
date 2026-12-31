@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V590 Processor interrupt ordering at the timeout boundary
+
+**V581–V590 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v590-camera-checklist) · [8 simulator screenshots](replay/v590-display-observations.md)
+
+**At the same simulated deadline, an interrupt processed first completed the wait. Processing the timer first left a late credit and two suspended tasks.**
+
+### A clock value alone cannot predict the result
+
+The sender was waiting at 45,412 ms. Two separate runs then advanced to the same 45,413 ms deadline. In the first run the interrupt handler satisfied the semaphore before the scheduler processed the tick. The tick removed the elapsed timer. The wait returned success without another timer cancellation. In the reversed order the tick selected the timed-out sender before the interrupt arrived. The saved wait result was 9 even though a new completion credit was present when the caller continued.
+
+| Test | Completion credit at stop | Power task at stop |
+| --- | --- | --- |
+| Interrupt then tick | 0 | Worker returned and released the channel. |
+| Tick then interrupt before wait return | 1 | Suspended in the assertion path. |
+| Interrupt at assertion entry | 1 | Suspended. |
+| Interrupt after suspension | 1 | Suspended. |
+| Cleared flag, repeated diagnostic, late interrupt | 1 | Suspended. |
+| Explicit power resume after late interrupt | 1 | Selected only after the explicit call. |
+
+The original USB manager remained suspended throughout. The late credit belongs to the processor semaphore. The USB count stayed zero in these isolated tests.
+
+### Why the repeated error produced no new abort
+
+The clear control delivered a second error 29. The existing owner saw the first error word still set to 29 and released the packet without a new action. The property task returned to receive, both serial indices stayed at three and the signal still indicated an empty ring. Clearing the report flag alone did not reset the owner's first-error state.
+
+### V590 validation
+
+Each pass verified 64 menu starts. The menu path supplied one interrupt after both tasks suspended. Each pass also covered six orders and controls at each transfer position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v590-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v590-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v590-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v590-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ipc_late.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V590 camera checklist
+
+- [x] Compare the two operation orders at the deadline and deliver the signal again in separate runs at assertion and after suspension.
+- [x] Dispatch a repeated diagnostic and compare a late interrupt with an explicit power task resume.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Keep the native processor deadline active across a delayed USB restart and test the independent reboot request with the serial route open and closed.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V580 Two task suspensions after the processor timeout
 
 **V571–V580 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v580-camera-checklist) · [8 simulator screenshots](replay/v580-display-observations.md)
