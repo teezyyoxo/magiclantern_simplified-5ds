@@ -1856,3 +1856,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The timer stayed linked after the worker released the lock and blocked again. The returning manager removed it.
 - Added [offline tests](phase4/README.md#v245-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v245-camera-checklist), progress chart and [eight screenshots](phase4/replay/v245-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V246 Second lock release in the manager
+
+- The manager released the already available binary lock. The call returned zero and the count stayed at one.
+- Added [offline tests](phase4/README.md#v246-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v246-camera-checklist), progress chart and [eight screenshots](phase4/replay/v246-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

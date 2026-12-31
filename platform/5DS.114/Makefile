@@ -1772,3 +1772,8 @@ prism-v244-test:
 .PHONY: prism-v245-test
 prism-v245-test:
 	python3 -B phase4/test_startup_usb_gate_ready.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V246 Second lock release in the manager
+.PHONY: prism-v246-test
+prism-v246-test:
+	python3 -B phase4/test_startup_usb_gate_route.py "$(PRISM_V33_OUT)" "$(ROM)"
