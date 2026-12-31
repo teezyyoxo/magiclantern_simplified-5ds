@@ -1877,3 +1877,8 @@ prism-v265-test:
 .PHONY: prism-v266-test
 prism-v266-test:
 	python3 -B phase4/test_startup_usb_handoff_expiry.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V267 Command 27 consumes the prior completion
+.PHONY: prism-v267-test
+prism-v267-test:
+	python3 -B phase4/test_startup_usb_handoff_return.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -1982,3 +1982,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Packet 10 entered the command 27 sender while the driver waited and one prior signal was available.
 - Added [offline tests](phase4/README.md#v266-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v266-camera-checklist), progress chart and [eight screenshots](phase4/replay/v266-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V267 Command 27 consumes the prior completion
+
+- Command 27 used the signal left by command 22. Clearing that signal made the client block for the worker.
+- Added [offline tests](phase4/README.md#v267-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v267-camera-checklist), progress chart and [eight screenshots](phase4/replay/v267-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
