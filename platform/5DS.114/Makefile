@@ -1587,3 +1587,8 @@ prism-v207-test:
 .PHONY: prism-v208-test
 prism-v208-test:
 	python3 -B phase4/test_startup_usb_priority_post.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V209 First receive after manager blocking
+.PHONY: prism-v209-test
+prism-v209-test:
+	python3 -B phase4/test_startup_usb_priority_return.py "$(PRISM_V33_OUT)" "$(ROM)"
