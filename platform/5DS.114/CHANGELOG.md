@@ -1892,3 +1892,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker selected command 22 after releasing the message storage. The client was already enabled and waiting for its next message.
 - Added [offline tests](phase4/README.md#v251-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v251-camera-checklist), progress chart and [eight screenshots](phase4/replay/v251-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V252 Driver setup before the register scan
+
+- Command 22 cleared bit 0x800 and preserved the other supplied mask bits. The completion count stayed zero.
+- Added [offline tests](phase4/README.md#v252-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v252-camera-checklist), progress chart and [eight screenshots](phase4/replay/v252-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

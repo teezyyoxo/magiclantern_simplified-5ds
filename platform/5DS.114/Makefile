@@ -1802,3 +1802,8 @@ prism-v250-test:
 .PHONY: prism-v251-test
 prism-v251-test:
 	python3 -B phase4/test_startup_usb_handoff_decode.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V252 Driver setup before the register scan
+.PHONY: prism-v252-test
+prism-v252-test:
+	python3 -B phase4/test_startup_usb_handoff_work.py "$(PRISM_V33_OUT)" "$(ROM)"
