@@ -1842,3 +1842,8 @@ prism-v258-test:
 .PHONY: prism-v259-test
 prism-v259-test:
 	python3 -B phase4/test_startup_usb_handoff_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V260 Delayed reply through the worker poll
+.PHONY: prism-v260-test
+prism-v260-test:
+	python3 -B phase4/test_startup_usb_handoff_event.py "$(PRISM_V33_OUT)" "$(ROM)"
