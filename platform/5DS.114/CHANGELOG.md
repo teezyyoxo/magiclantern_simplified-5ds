@@ -1670,3 +1670,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Rotating the priority 25 row one store later gave the client a USB handle and command 22 before the timer.
 - Added [offline tests](phase4/README.md#v214-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v214-camera-checklist), progress chart and [eight screenshots](phase4/replay/v214-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V215 Sixth packet on the alternate client stack
+
+- The sixth packet requested another command 22. A prior completion was available before the new wait.
+- Added [offline tests](phase4/README.md#v215-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v215-camera-checklist), progress chart and [eight screenshots](phase4/replay/v215-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -1617,3 +1617,8 @@ prism-v213-test:
 .PHONY: prism-v214-test
 prism-v214-test:
 	python3 -B phase4/test_startup_usb_priority_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V215 Sixth packet on the alternate client stack
+.PHONY: prism-v215-test
+prism-v215-test:
+	python3 -B phase4/test_startup_usb_sixth_decode.py "$(PRISM_V33_OUT)" "$(ROM)"
