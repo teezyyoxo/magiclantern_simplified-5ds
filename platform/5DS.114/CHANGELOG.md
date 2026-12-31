@@ -2306,3 +2306,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The timer could finish the second power stage after the worker changed masks. Across 16 USB response cases the manager remained suspended at 300 simulated seconds.
 - Added [offline tests](phase4/README.md#v500-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v500-camera-checklist), progress chart and [eight screenshots](phase4/replay/v500-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V510 Power property delivery after the USB abort
+
+- The power worker handed `0x80020001` to the waiting property task. Its owner posted group 4 item 1 while the incoming abort stayed pending.
+- Added [offline tests](phase4/README.md#v510-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v510-camera-checklist), progress chart and [eight screenshots](phase4/replay/v510-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

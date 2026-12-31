@@ -2147,3 +2147,8 @@ prism-v490-test:
 .PHONY: prism-v500-test
 prism-v500-test:
 	python3 -B phase4/test_startup_usb_abort_review.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V510 Power property delivery after the USB abort
+.PHONY: prism-v510-test
+prism-v510-test:
+	python3 -B phase4/test_startup_usb_power_request.py "$(PRISM_V33_OUT)" "$(ROM)"

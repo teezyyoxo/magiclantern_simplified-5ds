@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V510 Power property delivery after the USB abort
+
+**V501–V510 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v510-camera-checklist) · [8 simulator screenshots](replay/v510-display-observations.md)
+
+**The power worker handed `0x80020001` to the waiting property task. Its owner posted group 4 item 1 while the incoming abort stayed pending.**
+
+### The two keys have different jobs
+
+The tracked incoming group 2 item 12 set the pending key to `0x80010002`. After the media callback and timer advanced the sequence, the priority 17 power task posted a 16-byte message 6 request for `0x80020001`, length four and value zero. The priority 20 property task received the envelope directly. Its queue held zero buffered messages and the power task was still running at `FE0F3124`.
+
+To inspect dispatch separately, this test parks the power task on an empty queue at that point. That wait is a scheduling control. The property worker resumed from its original receive, dropped the envelope, dispatched the change and released the packet. The owner came from the first two iterations of the group 4 installer. The handler took the low byte of the value and added a zero byte.
+
+| Condition | Local result |
+| --- | --- |
+| Owner installed and send enabled | Group 4 item 1 with two zero bytes. The write index advanced once. |
+| Gate closed | The handler copied two bytes but left the slot empty. |
+| Inhibited | The owner returned without the data copy or a new slot. |
+| Owner absent | The manager logged the missing key and released the packet. |
+
+All four paths kept the original abort count at one and the USB manager suspended. The property task returned to its receive. This extends V62's separate drive notification test to a power request originating during suspended USB setup. The power task's remaining instructions still need to run to establish the acknowledgment order.
+
+### V510 validation
+
+Each pass verified 64 menu starts. The menu runs used the open route at the header. Sixteen additional cases per pass compared four routing conditions at each transfer position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v510-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v510-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v510-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v510-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_power_request.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V510 camera checklist
+
+- [x] Follow message 6 from the second power stage through the waiting property task and the group 4 owner.
+- [x] Compare the open, closed, inhibited and missing routes at four transfer positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the second callback registration itself. Check the timer before and after the new mask becomes visible.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V500 Power callback order and independent startup recovery
 
 **V491–V500 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v500-camera-checklist) · [8 simulator screenshots](replay/v500-display-observations.md)
