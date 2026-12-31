@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V560 Processor completion vectors and semaphore ownership
+
+**V551–V560 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v560-camera-checklist) · [8 simulator screenshots](replay/v560-display-observations.md)
+
+**Both interrupt configurations installed the same completion handler. Its link state selected either the transmit semaphore or the channel owner. Neither selection resumed USB setup.**
+
+### What produces a local completion?
+
+The earlier power replay supplied a successful semaphore result after a call to the processor handler. This check executes the installer, reads the selected vector entry and runs its handler through the stock semaphore give. It keeps the completed power property request and suspended USB setup from V510. Both test semaphores start at zero to distinguish their destinations.
+
+| Installer argument | Line | Status pointer | Installed handler |
+| --- | --- | --- | --- |
+| 0 | `0x8A` | `0xD4013020` | `0x8000864D` |
+| 1 | `0xCA` | `0xD4013030` | `0x8000864D` |
+
+The installed entry has a zero argument. The handler reads the selected status location. In the tested code the branch that selects the semaphore then reads the link word at offset `0x28`. A zero gives the completion semaphore at offset 8. A set word clears the alternate state and gives the owner at offset 4. Setting the additional word at offset `0x2C` also produced the deferred register update and cleared that word.
+
+The USB setup manager remained suspended, its private worker was waiting and the USB completion count stayed zero. These controls identify the local source of the signal. They do not establish how the remote processor generates an interrupt or which role applies to a physical startup.
+
+### V560 validation
+
+Each pass verified 64 menu starts. The menu runs used the ordinary branch on line `0x8A`. Twenty-four additional trials per pass covered three link states, two configurations and four USB positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v560-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v560-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v560-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v560-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ipc_vector.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V560 camera checklist
+
+- [x] Install both processor completion vectors and check the selected semaphore through the native give operation.
+- [x] Compare ordinary, alternate and deferred completion with USB setup already suspended at all four transfer positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the processor command through the native semaphore waits. Compare early, blocked, last millisecond and absent completions.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V550 Power transfer and independent USB startup recovery
 
 **V541–V550 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v550-camera-checklist) · [8 simulator screenshots](replay/v550-display-observations.md)

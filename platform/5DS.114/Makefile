@@ -2172,3 +2172,8 @@ prism-v540-test:
 .PHONY: prism-v550-test
 prism-v550-test:
 	python3 -B phase4/test_startup_usb_power_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V560 Processor completion vectors and semaphore ownership
+.PHONY: prism-v560-test
+prism-v560-test:
+	python3 -B phase4/test_startup_usb_ipc_vector.py "$(PRISM_V33_OUT)" "$(ROM)"

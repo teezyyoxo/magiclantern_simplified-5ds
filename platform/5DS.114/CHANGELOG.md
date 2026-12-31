@@ -2336,3 +2336,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both serial frames retired and the processor transfer completed, yet USB setup remained suspended at 300 simulated seconds. The delayed USB signal was still present after explicit resumption.
 - Added [offline tests](phase4/README.md#v550-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v550-camera-checklist), progress chart and [eight screenshots](phase4/replay/v550-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V560 Processor completion vectors and semaphore ownership
+
+- Both interrupt configurations installed the same completion handler. Its link state selected either the transmit semaphore or the channel owner. Neither selection resumed USB setup.
+- Added [offline tests](phase4/README.md#v560-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v560-camera-checklist), progress chart and [eight screenshots](phase4/replay/v560-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
