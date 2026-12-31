@@ -2162,3 +2162,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Servicing the sleep at 10,000 or 14,999 ms still allowed setup to complete and a fresh enable deadline to be armed.
 - Added [offline tests](phase4/README.md#v296-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v296-camera-checklist), progress chart and [eight screenshots](phase4/replay/v296-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V297 Both USB timers due together
+
+- At 15,000 and 15,001 ms both timers expired. The worker ran first and the manager still returned 9.
+- Added [offline tests](phase4/README.md#v297-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v297-camera-checklist), progress chart and [eight screenshots](phase4/replay/v297-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

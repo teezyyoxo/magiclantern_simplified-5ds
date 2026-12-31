@@ -2027,3 +2027,8 @@ prism-v295-test:
 .PHONY: prism-v296-test
 prism-v296-test:
 	python3 -B phase4/test_startup_usb_natural_time.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V297 Both USB timers due together
+.PHONY: prism-v297-test
+prism-v297-test:
+	python3 -B phase4/test_startup_usb_natural_control.py "$(PRISM_V33_OUT)" "$(ROM)"
