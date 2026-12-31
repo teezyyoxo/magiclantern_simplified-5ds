@@ -1662,3 +1662,8 @@ prism-v222-test:
 .PHONY: prism-v223-test
 prism-v223-test:
 	python3 -B phase4/test_startup_usb_sixth_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V224 Client release after two stops
+.PHONY: prism-v224-test
+prism-v224-test:
+	python3 -B phase4/test_startup_usb_sixth_event.py "$(PRISM_V33_OUT)" "$(ROM)"

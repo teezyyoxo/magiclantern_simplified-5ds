@@ -1724,3 +1724,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - At the stop expiry report both drivers were inactive and the USB client was still published.
 - Added [offline tests](phase4/README.md#v223-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v223-camera-checklist), progress chart and [eight screenshots](phase4/replay/v223-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V224 Client release after two stops
+
+- A successful stop wait released the new client. The alternate event contexts and USB row 2 retained their values at return.
+- Added [offline tests](phase4/README.md#v224-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v224-camera-checklist), progress chart and [eight screenshots](phase4/replay/v224-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
