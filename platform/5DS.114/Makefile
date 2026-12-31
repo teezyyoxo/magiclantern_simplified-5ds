@@ -1937,3 +1937,8 @@ prism-v277-test:
 .PHONY: prism-v278-test
 prism-v278-test:
 	python3 -B phase4/test_startup_usb_natural_callback.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V279 Next open on the original client stack
+.PHONY: prism-v279-test
+prism-v279-test:
+	python3 -B phase4/test_startup_usb_natural_event.py "$(PRISM_V33_OUT)" "$(ROM)"

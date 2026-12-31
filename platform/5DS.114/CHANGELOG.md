@@ -2054,3 +2054,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The alternate callback queued an open before the alternate progress field reached 2.
 - Added [offline tests](phase4/README.md#v278-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v278-camera-checklist), progress chart and [eight screenshots](phase4/replay/v278-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V279 Next open on the original client stack
+
+- The client received the alternate open after the earlier USB object had been released.
+- Added [offline tests](phase4/README.md#v279-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v279-camera-checklist), progress chart and [eight screenshots](phase4/replay/v279-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
