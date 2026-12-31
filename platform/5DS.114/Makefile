@@ -1647,3 +1647,8 @@ prism-v219-test:
 .PHONY: prism-v220-test
 prism-v220-test:
 	python3 -B phase4/test_startup_usb_sixth_signal.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V221 Close from the inactive alternate level
+.PHONY: prism-v221-test
+prism-v221-test:
+	python3 -B phase4/test_startup_usb_sixth_join.py "$(PRISM_V33_OUT)" "$(ROM)"

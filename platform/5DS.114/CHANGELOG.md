@@ -1706,3 +1706,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The alternate close packet survived the successful USB enable wait with the new client still installed.
 - Added [offline tests](phase4/README.md#v220-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v220-camera-checklist), progress chart and [eight screenshots](phase4/replay/v220-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V221 Close from the inactive alternate level
+
+- The client decoded its pending close and entered alternate stop with both enable flags still set.
+- Added [offline tests](phase4/README.md#v221-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v221-camera-checklist), progress chart and [eight screenshots](phase4/replay/v221-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
