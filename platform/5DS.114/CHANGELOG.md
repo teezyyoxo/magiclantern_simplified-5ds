@@ -1796,3 +1796,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - At 20 ms the manager rejoined the ready list behind the running client.
 - Added [offline tests](phase4/README.md#v235-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v235-camera-checklist), progress chart and [eight screenshots](phase4/replay/v235-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V236 Return after the client blocks
+
+- A manager whose 200 ms delay expired resumed when the client blocked on an empty queue.
+- Added [offline tests](phase4/README.md#v236-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v236-camera-checklist), progress chart and [eight screenshots](phase4/replay/v236-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

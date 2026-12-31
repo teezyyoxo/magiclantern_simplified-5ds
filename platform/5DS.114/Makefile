@@ -1722,3 +1722,8 @@ prism-v234-test:
 .PHONY: prism-v235-test
 prism-v235-test:
 	python3 -B phase4/test_startup_usb_tick_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V236 Return after the client blocks
+.PHONY: prism-v236-test
+prism-v236-test:
+	python3 -B phase4/test_startup_usb_tick_client.py "$(PRISM_V33_OUT)" "$(ROM)"
