@@ -1632,3 +1632,8 @@ prism-v216-test:
 .PHONY: prism-v217-test
 prism-v217-test:
 	python3 -B phase4/test_startup_usb_sixth_open.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V218 Close notification during USB handoff
+.PHONY: prism-v218-test
+prism-v218-test:
+	python3 -B phase4/test_startup_usb_sixth_enable.py "$(PRISM_V33_OUT)" "$(ROM)"
