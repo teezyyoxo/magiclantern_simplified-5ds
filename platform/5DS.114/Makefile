@@ -1942,3 +1942,8 @@ prism-v278-test:
 .PHONY: prism-v279-test
 prism-v279-test:
 	python3 -B phase4/test_startup_usb_natural_event.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V280 Alternate enable and the USB completion
+.PHONY: prism-v280-test
+prism-v280-test:
+	python3 -B phase4/test_startup_usb_natural_route.py "$(PRISM_V33_OUT)" "$(ROM)"

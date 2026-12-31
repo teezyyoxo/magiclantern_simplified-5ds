@@ -2060,3 +2060,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The client received the alternate open after the earlier USB object had been released.
 - Added [offline tests](phase4/README.md#v279-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v279-camera-checklist), progress chart and [eight screenshots](phase4/replay/v279-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V280 Alternate enable and the USB completion
+
+- Alternate enable restored its own lock and left the separate USB completion available.
+- Added [offline tests](phase4/README.md#v280-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v280-camera-checklist), progress chart and [eight screenshots](phase4/replay/v280-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
