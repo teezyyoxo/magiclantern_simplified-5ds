@@ -1922,3 +1922,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - After a quiet scan the driver blocked again. The client, manager and driver each waited on a different queue and one completion remained available.
 - Added [offline tests](phase4/README.md#v256-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v256-camera-checklist), progress chart and [eight screenshots](phase4/replay/v256-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V257 Reply cleared before dispatch
+
+- Command 21 left the completion count unchanged when the reply bit had cleared by the next read.
+- Added [offline tests](phase4/README.md#v257-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v257-camera-checklist), progress chart and [eight screenshots](phase4/replay/v257-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

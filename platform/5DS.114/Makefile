@@ -1827,3 +1827,8 @@ prism-v255-test:
 .PHONY: prism-v256-test
 prism-v256-test:
 	python3 -B phase4/test_startup_usb_handoff_receive.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V257 Reply cleared before dispatch
+.PHONY: prism-v257-test
+prism-v257-test:
+	python3 -B phase4/test_startup_usb_handoff_next.py "$(PRISM_V33_OUT)" "$(ROM)"
