@@ -2017,3 +2017,8 @@ prism-v293-test:
 .PHONY: prism-v294-test
 prism-v294-test:
 	python3 -B phase4/test_startup_usb_natural_worker.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V295 Cold open after the worker sleep
+.PHONY: prism-v295-test
+prism-v295-test:
+	python3 -B phase4/test_startup_usb_natural_finish.py "$(PRISM_V33_OUT)" "$(ROM)"

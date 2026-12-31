@@ -2150,3 +2150,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - At 19 ms both waits remained pending. At 20 ms interrupt return selected the worker and retained the manager deadline.
 - Added [offline tests](phase4/README.md#v294-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v294-camera-checklist), progress chart and [eight screenshots](phase4/replay/v294-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V295 Cold open after the worker sleep
+
+- The worker resumed after 20 ms and signalled the manager in time. The client received the open with a zero count.
+- Added [offline tests](phase4/README.md#v295-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v295-camera-checklist), progress chart and [eight screenshots](phase4/replay/v295-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
