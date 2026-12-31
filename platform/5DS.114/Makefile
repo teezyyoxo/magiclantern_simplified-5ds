@@ -1897,3 +1897,8 @@ prism-v269-test:
 .PHONY: prism-v270-test
 prism-v270-test:
 	python3 -B phase4/test_startup_usb_handoff_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V271 Command 27 wakes the stop waiter
+.PHONY: prism-v271-test
+prism-v271-test:
+	python3 -B phase4/test_startup_usb_natural_start.py "$(PRISM_V33_OUT)" "$(ROM)"

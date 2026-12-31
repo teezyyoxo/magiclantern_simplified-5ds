@@ -2006,3 +2006,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The stop wait armed a 10 second timer. The selected worker decoded 27 with command 23 still queued.
 - Added [offline tests](phase4/README.md#v270-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v270-camera-checklist), progress chart and [eight screenshots](phase4/replay/v270-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V271 Command 27 wakes the stop waiter
+
+- The completion from command 27 made the client waiting for command 23 ready. The stop message remained queued.
+- Added [offline tests](phase4/README.md#v271-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v271-camera-checklist), progress chart and [eight screenshots](phase4/replay/v271-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
