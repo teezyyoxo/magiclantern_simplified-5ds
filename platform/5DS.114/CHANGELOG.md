@@ -1694,3 +1694,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The falling alternate level posted a close to the shared client before the lock release and USB enable.
 - Added [offline tests](phase4/README.md#v218-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v218-camera-checklist), progress chart and [eight screenshots](phase4/replay/v218-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V219 Shared owner gate on alternate notification
+
+- The active owner posted a close for all three alternate service results. Clearing the owner flag suppressed each post.
+- Added [offline tests](phase4/README.md#v219-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v219-camera-checklist), progress chart and [eight screenshots](phase4/replay/v219-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

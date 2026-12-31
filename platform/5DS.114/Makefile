@@ -1637,3 +1637,8 @@ prism-v217-test:
 .PHONY: prism-v218-test
 prism-v218-test:
 	python3 -B phase4/test_startup_usb_sixth_enable.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V219 Shared owner gate on alternate notification
+.PHONY: prism-v219-test
+prism-v219-test:
+	python3 -B phase4/test_startup_usb_sixth_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
