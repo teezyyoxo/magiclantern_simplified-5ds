@@ -1946,3 +1946,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Zero, one and four unmatched polls all reached acknowledgement when the reply bit arrived.
 - Added [offline tests](phase4/README.md#v260-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v260-camera-checklist), progress chart and [eight screenshots](phase4/replay/v260-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V261 Status storage for reply kind 12
+
+- Kind 12 combined the last two fields into a status word and left the completion available.
+- Added [offline tests](phase4/README.md#v261-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v261-camera-checklist), progress chart and [eight screenshots](phase4/replay/v261-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

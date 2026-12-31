@@ -1847,3 +1847,8 @@ prism-v259-test:
 .PHONY: prism-v260-test
 prism-v260-test:
 	python3 -B phase4/test_startup_usb_handoff_event.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V261 Status storage for reply kind 12
+.PHONY: prism-v261-test
+prism-v261-test:
+	python3 -B phase4/test_startup_usb_handoff_queued.py "$(PRISM_V33_OUT)" "$(ROM)"
