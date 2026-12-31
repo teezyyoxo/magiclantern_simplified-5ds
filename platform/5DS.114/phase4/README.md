@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V256 Three empty receives
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v256-camera-checklist) · [8 simulator screenshots](replay/v256-display-observations.md)
+
+**After a quiet scan the driver blocked again. The client, manager and driver each waited on a different queue and one completion remained available.**
+
+The worker returned to receive with nothing queued. The client still waited on its own queue and the manager on a third empty queue. With none of those tasks ready the scheduler chose the idle task. No task was waiting on the available completion.
+
+### V256 validation
+
+Each pass verified 64 menu starts. The replay checked 64 empty driver receives with one completion available and all three tasks blocked per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v256-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v256-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v256-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v256-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_handoff_receive.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V256 camera checklist
+
+- [x] Check the idle selection after a quiet scan.
+- [x] Identify all three queue waiters and inspect the completion and timer lists.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow a queued command 21 when the reply clears before dispatch.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V255 Command 22 completion ownership
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v255-camera-checklist) · [8 simulator screenshots](replay/v255-display-observations.md)

@@ -1916,3 +1916,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker gave the completion semaphore with no waiter. One token remained even with a reply already queued.
 - Added [offline tests](phase4/README.md#v255-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v255-camera-checklist), progress chart and [eight screenshots](phase4/replay/v255-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V256 Three empty receives
+
+- After a quiet scan the driver blocked again. The client, manager and driver each waited on a different queue and one completion remained available.
+- Added [offline tests](phase4/README.md#v256-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v256-camera-checklist), progress chart and [eight screenshots](phase4/replay/v256-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
