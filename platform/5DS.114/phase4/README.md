@@ -2,6 +2,61 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V610 Reboot requests from two completion dialogs
+
+**V601–V610 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v610-camera-checklist) · [8 simulator screenshots](replay/v610-display-observations.md)
+
+**The two event 6 callbacks belong to flash and lens firmware completion dialogs. Confirmation requested a reboot. Termination and deletion cleared the handles without posting the property.**
+
+### Which applications own the two calls?
+
+The local application and callback diagnostics identify the two completion dialogs. Each startup routine calls the same dialog constructor with template `0xD3`. The constructor creates a controller, gives it the dialog as its private data and places the application callback at offset `0x64`. Both applications request focus on item 6. The replay reads the installed callback from the resulting dialog.
+
+| Application | Handle slot | Text resource | Stored callback |
+| --- | --- | --- | --- |
+| Flash completion | `0x19FFC` | `0xFA1` | `0xFE72EEF3` |
+| Lens completion | `0x1A710` | `0xFA0` | `0xFE737E3B` |
+
+### Which events produce a request?
+
+| Supplied condition | Observed result in both applications |
+| --- | --- |
+| Constructor returns 7 | The application returns the error before selecting an item. |
+| Event 6, setter returns 0 or 9 | One four-byte zero request for `0x80010003`. The callback returns zero in both cases and retains the handle. |
+| Termination `0x804` | The handle and active flag clear. The callback returns one. |
+| Deletion `0x805` for this dialog | The application closes the dialog, clears both words and returns zero. |
+
+The flash callback also calls a flash-specific service with zero before confirmation. Neither creation nor the two cleanup controls reached the reboot helper. This identifies the application context of the two V600 branches. The test supplies the application event directly, so a matching numeric value elsewhere in startup is insufficient evidence of confirmation.
+
+### V610 validation
+
+Each pass verified 64 menu starts. Each menu exercised both applications. Ten additional cases per pass varied application, event and setter status. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v610-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v610-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v610-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v610-test ROM="$ROM"
+python3 -B phase4/test_startup_reboot_dialog.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V610 camera checklist
+
+- [x] Follow each application through dialog and controller creation to its stored callback.
+- [x] Compare confirmation, failure to create, termination and deletion, including a failed property setter.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the controller into the selected item. Compare a raw 6 with the power notification and test which item response changes the callback argument.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V600 USB release during a processor wait and the reboot request
 
 **V591–V600 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v600-camera-checklist) · [8 simulator screenshots](replay/v600-display-observations.md)

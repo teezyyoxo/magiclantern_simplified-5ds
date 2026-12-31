@@ -2366,3 +2366,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - USB released its lock while the processor was still waiting. Neither a late interrupt nor an explicit reboot request resumed USB setup through 300 simulated seconds.
 - Added [offline tests](phase4/README.md#v600-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v600-camera-checklist), progress chart and [eight screenshots](phase4/replay/v600-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V610 Reboot requests from two completion dialogs
+
+- The two event 6 callbacks belong to flash and lens firmware completion dialogs. Confirmation requested a reboot. Termination and deletion cleared the handles without posting the property.
+- Added [offline tests](phase4/README.md#v610-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v610-camera-checklist), progress chart and [eight screenshots](phase4/replay/v610-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

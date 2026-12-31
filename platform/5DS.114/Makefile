@@ -2197,3 +2197,8 @@ prism-v590-test:
 .PHONY: prism-v600-test
 prism-v600-test:
 	python3 -B phase4/test_startup_usb_ipc_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V610 Reboot requests from two completion dialogs
+.PHONY: prism-v610-test
+prism-v610-test:
+	python3 -B phase4/test_startup_reboot_dialog.py "$(PRISM_V33_OUT)" "$(ROM)"
