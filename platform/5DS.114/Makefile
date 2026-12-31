@@ -1727,3 +1727,8 @@ prism-v235-test:
 .PHONY: prism-v236-test
 prism-v236-test:
 	python3 -B phase4/test_startup_usb_tick_client.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V237 Driver lock release without a waiter
+.PHONY: prism-v237-test
+prism-v237-test:
+	python3 -B phase4/test_startup_usb_tick_late.py "$(PRISM_V33_OUT)" "$(ROM)"
