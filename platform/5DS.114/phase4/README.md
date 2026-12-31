@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V580 Two task suspensions after the processor timeout
+
+**V571–V580 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v580-camera-checklist) · [8 simulator screenshots](replay/v580-display-observations.md)
+
+**The first USB diagnostic left its report flag set. The processor assertion skipped a second report and suspended the power worker. Clearing the flag changed the report count but left both tasks suspended.**
+
+### Two tasks reach the same handler
+
+The first USB report stored error 29 at `0x4530` and set the reporting flag at `0x4548`. The power transfer reached the separate completion deadline at 45,413 ms with the channel still held. Its assertion veneer called the registered handler at `FE0EEF6A` with line number `0x24C`. The replay checked the installed pointer and both retained words before taking either branch.
+
+| Flag on handler entry | What happened before suspension | Next task |
+| --- | --- | --- |
+| Original value 1 | The handler went directly to the context check. No new property envelope appeared. | Idle |
+| Supplied control 0 | The handler set the flag and handed message 6 to the waiting property task. The property was `0x80030002`, length four and value 29. | Property worker |
+
+The task-context tail suspended its caller in both cases. The first USB manager was already suspended and remained so. Neither semaphore carried a credit, and no USB completion was posted. The cleared control stops as soon as the property task is selected.
+
+The earlier V14 isolated timeout began with the reporting flag clear. Carrying the original USB flag into the same handler accounts for the missing second report here. No automatic reset appeared along either observed task path.
+
+### V580 validation
+
+Each pass verified 64 menu starts. The menu runs retained the original flag. Sixteen additional trials per pass compared both configurations and both flag states at each of four USB positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v580-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v580-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v580-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v580-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ipc_assert.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V580 camera checklist
+
+- [x] Carry the native 30 second timeout into the installed assertion handler without clearing the original USB diagnostic.
+- [x] Compare property task selection and both suspended tasks with the retained flag and a separate cleared control.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare interrupt and timeout ordering at the deadline. Check late completion after suspension and the owner of a repeated diagnostic.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V570 Native processor wait and deadline
 
 **V561–V570 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v570-camera-checklist) · [8 simulator screenshots](replay/v570-display-observations.md)

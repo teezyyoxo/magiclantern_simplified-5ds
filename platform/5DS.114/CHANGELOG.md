@@ -2348,3 +2348,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The processor command took the channel and armed a 30 second completion wait. An interrupt before timeout returned the channel. Expiry reached the assertion with the channel still held.
 - Added [offline tests](phase4/README.md#v570-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v570-camera-checklist), progress chart and [eight screenshots](phase4/replay/v570-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V580 Two task suspensions after the processor timeout
+
+- The first USB diagnostic left its report flag set. The processor assertion skipped a second report and suspended the power worker. Clearing the flag changed the report count but left both tasks suspended.
+- Added [offline tests](phase4/README.md#v580-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v580-camera-checklist), progress chart and [eight screenshots](phase4/replay/v580-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2182,3 +2182,8 @@ prism-v560-test:
 .PHONY: prism-v570-test
 prism-v570-test:
 	python3 -B phase4/test_startup_usb_ipc_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V580 Two task suspensions after the processor timeout
+.PHONY: prism-v580-test
+prism-v580-test:
+	python3 -B phase4/test_startup_usb_ipc_assert.py "$(PRISM_V33_OUT)" "$(ROM)"
