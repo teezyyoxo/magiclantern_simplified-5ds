@@ -1857,3 +1857,8 @@ prism-v261-test:
 .PHONY: prism-v262-test
 prism-v262-test:
 	python3 -B phase4/test_startup_usb_handoff_stop.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V263 Packet selection for reply kind 1
+.PHONY: prism-v263-test
+prism-v263-test:
+	python3 -B phase4/test_startup_usb_handoff_reply.py "$(PRISM_V33_OUT)" "$(ROM)"
