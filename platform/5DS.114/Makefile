@@ -1762,3 +1762,8 @@ prism-v242-test:
 .PHONY: prism-v243-test
 prism-v243-test:
 	python3 -B phase4/test_startup_usb_gate_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V244 Completion before driver lock release
+.PHONY: prism-v244-test
+prism-v244-test:
+	python3 -B phase4/test_startup_usb_gate_wake.py "$(PRISM_V33_OUT)" "$(ROM)"

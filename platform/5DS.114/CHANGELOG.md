@@ -1844,3 +1844,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The manager queued command 24 and blocked. The selected worker received that exact message from the ten entry ring.
 - Added [offline tests](phase4/README.md#v243-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v243-camera-checklist), progress chart and [eight screenshots](phase4/replay/v243-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V244 Completion before driver lock release
+
+- The first signal made the manager ready behind the worker. The timer was still linked and the lock count was still zero.
+- Added [offline tests](phase4/README.md#v244-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v244-camera-checklist), progress chart and [eight screenshots](phase4/replay/v244-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
