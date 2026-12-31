@@ -1947,3 +1947,8 @@ prism-v279-test:
 .PHONY: prism-v280-test
 prism-v280-test:
 	python3 -B phase4/test_startup_usb_natural_route.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V281 On time setup without a resume
+.PHONY: prism-v281-test
+prism-v281-test:
+	python3 -B phase4/test_startup_usb_natural_wait.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2066,3 +2066,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Alternate enable restored its own lock and left the separate USB completion available.
 - Added [offline tests](phase4/README.md#v280-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v280-camera-checklist), progress chart and [eight screenshots](phase4/replay/v280-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V281 On time setup without a resume
+
+- An on-time setup completion delivered the open with no surplus signal or diagnostic.
+- Added [offline tests](phase4/README.md#v281-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v281-camera-checklist), progress chart and [eight screenshots](phase4/replay/v281-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
