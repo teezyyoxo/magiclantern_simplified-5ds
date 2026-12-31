@@ -1652,3 +1652,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The manager retained its turn after the open. The client posted command 22 after timer registration when the manager blocked.
 - Added [offline tests](phase4/README.md#v211-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v211-camera-checklist), progress chart and [eight screenshots](phase4/replay/v211-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V212 Higher priority client comparison
+
+- Changing the blocked client to priority 24 selected it inside the open post. The early open reached report 0x52C.
+- Added [offline tests](phase4/README.md#v212-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v212-camera-checklist), progress chart and [eight screenshots](phase4/replay/v212-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

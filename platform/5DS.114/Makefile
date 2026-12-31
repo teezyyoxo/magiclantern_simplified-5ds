@@ -1602,3 +1602,8 @@ prism-v210-test:
 .PHONY: prism-v211-test
 prism-v211-test:
 	python3 -B phase4/test_startup_usb_priority_change.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V212 Higher priority client comparison
+.PHONY: prism-v212-test
+prism-v212-test:
+	python3 -B phase4/test_startup_usb_priority_lock.py "$(PRISM_V33_OUT)" "$(ROM)"
