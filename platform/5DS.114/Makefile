@@ -1567,3 +1567,8 @@ prism-v203-test:
 .PHONY: prism-v204-test
 prism-v204-test:
 	python3 -B phase4/test_startup_usb_manager_priority.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V205 Ready list tie breaking
+.PHONY: prism-v205-test
+prism-v205-test:
+	python3 -B phase4/test_startup_usb_priority_ties.py "$(PRISM_V33_OUT)" "$(ROM)"

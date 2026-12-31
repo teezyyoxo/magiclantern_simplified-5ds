@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V205 Ready list tie breaking
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v205-camera-checklist) · [8 simulator screenshots](replay/v205-display-observations.md)
+
+**At equal priority the scheduler picked the first task inserted. Reversing insertion reversed the result.**
+
+The scheduler selected the lower numeric priority in the two comparison cases. With two tasks at 25 it followed the head of the row. This test enters the firmware ready and pick routines separately. It establishes a rule for ready tasks without assuming that either task starts first.
+
+### V205 validation
+
+Each pass verified 64 menu starts. The replay checked 384 selections across both insertion orders and three priorities per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v205-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v205-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v205-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v205-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_priority_ties.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V205 camera checklist
+
+- [x] Run both task orders through the scheduler.
+- [x] Check list links and selections at priorities 24, 25 and 26.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Block the client on an empty queue with the manager ready.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V204 Task priority forwarding
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v204-camera-checklist) · [8 simulator screenshots](replay/v204-display-observations.md)

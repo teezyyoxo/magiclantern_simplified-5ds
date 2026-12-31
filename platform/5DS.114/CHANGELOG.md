@@ -1610,3 +1610,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both task wrappers passed the requested priority to the kernel without changing it.
 - Added [offline tests](phase4/README.md#v204-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v204-camera-checklist), progress chart and [eight screenshots](phase4/replay/v204-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V205 Ready list tie breaking
+
+- At equal priority the scheduler picked the first task inserted. Reversing insertion reversed the result.
+- Added [offline tests](phase4/README.md#v205-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v205-camera-checklist), progress chart and [eight screenshots](phase4/replay/v205-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
