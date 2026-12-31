@@ -2037,3 +2037,8 @@ prism-v297-test:
 .PHONY: prism-v298-test
 prism-v298-test:
 	python3 -B phase4/test_startup_usb_natural_check.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V299 Enable completion at its own deadline
+.PHONY: prism-v299-test
+prism-v299-test:
+	python3 -B phase4/test_startup_usb_natural_pair.py "$(PRISM_V33_OUT)" "$(ROM)"
