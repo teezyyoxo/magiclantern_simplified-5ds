@@ -1962,3 +1962,8 @@ prism-v282-test:
 .PHONY: prism-v283-test
 prism-v283-test:
 	python3 -B phase4/test_startup_usb_natural_repeat.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V284 Direct completion of command 22
+.PHONY: prism-v284-test
+prism-v284-test:
+	python3 -B phase4/test_startup_usb_natural_wake.py "$(PRISM_V33_OUT)" "$(ROM)"
