@@ -2177,3 +2177,8 @@ prism-v550-test:
 .PHONY: prism-v560-test
 prism-v560-test:
 	python3 -B phase4/test_startup_usb_ipc_vector.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V570 Native processor wait and deadline
+.PHONY: prism-v570-test
+prism-v570-test:
+	python3 -B phase4/test_startup_usb_ipc_wait.py "$(PRISM_V33_OUT)" "$(ROM)"

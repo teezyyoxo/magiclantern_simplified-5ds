@@ -2342,3 +2342,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Both interrupt configurations installed the same completion handler. Its link state selected either the transmit semaphore or the channel owner. Neither selection resumed USB setup.
 - Added [offline tests](phase4/README.md#v560-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v560-camera-checklist), progress chart and [eight screenshots](phase4/replay/v560-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V570 Native processor wait and deadline
+
+- The processor command took the channel and armed a 30 second completion wait. An interrupt before timeout returned the channel. Expiry reached the assertion with the channel still held.
+- Added [offline tests](phase4/README.md#v570-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v570-camera-checklist), progress chart and [eight screenshots](phase4/replay/v570-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

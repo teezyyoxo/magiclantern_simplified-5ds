@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V570 Native processor wait and deadline
+
+**V561–V570 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v570-camera-checklist) · [8 simulator screenshots](replay/v570-display-observations.md)
+
+**The processor command took the channel and armed a 30 second completion wait. An interrupt before timeout returned the channel. Expiry reached the assertion with the channel still held.**
+
+### Replacing the supplied processor wait result
+
+After the tracked power input, the worker reached command `0x180F`. The caller took a channel credit, wrote `0x0100180F` and signaled the selected role. The link word at offset `0x28` was clear at the send boundary. The operation then used the separate completion object. Both native semaphore wrappers and their scheduler paths ran in this test.
+
+| Delivery | Observation |
+| --- | --- |
+| Before the take | The handler left one credit. The same worker consumed it without blocking. |
+| Once the worker blocked | The property task dispatched the change and acknowledgment. The interrupt selected the worker at the next supplied scheduler step. |
+| At the last scheduler check before expiry | Success at 45,412 ms. The timer was removed and the channel credit returned. |
+| No completion | The worker was still waiting at 45,412 ms. At 45,413 ms the wait returned 9 and reached the assertion at line `0x24C`. |
+
+The timed wait started at 15,413 ms. For receive, the separate later USB deadline remained scheduled after the processor wait. The clock observations cover these supplied times only. In the early case the sender returned before the waiting property task ran. In the blocked cases the property task retired both outgoing frames while the power worker slept.
+
+Successful transfers returned the channel to one and consumed the completion credit. The timeout observation stops before the assertion handler with the channel still held. USB setup remained suspended in all 32 comparisons.
+
+### V570 validation
+
+Each pass verified 64 menu starts. The menu trials serviced the interrupt with one millisecond left. Each pass added 32 combinations of timing, configuration and USB position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v570-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v570-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v570-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v570-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ipc_wait.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V570 camera checklist
+
+- [x] Run both native semaphore operations, track the task that wins the processor wake and compare the two interrupt configurations.
+- [x] Check early delivery, a waiting sender, the last millisecond and expiry at all four USB transfer positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the processor timeout into the installed assertion handler with the earlier USB diagnostic flag retained and cleared.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V560 Processor completion vectors and semaphore ownership
 
 **V551–V560 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v560-camera-checklist) · [8 simulator screenshots](replay/v560-display-observations.md)
