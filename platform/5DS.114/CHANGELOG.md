@@ -2078,3 +2078,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The client blocked on command 22 with the enable field clear and the worker selected.
 - Added [offline tests](phase4/README.md#v282-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v282-camera-checklist), progress chart and [eight screenshots](phase4/replay/v282-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V283 Scan while the client waits
+
+- Both scan outcomes reached the completion with the client still waiting for command 22.
+- Added [offline tests](phase4/README.md#v283-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v283-camera-checklist), progress chart and [eight screenshots](phase4/replay/v283-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

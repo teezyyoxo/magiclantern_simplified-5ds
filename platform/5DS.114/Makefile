@@ -1957,3 +1957,8 @@ prism-v281-test:
 .PHONY: prism-v282-test
 prism-v282-test:
 	python3 -B phase4/test_startup_usb_natural_exit.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V283 Scan while the client waits
+.PHONY: prism-v283-test
+prism-v283-test:
+	python3 -B phase4/test_startup_usb_natural_repeat.py "$(PRISM_V33_OUT)" "$(ROM)"
