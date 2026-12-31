@@ -2007,3 +2007,8 @@ prism-v291-test:
 .PHONY: prism-v292-test
 prism-v292-test:
 	python3 -B phase4/test_startup_usb_natural_result.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V293 Two live timers in USB setup
+.PHONY: prism-v293-test
+prism-v293-test:
+	python3 -B phase4/test_startup_usb_natural_release.py "$(PRISM_V33_OUT)" "$(ROM)"
