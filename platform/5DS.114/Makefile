@@ -1967,3 +1967,8 @@ prism-v283-test:
 .PHONY: prism-v284-test
 prism-v284-test:
 	python3 -B phase4/test_startup_usb_natural_wake.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V285 Enable publication on the quiet path
+.PHONY: prism-v285-test
+prism-v285-test:
+	python3 -B phase4/test_startup_usb_natural_stop.py "$(PRISM_V33_OUT)" "$(ROM)"

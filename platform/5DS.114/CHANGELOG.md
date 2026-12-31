@@ -2090,3 +2090,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The command 22 signal made the waiting client ready. No surplus token appeared.
 - Added [offline tests](phase4/README.md#v284-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v284-camera-checklist), progress chart and [eight screenshots](phase4/replay/v284-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V285 Enable publication on the quiet path
+
+- The worker blocked on its next receive before the client set its enable field. The timer and completion were then empty.
+- Added [offline tests](phase4/README.md#v285-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v285-camera-checklist), progress chart and [eight screenshots](phase4/replay/v285-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
