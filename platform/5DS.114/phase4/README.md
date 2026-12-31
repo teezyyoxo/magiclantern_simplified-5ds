@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V530 Queued power callback through the GUI and controller
+
+**V521–V530 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v530-camera-checklist) · [8 simulator screenshots](replay/v530-display-observations.md)
+
+**The queued callback and the timer could each complete stage 1. When the timer was spent on stage 0, a missing listener or an undrained GUI event left the worker waiting.**
+
+### From event 32 to the second bit
+
+With the ready word set, the same call that completed inline in V520 wrote a three-word object at `0x20800`. It held the completion pointer, `0x8000` and mode 1. The GUI producer queued type 3, parameter 32. The power worker then updated the timer mask and blocked on its queue. Posting this GUI event alone left the second bit pending.
+
+The replay used the stock queue operations with both cursors initially at the last slot. It ran the GUI receive loop from its receive instruction, using the stock dispatch table and equal GUI state words. The type 3 handler routed the event to `0x1000014F`. The controller queue delivered the same object pointer. Both queues wrapped to zero. An installed idle controller reached the completion through the normal handler after the supplied display services returned.
+
+| Order | Outcome in each transfer position |
+| --- | --- |
+| Controller first, timer second | One completion. The timer found no remaining bit. |
+| Timer first on stage 1, then controller | One completion. The controller found no remaining bit. |
+| Timer used on stage 0, then controller | The callback completed stage 1 without another timer. |
+| Timer just before the mask store, then controller | Timer saw the earlier bit. The callback completed stage 1. |
+| Timer used on stage 0, no listener | Both queues drained. Stage 1 remained pending. |
+| Timer used on stage 0, no GUI receive | One GUI event remained and stage 1 stayed pending. |
+
+The 16 completed cases reached the power property post. The other eight stopped with a waiting power task. USB setup stayed suspended in both groups. An initial fixture incorrectly held the interrupt nesting count during a blocking receive. The corrected fixture executes that receive in task context. Only the corrected runs are counted.
+
+### V530 validation
+
+Each pass verified 64 menu starts. Each menu trial ran the controller callback before the timer. Another 24 trials per pass compared six paths at each transfer position. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v530-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v530-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v530-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v530-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_power_gui.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V530 camera checklist
+
+- [x] Trace a GUI-ready abort through the producer, GUI receive, controller queue and idle callback.
+- [x] Compare six delivery orders, including the old timer mask, a missing controller and an event left in the queue.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Continue beyond the property post. Check the peripheral calls, tracked acknowledgment, serial order and processor handoff.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V520 Inline second stage callback and timer ordering
 
 **V511–V520 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v520-camera-checklist) · [8 simulator screenshots](replay/v520-display-observations.md)

@@ -2157,3 +2157,8 @@ prism-v510-test:
 .PHONY: prism-v520-test
 prism-v520-test:
 	python3 -B phase4/test_startup_usb_power_inline.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V530 Queued power callback through the GUI and controller
+.PHONY: prism-v530-test
+prism-v530-test:
+	python3 -B phase4/test_startup_usb_power_gui.py "$(PRISM_V33_OUT)" "$(ROM)"

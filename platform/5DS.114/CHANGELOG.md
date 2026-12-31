@@ -2318,3 +2318,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With GUI readiness clear, the callback posted stage 1 before the timer mask changed. All four timer orders produced one property request.
 - Added [offline tests](phase4/README.md#v520-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v520-camera-checklist), progress chart and [eight screenshots](phase4/replay/v520-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V530 Queued power callback through the GUI and controller
+
+- The queued callback and the timer could each complete stage 1. When the timer was spent on stage 0, a missing listener or an undrained GUI event left the worker waiting.
+- Added [offline tests](phase4/README.md#v530-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v530-camera-checklist), progress chart and [eight screenshots](phase4/replay/v530-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
