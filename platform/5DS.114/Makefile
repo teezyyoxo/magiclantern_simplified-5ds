@@ -2122,3 +2122,8 @@ prism-v440-test:
 .PHONY: prism-v450-test
 prism-v450-test:
 	python3 -B phase4/test_startup_usb_abort_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V460 Incoming abort candidates and property lookup
+.PHONY: prism-v460-test
+prism-v460-test:
+	python3 -B phase4/test_startup_usb_abort_input.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2276,3 +2276,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Completing the abort locally left the manager suspended. An explicit resume let the client reuse a late setup signal, while a full property queue led to another suspension.
 - Added [offline tests](phase4/README.md#v450-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v450-camera-checklist), progress chart and [eight screenshots](phase4/replay/v450-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V460 Incoming abort candidates and property lookup
+
+- The outgoing group 3 item 3 had no matching fixed receive row. Item 2 updated the action property. Neither input resumed the USB manager.
+- Added [offline tests](phase4/README.md#v460-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v460-camera-checklist), progress chart and [eight screenshots](phase4/replay/v460-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

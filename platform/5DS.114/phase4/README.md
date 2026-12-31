@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V460 Incoming abort candidates and property lookup
+
+**V451–V460 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v460-camera-checklist) · [8 simulator screenshots](replay/v460-display-observations.md)
+
+**The outgoing group 3 item 3 had no matching fixed receive row. Item 2 updated the action property. Neither input resumed the USB manager.**
+
+### Does the outgoing item number identify a reply?
+
+The local abort used group 3, item 3 and data bytes `65 01`. The incoming lookup checks 78 fixed rows for group 3, then an extension list. Among items 2 and 3, the only fixed match was row 36 for item 2, key `0x80030001`. The replay used the action registration from the abort sender and an empty extension list. It supplied matching data to the receive handler after the outgoing slot had retired.
+
+| Input to message 10 | Property result | Local response |
+| --- | --- | --- |
+| Item 3, no tracking | Lookup missed. Action value unchanged. | No reply queued. |
+| Item 3, tracking requested | Same miss. | A generic group 0, item 0 response carried bytes `03 03`. |
+| Item 2, no tracking | Action value became `0x165`. | No completion requested. |
+| Item 2, tracking requested | The same update acquired one outstanding acknowledgment. | Message 5 cleared that count and released the tracked key. |
+
+The generic reply was produced locally in response to a lookup miss. It provides no evidence that the other processor understood or accepted the original abort. The item 2 change also left the original error value at 29. The manager remained suspended with the driver and client still waiting.
+
+The power abort has its own fixed row in group 2, item 12, key `0x80010002`. A matching label alone cannot establish a relationship with the group 3 transmission.
+
+### V460 validation
+
+Each pass verified 64 menu starts. Each menu case tested a tracked item 3 after the header deadline. Sixteen more cases combined both items and trailer states with all four USB transfer positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v460-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v460-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v460-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v460-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_abort_input.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V460 camera checklist
+
+- [x] Compare the outgoing abort with group 3 receive rows and the action owner after local transmission.
+- [x] Test both items with and without a requested acknowledgment at each USB transfer position.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Drive candidate incoming frames through the serial handlers and a waiting property worker. Check the handoff, local acknowledgment and queue accounting.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V450 Startup recovery after the USB diagnostic and serial abort
 
 **V441–V450 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v450-camera-checklist) · [8 simulator screenshots](replay/v450-display-observations.md)
