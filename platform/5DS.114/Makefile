@@ -1697,3 +1697,8 @@ prism-v229-test:
 .PHONY: prism-v230-test
 prism-v230-test:
 	python3 -B phase4/test_startup_usb_tick_switch.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V231 Nested dispatch holds
+.PHONY: prism-v231-test
+prism-v231-test:
+	python3 -B phase4/test_startup_usb_tick_ready.py "$(PRISM_V33_OUT)" "$(ROM)"

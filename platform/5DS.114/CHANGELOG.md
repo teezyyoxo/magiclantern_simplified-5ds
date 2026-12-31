@@ -1766,3 +1766,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The current row and explicit row 25 both rotated. A request for the empty row 24 succeeded without moving either task.
 - Added [offline tests](phase4/README.md#v230-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v230-camera-checklist), progress chart and [eight screenshots](phase4/replay/v230-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V231 Nested dispatch holds
+
+- The inner release left the manager running. The outer release selected the client.
+- Added [offline tests](phase4/README.md#v231-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v231-camera-checklist), progress chart and [eight screenshots](phase4/replay/v231-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
