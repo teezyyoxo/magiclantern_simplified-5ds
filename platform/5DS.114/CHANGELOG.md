@@ -2030,3 +2030,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 23 left a second signal available with the client already ready.
 - Added [offline tests](phase4/README.md#v274-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v274-camera-checklist), progress chart and [eight screenshots](phase4/replay/v274-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V275 Stop return with one spare signal
+
+- The original stop wait returned zero after the worker blocked again. Its timer cleared and one completion remained.
+- Added [offline tests](phase4/README.md#v275-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v275-camera-checklist), progress chart and [eight screenshots](phase4/replay/v275-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

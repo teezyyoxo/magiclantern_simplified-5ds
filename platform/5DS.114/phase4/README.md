@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V275 Stop return with one spare signal
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v275-camera-checklist) · [8 simulator screenshots](replay/v275-display-observations.md)
+
+**The original stop wait returned zero after the worker blocked again. Its timer cleared and one completion remained.**
+
+The worker blocked on the empty driver queue. The restored client frame requested an alarm update with both time fields zero. The caller observed success. The earlier wake had already satisfied the wait, so the token from command 23 remained available.
+
+### V275 validation
+
+Each pass verified 64 menu starts. The replay checked 64 successful stop returns with a spare token after timer cleanup per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v275-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v275-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v275-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v275-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_natural_manager.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V275 camera checklist
+
+- [x] Continue the stop wait to its caller after both signals.
+- [x] Check the selected task, alarm cancellation and remaining count.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the close through USB object release and selector choice.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V274 The stop signal arrives second
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v274-camera-checklist) · [8 simulator screenshots](replay/v274-display-observations.md)

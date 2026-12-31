@@ -1917,3 +1917,8 @@ prism-v273-test:
 .PHONY: prism-v274-test
 prism-v274-test:
 	python3 -B phase4/test_startup_usb_natural_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V275 Stop return with one spare signal
+.PHONY: prism-v275-test
+prism-v275-test:
+	python3 -B phase4/test_startup_usb_natural_manager.py "$(PRISM_V33_OUT)" "$(ROM)"
