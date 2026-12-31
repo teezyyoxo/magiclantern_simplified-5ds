@@ -2102,3 +2102,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The pending reply reached the first callback while enable was clear. The client received no packet 10.
 - Added [offline tests](phase4/README.md#v286-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v286-camera-checklist), progress chart and [eight screenshots](phase4/replay/v286-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V287 Late notification to the waiting driver
+
+- An interrupt after enable delivered command 21 to the blocked driver. The client stayed on its queue.
+- Added [offline tests](phase4/README.md#v287-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v287-camera-checklist), progress chart and [eight screenshots](phase4/replay/v287-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

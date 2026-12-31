@@ -1977,3 +1977,8 @@ prism-v285-test:
 .PHONY: prism-v286-test
 prism-v286-test:
 	python3 -B phase4/test_startup_usb_natural_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V287 Late notification to the waiting driver
+.PHONY: prism-v287-test
+prism-v287-test:
+	python3 -B phase4/test_startup_usb_natural_queue.py "$(PRISM_V33_OUT)" "$(ROM)"

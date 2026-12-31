@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V287 Late notification to the waiting driver
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v287-camera-checklist) · [8 simulator screenshots](replay/v287-display-observations.md)
+
+**An interrupt after enable delivered command 21 to the blocked driver. The client stayed on its queue.**
+
+The simulated idle task was current once both receives had blocked. Calling the handler registered for interrupt 170 posted a notice directly to the worker. The worker became ready during the interrupt. After interrupt state cleared the scheduler selected it. There was no outstanding completion.
+
+### V287 validation
+
+Each pass verified 64 menu starts. The replay checked 64 registered interrupt entries delivering a late notice to the blocked worker per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v287-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v287-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v287-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v287-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_natural_queue.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V287 camera checklist
+
+- [x] Follow the registered interrupt entry after the quiet enable.
+- [x] Verify direct delivery, deferred selection and the unchanged USB count.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Repeat the same kind 1 reply with the client now enabled.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V286 Kind 1 before enable publication
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v286-camera-checklist) · [8 simulator screenshots](replay/v286-display-observations.md)
