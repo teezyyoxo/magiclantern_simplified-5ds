@@ -1692,3 +1692,8 @@ prism-v228-test:
 .PHONY: prism-v229-test
 prism-v229-test:
 	python3 -B phase4/test_startup_usb_sixth_cleanup.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V230 Requests to rotate the ready list
+.PHONY: prism-v230-test
+prism-v230-test:
+	python3 -B phase4/test_startup_usb_tick_switch.py "$(PRISM_V33_OUT)" "$(ROM)"

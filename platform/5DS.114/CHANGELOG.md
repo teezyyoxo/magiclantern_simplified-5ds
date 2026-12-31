@@ -1760,3 +1760,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - After all seven packets the client and driver queues had no outstanding messages. One signal remained available.
 - Added [offline tests](phase4/README.md#v229-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v229-camera-checklist), progress chart and [eight screenshots](phase4/replay/v229-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V230 Requests to rotate the ready list
+
+- The current row and explicit row 25 both rotated. A request for the empty row 24 succeeded without moving either task.
+- Added [offline tests](phase4/README.md#v230-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v230-camera-checklist), progress chart and [eight screenshots](phase4/replay/v230-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
