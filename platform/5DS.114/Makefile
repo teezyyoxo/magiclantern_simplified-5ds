@@ -1757,3 +1757,8 @@ prism-v241-test:
 .PHONY: prism-v242-test
 prism-v242-test:
 	python3 -B phase4/test_startup_usb_gate_timer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V243 Command 24 on the driver queue
+.PHONY: prism-v243-test
+prism-v243-test:
+	python3 -B phase4/test_startup_usb_gate_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
