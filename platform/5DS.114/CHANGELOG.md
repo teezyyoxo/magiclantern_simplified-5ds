@@ -2234,3 +2234,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Reacquiring activity cancelled the idle timer. The queued block still ran and reached its return pool, including when the idle callback had already fired.
 - Added [offline tests](phase4/README.md#v380-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v380-camera-checklist), progress chart and [eight screenshots](phase4/replay/v380-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V390 Channel restart and readiness after a missed interrupt
+
+- A controller read could time out and still return the retained ready value. With zero retained, 13 missed reads and a fresh ready reply still allowed setup to finish before 15 seconds.
+- Added [offline tests](phase4/README.md#v390-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v390-camera-checklist), progress chart and [eight screenshots](phase4/replay/v390-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2,6 +2,64 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V390 Channel restart and readiness after a missed interrupt
+
+**V381–V390 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v390-camera-checklist) · [8 simulator screenshots](replay/v390-display-observations.md)
+
+**A controller read could time out and still return the retained ready value. With zero retained, 13 missed reads and a fresh ready reply still allowed setup to finish before 15 seconds.**
+
+### How long a restart can take
+
+The selected 1,024 byte DMA wait expired first. The worker stopped the channel, cleared the programmed length and error words, and re-enabled the port. The next read used controller index 11 with a 1,000 ms timeout. A result of 17 ended polling. Every other value added a 10 ms sleep, including the fiftieth miss. Reaching the loop limit still returned a failed block through the callback.
+
+| Controller replies during restart | Restart time | Setup open on send | Setup open on receive |
+| --- | ---: | ---: | ---: |
+| Ready after 1 ms | 1 ms | 1,043 ms | 1,041 ms |
+| Missing with 17 retained | 1,000 ms | 2,042 ms | 2,040 ms |
+| Zero replaces 17, then ready | 12 ms | 1,054 ms | 1,052 ms |
+| Missing with zero retained, then ready | 1,011 ms | 2,053 ms | 2,051 ms |
+| Thirteen missing, then ready | 13,131 ms | 14,173 ms | 14,171 ms |
+| Fifty zero replies at 1 ms each | 550 ms | 1,592 ms | 1,590 ms |
+
+Send covers the header and both ends of the payload. Times include the initial DMA timeout and both setup sleeps in the open columns. The receive fixture rejected the reply bytes. All cases supplied final status 2. A successful open here says nothing about the transferred contents.
+
+### What counts as ready
+
+With no interrupt the take returned 9 and ran the error reporting path. The read still returned the value in the port. Seeding 17 before the read therefore ended the loop even though no new reply arrived. Replacing it with zero forced another iteration. A ready value alone cannot establish freshness in this model.
+
+### Who stops the channel
+
+A scan of direct Thumb calls in the local 1.1.4 image found the stop helper at FE3DE072 called from restart and two transfer error paths. Calls to the restart helper at FE3DE0A6 came from receive, send and sampling paths. The idle worker also calls the lower level shutdown helper at FE3DDE32. These are local controller actions. The search did not identify a separate supervisor that would resume a suspended setup caller.
+
+### V390 validation
+
+Each pass verified 64 menu starts. Each menu used a retained ready value after the read expired. Twenty-four separate runs combined six read sequences with all four block positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v390-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v390-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v390-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v390-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_bulk_delivery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V390 camera checklist
+
+- [x] Run the local channel stop, port restart and repeated readiness reads on the setup timer list.
+- [x] Compare a retained ready value with a changed reply, delayed delivery and exhaustion of the 50 checks.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the setup deadline inside a restart read and check whether the late driver signal resumes the manager.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V380 Idle cancellation and queued bulk work
 
 **V371–V380 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v380-camera-checklist) · [8 simulator screenshots](replay/v380-display-observations.md)

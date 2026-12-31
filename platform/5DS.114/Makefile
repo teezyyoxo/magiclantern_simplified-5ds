@@ -2087,3 +2087,8 @@ prism-v370-test:
 .PHONY: prism-v380-test
 prism-v380-test:
 	python3 -B phase4/test_startup_usb_bulk_cancel.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V390 Channel restart and readiness after a missed interrupt
+.PHONY: prism-v390-test
+prism-v390-test:
+	python3 -B phase4/test_startup_usb_bulk_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
