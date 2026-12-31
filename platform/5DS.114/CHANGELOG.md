@@ -2204,3 +2204,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Ten missing controller interrupts used the full client wait. Each one-second expiry still ran the private callback. Nine misses allowed enable with immediate replies elsewhere.
 - Added [offline tests](phase4/README.md#v330-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v330-camera-checklist), progress chart and [eight screenshots](phase4/replay/v330-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V340 USB setup while a bulk transfer is pending
+
+- With a block still pending the 15 second manager wait expired first. Receive armed a 60 second timer. Send armed no driver timer.
+- Added [offline tests](phase4/README.md#v340-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v340-camera-checklist), progress chart and [eight screenshots](phase4/replay/v340-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

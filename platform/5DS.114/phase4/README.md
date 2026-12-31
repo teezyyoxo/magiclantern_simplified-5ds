@@ -2,6 +2,65 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V340 USB setup while a bulk transfer is pending
+
+**V331–V340 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v340-camera-checklist) · [8 simulator screenshots](replay/v340-display-observations.md)
+
+**With a block still pending the 15 second manager wait expired first. Receive armed a 60 second timer. Send armed no driver timer.**
+
+### Where the manager can overtake setup
+
+The test follows command 24 from the driver queue to a selected 1,024 byte block. It checks the seven words in the request and the private callback handle before running the kernel wait. The initial 20 ms preparation sleep has already elapsed. Other services take zero simulated time.
+
+| Selected block | Timeout argument | Timer list while blocked |
+| --- | ---: | --- |
+| Outbound header | 0 | Manager only |
+| Inbound response | 60,000 ms | Manager first, then driver at 60,020 ms |
+| Outbound payload block 1 | 0 | Manager only |
+| Outbound payload block 293 | 0 | Manager only |
+
+At 14,999 ms the idle task was still current. At 15,000 ms the manager returned 9 and reached diagnostic `0x20C` in all four stalled paths. The activity flag remained set, the driver lock remained held and the client was still on its receive queue. This explains how the manager can report before there is any driver completion to consume.
+
+### The final sleep still counts
+
+| Absolute callback time | End of requested sleep | Observed result at each of the four positions |
+| ---: | ---: | --- |
+| 20 ms | 40 ms | Client opened |
+| 14,979 ms | 14,999 ms | Client opened |
+| 14,980 ms | 15,000 ms | Manager reported first with both timers removed |
+| 14,981 ms | 15,001 ms | Manager reported while the driver sleep remained pending |
+
+The final 20 ms sleep runs after the activity pair releases. At exact equality the manager deadline was inserted first. Both timers expired and the manager ran first. In the last row the replay stops at the manager diagnostic, before the projected end of the sleep. The one-millisecond boundary assumes no other latency.
+
+### V340 validation
+
+Each pass verified 64 menu starts. The menu runs withheld header and receive callbacks. A separate matrix ran four stalled transfers and 16 timed returns across four positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v340-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v340-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v340-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v340-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_controller_poll.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V340 camera checklist
+
+- [x] Compare outbound header, inbound response and first and last outbound payload blocks on the manager timer list.
+- [x] Check descriptor fields, queue choice, callbacks, linked timers and the activity flag at the manager decision.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the registered diagnostic through missing and late callbacks, including the second receive deadline.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V330 Three live deadlines during the USB enable scan
 
 **V321–V330 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v330-camera-checklist) · [8 simulator screenshots](replay/v330-display-observations.md)

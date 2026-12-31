@@ -2062,3 +2062,8 @@ prism-v320-test:
 .PHONY: prism-v330-test
 prism-v330-test:
 	python3 -B phase4/test_startup_usb_controller_bus.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V340 USB setup while a bulk transfer is pending
+.PHONY: prism-v340-test
+prism-v340-test:
+	python3 -B phase4/test_startup_usb_controller_poll.py "$(PRISM_V33_OUT)" "$(ROM)"
