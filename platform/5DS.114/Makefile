@@ -1612,3 +1612,8 @@ prism-v212-test:
 .PHONY: prism-v213-test
 prism-v213-test:
 	python3 -B phase4/test_startup_usb_priority_window.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V214 Rotation after the selector store
+.PHONY: prism-v214-test
+prism-v214-test:
+	python3 -B phase4/test_startup_usb_priority_dispatch.py "$(PRISM_V33_OUT)" "$(ROM)"

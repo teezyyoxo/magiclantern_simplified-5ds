@@ -1664,3 +1664,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - An explicit rotation put the newly ready client first at priority 25. Its open reached line 0x52C.
 - Added [offline tests](phase4/README.md#v213-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v213-camera-checklist), progress chart and [eight screenshots](phase4/replay/v213-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V214 Rotation after the selector store
+
+- Rotating the priority 25 row one store later gave the client a USB handle and command 22 before the timer.
+- Added [offline tests](phase4/README.md#v214-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v214-camera-checklist), progress chart and [eight screenshots](phase4/replay/v214-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
