@@ -2,6 +2,74 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V350 Late USB callbacks and recovery after a second diagnostic
+
+**V341–V350 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v350-camera-checklist) · [8 simulator screenshots](replay/v350-display-observations.md)
+
+**A late block callback released the driver but left the manager suspended. A missing receive callback eventually suspended both tasks.**
+
+### What the driver can recover on its own
+
+The first setup diagnostic ran while the transfer was still pending. The registered handler submitted a property packet containing key `0x80030002` and value 29 to the supplied service. The manager then suspended. The simulation followed the driver separately.
+
+| Condition | Driver result | Caller result |
+| --- | --- | --- |
+| Outbound header never completes during the observation window | Remained on the private semaphore without a timer. The activity flag stayed set and the driver lock stayed held. | Manager suspended. Client still waiting for open. |
+| Inbound reply never completes | At 60,020 ms the take returned 9 and reached `0x70A`. With the diagnostic flag already set the second handler suspended the driver without another property submission. | Manager and driver both suspended. Client still waiting for open. |
+| Late setup block | The driver released the activity flag and lock, completed setup and returned to receive with one signal available. | Manager suspended. The open was never published. |
+| Ten missed interrupts at the end of command 22 | The last private access succeeded. The driver completed enable and went back to receive with one signal available. | Client suspended after `0x166`, with its enable flag still clear. |
+
+**What the controls establish.** In eight setup trials, the selected callback arrived at either 15,001 or 60,019 ms. The four positions were the header, receive, first payload block and last payload block. In the ninth trial the final ten interrupt waits during enable expired. Timer checks at 120, 180 and 300 simulated seconds left the reporting task suspended in all nine cases. Explicitly resuming that task selected it while preserving the signal and diagnostic flag. The test stops at selection. It does not claim a successful restart.
+
+For the two missing callback cases, checks continued through 300 simulated seconds without supplying a resume. The times are discrete observations. The test uses the isolated task lookup for each reporting task and keeps the same handler and diagnostic flag across the second report.
+
+### V301–V350 evidence index
+
+| Batch | Question resolved in the simulator | Gallery |
+| --- | --- | --- |
+| V301–V310 | Which setup sleeps and transfer stages precede the status 1 and status 2 decisions? | [Setup](replay/v310-display-observations.md) |
+| V311–V320 | Can command 22 expire while a shorter controller wait is still valid? | [Nested waits](replay/v320-display-observations.md) |
+| V321–V330 | Do controller timeouts still deliver private callbacks, and can they accumulate? | [Interrupt timing](replay/v330-display-observations.md) |
+| V331–V340 | Can a bulk transfer outlive the manager wait, and which timer wins a tie? | [Bulk transfers](replay/v340-display-observations.md) |
+| V341–V350 | Can late callbacks or timer service restart the reporting task in these cases? | [Recovery](replay/v350-display-observations.md) |
+
+**Camera decision.** Hold physical tests. The controller's own timeouts can consume the full enable deadline under supplied interrupt loss. The missing interrupt conditions and bulk delays remain unmeasured on a real camera. None of these results assigns the V7b incident to USB. The next useful evidence is whether the mode 3 worker can finish or cancel a pending transfer independently, and whether a separate supervisor can restart the caller.
+
+**Series validation.** Five batches ran 64 fresh menu starts in each of three passes, for 960 starts. Logs matched within each batch. The 120 captures were byte-identical under the fixed menu inputs. Each repository keeps 40 screenshots. The state assertions establish the timing results. The captures check display stability.
+
+The supervision, reset, resume, diagnostic dispatch and delayed client regressions reproduced the V300 logs byte for byte. The supervision control exercised 9,180 simulated timer interrupts across 20 suspensions. The reset requests were supplied. Twenty Prism tests passed on the host and the remaining synthetic import passed in an offline container.
+
+**Checklist accounting.** These five batches update the same open platform requirement. The project remains at 357 of 397 items with 40 open and two of eight phases complete. Review the open hardware and recovery requirements separately from the number of tests.
+
+### V350 validation
+
+Each pass verified 64 menu starts. Each menu tested both missing callbacks, including the second diagnostic on receive. Nine separate runs checked late delivery and the explicit resume control. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v350-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v350-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v350-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v350-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_controller_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V350 camera checklist
+
+- [x] Follow both setup directions and the enable scan through registered diagnostics and late completion.
+- [x] Check the activity flag, driver lock, remaining signal and positive resume control separately.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the mode 3 bulk worker from queue acceptance through completion, including its independent cancellation and reset sources.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V340 USB setup while a bulk transfer is pending
 
 **V331–V340 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v340-camera-checklist) · [8 simulator screenshots](replay/v340-display-observations.md)

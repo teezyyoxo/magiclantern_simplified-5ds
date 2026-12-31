@@ -2067,3 +2067,8 @@ prism-v330-test:
 .PHONY: prism-v340-test
 prism-v340-test:
 	python3 -B phase4/test_startup_usb_controller_poll.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V350 Late USB callbacks and recovery after a second diagnostic
+.PHONY: prism-v350-test
+prism-v350-test:
+	python3 -B phase4/test_startup_usb_controller_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
