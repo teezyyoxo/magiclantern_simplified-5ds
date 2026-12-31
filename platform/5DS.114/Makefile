@@ -1982,3 +1982,8 @@ prism-v286-test:
 .PHONY: prism-v287-test
 prism-v287-test:
 	python3 -B phase4/test_startup_usb_natural_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V288 Kind 1 after enable publication
+.PHONY: prism-v288-test
+prism-v288-test:
+	python3 -B phase4/test_startup_usb_natural_retry.py "$(PRISM_V33_OUT)" "$(ROM)"

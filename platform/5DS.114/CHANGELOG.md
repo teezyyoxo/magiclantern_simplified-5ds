@@ -2108,3 +2108,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - An interrupt after enable delivered command 21 to the blocked driver. The client stayed on its queue.
 - Added [offline tests](phase4/README.md#v287-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v287-camera-checklist), progress chart and [eight screenshots](phase4/replay/v287-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V288 Kind 1 after enable publication
+
+- After enable the same kind 1 reply generated packet 10 with no earlier timeout or manual resume.
+- Added [offline tests](phase4/README.md#v288-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v288-camera-checklist), progress chart and [eight screenshots](phase4/replay/v288-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
