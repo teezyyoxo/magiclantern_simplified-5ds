@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V253 Which scan sample queues command 21
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v253-camera-checklist) · [8 simulator screenshots](replay/v253-display-observations.md)
+
+**Only the last register 24 sample determined whether command 21 appeared in the driver queue.**
+
+The worker read 31 registers and then read register 24 again. Each read of register 24 independently returned zero or 0x2000. The final bit raised occupancy from zero to one and placed the words 21, 0 and 0 in the next ring slot. An early bit alone left the queue empty. Neither case signalled completion yet.
+
+### V253 validation
+
+Each pass verified 64 menu starts. The replay checked 256 native queue comparisons between early and final register 24 samples per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v253-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v253-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v253-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v253-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_handoff_callback.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V253 camera checklist
+
+- [x] Compare four combinations of early and final reply samples.
+- [x] Check the actual queue occupancy and message fields before interrupt registration.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Vary the registration result with and without a queued reply.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V252 Driver setup before the register scan
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v252-camera-checklist) · [8 simulator screenshots](replay/v252-display-observations.md)

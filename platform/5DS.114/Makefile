@@ -1807,3 +1807,8 @@ prism-v251-test:
 .PHONY: prism-v252-test
 prism-v252-test:
 	python3 -B phase4/test_startup_usb_handoff_work.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V253 Which scan sample queues command 21
+.PHONY: prism-v253-test
+prism-v253-test:
+	python3 -B phase4/test_startup_usb_handoff_callback.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -1898,3 +1898,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Command 22 cleared bit 0x800 and preserved the other supplied mask bits. The completion count stayed zero.
 - Added [offline tests](phase4/README.md#v252-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v252-camera-checklist), progress chart and [eight screenshots](phase4/replay/v252-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V253 Which scan sample queues command 21
+
+- Only the last register 24 sample determined whether command 21 appeared in the driver queue.
+- Added [offline tests](phase4/README.md#v253-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v253-camera-checklist), progress chart and [eight screenshots](phase4/replay/v253-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
