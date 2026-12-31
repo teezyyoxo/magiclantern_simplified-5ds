@@ -2330,3 +2330,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The power worker requested processor command `0x180F` before the property task ran. Tracked input produced a power change followed by a separate acknowledgment.
 - Added [offline tests](phase4/README.md#v540-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v540-camera-checklist), progress chart and [eight screenshots](phase4/replay/v540-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V550 Power transfer and independent USB startup recovery
+
+- Both serial frames retired and the processor transfer completed, yet USB setup remained suspended at 300 simulated seconds. The delayed USB signal was still present after explicit resumption.
+- Added [offline tests](phase4/README.md#v550-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v550-camera-checklist), progress chart and [eight screenshots](phase4/replay/v550-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

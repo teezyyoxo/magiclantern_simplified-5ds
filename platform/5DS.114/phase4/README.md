@@ -2,6 +2,124 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V550 Power transfer and independent USB startup recovery
+
+**V541–V550 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v550-camera-checklist) · [8 simulator screenshots](replay/v550-display-observations.md)
+
+**Both serial frames retired and the processor transfer completed, yet USB setup remained suspended at 300 simulated seconds. The delayed USB signal was still present after explicit resumption.**
+
+### Can the power path recover USB setup?
+
+**No independent USB restart appeared in these tests.** The local serial and processor transfers both completed in the success case. The USB lock was available, the client was waiting and the open state was still clear. One late completion signal remained. Explicitly resuming the manager selected it without consuming that signal. The observation ends at selection, before the manager executes again.
+
+| Simulated time | Observed sequence in the completed case |
+| --- | --- |
+| 14,999–15,000 ms | The property task was already waiting when setup expired during a controller read. The diagnostic queued the outgoing abort before the manager suspended. |
+| 15,002–15,005 ms | After that frame retired, a supplied tracked power input started the priority 17 worker. Media completion and queued GUI delivery advanced both stages. The worker requested `0x80020001`, posted the acknowledgment and reached the processor wait. |
+| During the wait | The property task sent group 4 item 1, then the generic group 0 reply for group 2 item 12. Both slots retired locally. |
+| 15,161 or 15,163 ms | After 14 misses, the controller recovered. The earlier value is receive. The other three positions were sends. |
+| 15,181 or 15,183 ms | The USB worker released its lock and left one completion after its 20 ms sleep. The receive case supplied accepted reply data separately. |
+| 15,412–15,413 ms | The power timer found both stages complete. The processor interrupt handler ran and the supplied successful wait let the power worker return. |
+| 120, 180 and 300 seconds | The manager was still suspended at each scheduler check. The explicit resume control followed the last check. |
+
+### Where each branch stops
+
+The processor transport wrote `0x0100180F` and signaled its local channel. The channel and transmit waits each requested 30,000 ms. The replay supplied an available channel, used the isolated power queue to park the worker at the transmit service and restored the saved service frame when testing a return.
+
+| Condition | Observation boundary |
+| --- | --- |
+| Processor completion | The interrupt requested a give on the transmit semaphore. The successful wait led to channel release, queue deletion and sequence release calls. The returned test task was explicitly parked for the long idle checks. |
+| Transmit timeout | Returning 9 from the transmit wait at 45,005 ms reached the assertion call with source line `0x24C`. The test stops before the assertion handler. |
+| Transfer still pending | Both serial messages retired. The processor wait remained outstanding at 15,412 ms. |
+| Controller listener missing | Media had completed the first stage. The timer completed the second at 15,412 ms and the worker posted the power change. This case stops at that post. |
+
+Only the completed transfer ran to 300 seconds. A local completion does not establish a secondary processor action, power cycle or recovery of the V7b incident.
+
+### Which callback path fits a running menu?
+
+Two supplementary checks observed the eight screenshot configurations before the power test supplied a GUI state. All eight recorded a single four-byte write of 1 to `0x7384` at `FE13F96C`. The second check also observed the indirect startup callback at `FE13F978` with the ready word already set, target `FE0F15BD` and argument `0x8000`. A registration at that point would take the queued route. The time of a real abort relative to this write remains unknown.
+
+To reproduce the second check, run the following in `platform/5DS.114/phase4` with `PKG` and `ROM` set to the V33 package and local image paths. These observations are separate from the three main passes.
+
+<details>
+<summary>Observe GUI readiness at startup</summary>
+
+```python
+from test_usb_replay import (Decision, PROFILES, bundle, stock, verify_v33, expected_pixels)
+from unicorn import UC_HOOK_CODE, UC_HOOK_MEM_WRITE
+from unicorn.arm_const import UC_ARM_REG_PC, UC_ARM_REG_R0, UC_ARM_REG_R3
+from pathlib import Path
+import os, gc
+
+data = bundle(Path(os.environ["PKG"]), Path(os.environ["ROM"]), verify_v33)
+packets, pixels = stock(data[0]), expected_pixels(*data[1:3])
+for label in PROFILES:
+    class Probe(Decision):
+        profile_name = label
+
+    for pool in (False, True):
+        r = Probe(data, packets, False, pool, True, 14, "last")
+        log = []
+        def record(cpu, kind, addr, size, value, user):
+            log.append((hex(cpu.reg_read(UC_ARM_REG_PC)), size, value))
+        r.cpu.hook_add(UC_HOOK_MEM_WRITE, record, begin=0x7384, end=0x7387)
+        def callback(cpu, pc, size, user):
+            log.append((hex(pc), hex(cpu.reg_read(UC_ARM_REG_R3)),
+                        cpu.reg_read(UC_ARM_REG_R0), r.load(0x7384)))
+        r.cpu.hook_add(UC_HOOK_CODE, callback, begin=0xfe13f978, end=0xfe13f978)
+        r.check_path()
+        r.check_lines(1)
+        r.finish_start(pixels)
+        print("READY", label, pool, log, r.load(0x7384), r.load(0x4b8c))
+        del r
+        gc.collect()
+```
+
+</details>
+
+### V501–550 review and screenshots
+
+| Gallery | Finding |
+| --- | --- |
+| [V510](replay/v510-display-observations.md) | The change owner produced group 4 item 1 while the original power key remained tracked. |
+| [V520](replay/v520-display-observations.md) | With readiness clear, the inline callback posted the stage before the timer mask changed. |
+| [V530](replay/v530-display-observations.md) | With readiness set, the idle controller and timer could each satisfy stage 1. A timer spent on stage 0 left the GUI route essential in the tested schedules. |
+| [V540](replay/v540-display-observations.md) | The tracked acknowledgment was a separate serial frame after the change. |
+| [V550](replay/v550-display-observations.md) | The processor completion and late USB signal left the startup manager suspended. |
+
+Excluding the two supplementary checks, the five batches covered 960 menu starts and 264 additional cases across three passes. Logs matched between passes and all 120 fixed-menu captures matched byte for byte. Each gallery retains eight images. The captures check menu stability. Timing and worker state come from the replay assertions.
+
+The supervision, reset, diagnostic dispatch, explicit resume and delayed client controls matched their V500 logs. The 21 Prism tests passed across the host suite and the separate synthetic import. The combined fixture restores the expanded eight-queue table limit after the USB-only fixture reinstates its four-queue limit. An initial check caught the missing restoration. Only corrected runs contribute to the totals.
+
+### V550 validation
+
+Each pass verified 64 menu starts. The menu path exercised successful processor completion during a header overrun. Sixteen additional cases per pass compared four outcomes across all four transfer positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v550-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v550-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v550-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v550-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_power_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V550 camera checklist
+
+- [x] Combine the property worker, queued GUI callback, serial replies and processor transfer with a USB controller overrun.
+- [x] Check completed, timed out and pending transfers plus a missing listener at all four USB positions. Observe GUI readiness before its startup callback.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the real processor completion source and its wait, follow the timeout assertion, and establish whether an independent peer action or reset can recover startup.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V540 Power acknowledgment and serial frame order
 
 **V531–V540 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v540-camera-checklist) · [8 simulator screenshots](replay/v540-display-observations.md)

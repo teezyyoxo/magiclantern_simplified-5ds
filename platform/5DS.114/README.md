@@ -2,7 +2,11 @@
 
 Project Prism builds on upstream Magic Lantern. This platform targets the 5DS with stock firmware 1.1.4, model ID 0x80000382. The 5DS R has a separate platform. The diagnostic images are removable SD autoboot experiments. V5, V6a–c and V7a–k are experimental diagnostic identifiers independent of Magic Lantern release versions. The owner observed v5 loader entry twice and could open the Canon menu afterward. V6 is complete through the outer pre-transfer checkpoint. V7a reached the inner entry marker. [V7k reached the post-init marker](#v7k-post-init-hook) after Canon initialization returned. Full ML initialization, DryOS task hooks and ML features still need hardware validation.
 
-[![Prism checklist totals and progress by phase](phase4/progress.svg)](phase4/README.md#v540-camera-checklist)
+[![Prism checklist totals and progress by phase](phase4/progress.svg)](phase4/README.md#v550-camera-checklist)
+
+## V550 Power transfer and independent USB startup recovery
+
+Both serial frames retired and the processor transfer completed, yet USB setup remained suspended at 300 simulated seconds. The delayed USB signal was still present after explicit resumption. [Report](phase4/README.md#v550-power-transfer-and-independent-usb-startup-recovery) · [Updated checklist](phase4/README.md#v550-camera-checklist) · [8 simulator screenshots](phase4/replay/v550-display-observations.md) · **Camera tests remain on hold.**
 
 ## V540 Power acknowledgment and serial frame order
 
