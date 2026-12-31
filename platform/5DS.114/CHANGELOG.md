@@ -1772,3 +1772,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The inner release left the manager running. The outer release selected the client.
 - Added [offline tests](phase4/README.md#v231-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v231-camera-checklist), progress chart and [eight screenshots](phase4/replay/v231-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V232 Interrupt return with two tasks ready
+
+- Interrupt return kept the manager current unless the replay requested rotation first.
+- Added [offline tests](phase4/README.md#v232-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v232-camera-checklist), progress chart and [eight screenshots](phase4/replay/v232-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

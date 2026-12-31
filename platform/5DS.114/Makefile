@@ -1702,3 +1702,8 @@ prism-v230-test:
 .PHONY: prism-v231-test
 prism-v231-test:
 	python3 -B phase4/test_startup_usb_tick_ready.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V232 Interrupt return with two tasks ready
+.PHONY: prism-v232-test
+prism-v232-test:
+	python3 -B phase4/test_startup_usb_tick_return.py "$(PRISM_V33_OUT)" "$(ROM)"
