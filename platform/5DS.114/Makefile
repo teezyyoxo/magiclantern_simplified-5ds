@@ -1872,3 +1872,8 @@ prism-v264-test:
 .PHONY: prism-v265-test
 prism-v265-test:
 	python3 -B phase4/test_startup_usb_handoff_timing.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V266 Command selected by packet 10
+.PHONY: prism-v266-test
+prism-v266-test:
+	python3 -B phase4/test_startup_usb_handoff_expiry.py "$(PRISM_V33_OUT)" "$(ROM)"
