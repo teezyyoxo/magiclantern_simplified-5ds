@@ -1747,3 +1747,8 @@ prism-v239-test:
 .PHONY: prism-v240-test
 prism-v240-test:
 	python3 -B phase4/test_startup_usb_tick_close.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V241 Two takes in the cold open
+.PHONY: prism-v241-test
+prism-v241-test:
+	python3 -B phase4/test_startup_usb_gate_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
