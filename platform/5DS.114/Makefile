@@ -2102,3 +2102,8 @@ prism-v400-test:
 .PHONY: prism-v410-test
 prism-v410-test:
 	python3 -B phase4/test_startup_usb_report_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V420 Registration order and the first saved error
+.PHONY: prism-v420-test
+prism-v420-test:
+	python3 -B phase4/test_startup_usb_report_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
