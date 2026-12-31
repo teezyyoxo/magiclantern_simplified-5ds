@@ -2012,3 +2012,8 @@ prism-v292-test:
 .PHONY: prism-v293-test
 prism-v293-test:
 	python3 -B phase4/test_startup_usb_natural_release.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V294 First wake on the shared timer list
+.PHONY: prism-v294-test
+prism-v294-test:
+	python3 -B phase4/test_startup_usb_natural_worker.py "$(PRISM_V33_OUT)" "$(ROM)"

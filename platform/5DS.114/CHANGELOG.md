@@ -2144,3 +2144,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The actual 20 millisecond worker sleep and 15 second manager wait occupied the same timer list.
 - Added [offline tests](phase4/README.md#v293-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v293-camera-checklist), progress chart and [eight screenshots](phase4/replay/v293-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V294 First wake on the shared timer list
+
+- At 19 ms both waits remained pending. At 20 ms interrupt return selected the worker and retained the manager deadline.
+- Added [offline tests](phase4/README.md#v294-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v294-camera-checklist), progress chart and [eight screenshots](phase4/replay/v294-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
