@@ -2097,3 +2097,8 @@ prism-v390-test:
 .PHONY: prism-v400-test
 prism-v400-test:
 	python3 -B phase4/test_startup_usb_bulk_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V410 USB error reporting through the property queue
+.PHONY: prism-v410-test
+prism-v410-test:
+	python3 -B phase4/test_startup_usb_report_queue.py "$(PRISM_V33_OUT)" "$(ROM)"

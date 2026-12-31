@@ -2246,3 +2246,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The fourteenth missed readiness reply carried setup past 15 seconds in replay. The driver later signalled completion, but the manager stayed suspended through the 300 second check.
 - Added [offline tests](phase4/README.md#v400-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v400-camera-checklist), progress chart and [eight screenshots](phase4/replay/v400-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V410 USB error reporting through the property queue
+
+- An empty property queue delivered the USB diagnostic after manager suspension. A full queue rejected the post and entered a second diagnostic.
+- Added [offline tests](phase4/README.md#v410-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v410-camera-checklist), progress chart and [eight screenshots](phase4/replay/v410-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

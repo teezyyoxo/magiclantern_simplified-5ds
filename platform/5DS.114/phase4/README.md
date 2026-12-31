@@ -2,6 +2,55 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V410 USB error reporting through the property queue
+
+**V401–V410 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v410-camera-checklist) · [8 simulator screenshots](replay/v410-display-observations.md)
+
+**An empty property queue delivered the USB diagnostic after manager suspension. A full queue rejected the post and entered a second diagnostic.**
+
+### What reaches the property task
+
+The setup wait expired at 15,000 simulated ms with the USB driver still waiting for its private callback. The registered diagnostic handler ran on the setup manager. Its first property message held key `0x80030002`, length four and decimal value 29. The replay supplied allocation storage and ran the native envelope builder and queue post.
+
+| Initial occupancy | Result of posting message 6 | State at the observation point |
+| --- | --- | --- |
+| 0 of 512 | Accepted | At 15,001 ms the supplied priority 20 receiver ran, removed the envelope, released its storage and entered the property handler with the original packet and size 16. |
+| 511 of 512 | Accepted | The final slot held the envelope, the write index wrapped to zero and the queue reached 512. |
+| 512 of 512 | Code 13 | The sender released the envelope and entered diagnostic `0x38` with the first report flag already set. No new envelope was queued. |
+
+The manager was suspended in all three cases. The full queue path reached suspension through the second diagnostic before the outer reporting tail. The trial checks the envelope release only. It makes no assumption about the eventual lifetime of the packet. Synthetic backlog entries were never dispatched.
+
+The separate sweeps repeated each condition at header send, reply receive and the first and last payload sends. The next boundary is the property handler's decision about that packet.
+
+### V410 validation
+
+Each pass verified 64 menu starts. Each menu replay delivered the header error to the property worker. Twelve additional trials checked three queue occupancies at each of four block positions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v410-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v410-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v410-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v410-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_report_queue.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V410 camera checklist
+
+- [x] Follow the USB manager report through native envelope creation, queue posting and worker receipt.
+- [x] Check an empty queue, one slot left and a full queue across the four transfer positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the received message through property lookup and the registered error callback. Compare late registration and an earlier saved error.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V400 Setup deadline during bulk restart and independent recovery
 
 **V391–V400 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v400-camera-checklist) · [8 simulator screenshots](replay/v400-display-observations.md)
