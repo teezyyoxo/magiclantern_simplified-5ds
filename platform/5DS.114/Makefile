@@ -1902,3 +1902,8 @@ prism-v270-test:
 .PHONY: prism-v271-test
 prism-v271-test:
 	python3 -B phase4/test_startup_usb_natural_start.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V272 Inactive and delayed command 27 inputs
+.PHONY: prism-v272-test
+prism-v272-test:
+	python3 -B phase4/test_startup_usb_natural_lock.py "$(PRISM_V33_OUT)" "$(ROM)"

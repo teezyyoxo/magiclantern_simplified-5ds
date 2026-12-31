@@ -2012,3 +2012,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The completion from command 27 made the client waiting for command 23 ready. The stop message remained queued.
 - Added [offline tests](phase4/README.md#v271-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v271-camera-checklist), progress chart and [eight screenshots](phase4/replay/v271-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V272 Inactive and delayed command 27 inputs
+
+- An inactive input and a delayed ready bit both led to a wake before the worker took command 23.
+- Added [offline tests](phase4/README.md#v272-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v272-camera-checklist), progress chart and [eight screenshots](phase4/replay/v272-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
