@@ -1782,3 +1782,8 @@ prism-v246-test:
 .PHONY: prism-v247-test
 prism-v247-test:
 	python3 -B phase4/test_startup_usb_gate_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V248 Timer callback before completion
+.PHONY: prism-v248-test
+prism-v248-test:
+	python3 -B phase4/test_startup_usb_gate_replay.py "$(PRISM_V33_OUT)" "$(ROM)"
