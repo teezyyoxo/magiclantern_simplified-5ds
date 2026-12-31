@@ -2142,3 +2142,8 @@ prism-v480-test:
 .PHONY: prism-v490-test
 prism-v490-test:
 	python3 -B phase4/test_startup_usb_abort_schedule.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V500 Power callback order and independent startup recovery
+.PHONY: prism-v500-test
+prism-v500-test:
+	python3 -B phase4/test_startup_usb_abort_review.py "$(PRISM_V33_OUT)" "$(ROM)"

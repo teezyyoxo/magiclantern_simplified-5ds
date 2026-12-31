@@ -2,6 +2,72 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V500 Power callback order and independent startup recovery
+
+**V491–V500 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v500-camera-checklist) · [8 simulator screenshots](replay/v500-display-observations.md)
+
+**The timer could finish the second power stage after the worker changed masks. Across 16 USB response cases the manager remained suspended at 300 simulated seconds.**
+
+### Which callback completes the power sequence?
+
+After the outgoing abort retired, the replay delivered a separate tracked group 2 item 12 with value zero. The priority 17 power worker waited on its queue. The media callback carries the bit it received at registration. The timer reads the current mask at dispatch. Replaying the 400 ms request on an isolated timer list gave a 410 ms interval. The timer remained pending at 409 ms and fired on the next millisecond.
+
+| Order in the replay | Result at the observation point |
+| --- | --- |
+| Media clears `0x80`, worker advances, timer fires | Timer reads `0x8000` and completes the second stage. |
+| Timer clears `0x80`, worker advances, original media callback arrives | The stale bit returns 3. The worker still waits for `0x8000` at 16 seconds. |
+| Media and timer both run before the worker advances | Only one delivery. The worker still waits for the second stage at 16 seconds. |
+| Timer first, worker advances, old callback arrives, then a separate `0x8000` callback | The separate callback completes the second stage. |
+
+In eight of the 16 power trials the worker queued message 6 with a 16-byte request for property `0x80020001`, length four and value zero. The trace stopped at `FE0F3124`, before further power actions. The tracked power key `0x80010002` was still pending, the USB manager was suspended and its private transfer was outstanding. Later shutdown or reset behavior remains open.
+
+### Does a response plus late USB completion restart setup?
+
+A separate test held the controller through 14 missed readiness checks. At 14,999 ms the priority 20 property worker was already waiting. At 15,000 ms the setup deadline expired during a controller read. The worker queued the abort before the priority 25 manager suspended. After local transmission the replay supplied an untracked echo, a tracked echo, a tracked item 2 update or a generic reply candidate starting in slot 79. At 15,002 ms the controller was still waiting.
+
+The late callback arrived at 15,161 ms for receive and 15,163 ms for send. After a further 20 ms the worker released its lock and left one completion signal. The client was waiting and open state remained unpublished. In all 16 cases the manager was still suspended at the 120, 180 and 300 second checks. An explicit resume then selected the manager with the signal still present. The test stopped at selection. These checks establish neither successful startup nor a physical recovery time.
+
+### V451–500 review and screenshots
+
+| Gallery | What changed in the evidence |
+| --- | --- |
+| [V460](replay/v460-display-observations.md) | Group 3 item 3 had no fixed receive row. A tracked echo elicited a generic reply. Item 2 updated the action property. |
+| [V470](replay/v470-display-observations.md) | The final serial word handed work directly to the waiting property task, even with zero messages buffered. |
+| [V480](replay/v480-display-observations.md) | Worker priorities 20 and 24 queued the abort before manager suspension. Priorities 25 and 26 reversed the order. |
+| [V490](replay/v490-display-observations.md) | A separate power abort started a sequence for the nondefault values tested. Its link to a real peer reply remains unknown. |
+| [V500](replay/v500-display-observations.md) | Callback order changed power progress. Neither the power observations nor the longer USB replay showed an independent restart. |
+
+Across five batches and three passes, 960 menu starts and 336 additional cases produced matching logs between passes. All 120 captures of the fixed menu matched byte for byte. The galleries retain eight captures per batch. They document display stability only. The supervision, reset, explicit resume, diagnostic dispatch and delayed client controls also reproduced their V450 logs. The outstanding recovery requirement stays open.
+
+### V500 validation
+
+Each pass verified 64 menu starts. Each menu run used the header transfer with the media callback before the timer. Each pass also ran 16 power sequences and 16 late USB completions across header, receive, first and last transfers. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v500-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v500-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v500-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v500-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_abort_review.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V500 camera checklist
+
+- [x] Trace the media callback, timer and power worker to the next property request while checking USB suspension.
+- [x] Replay four candidate input frames across four transfer positions during a controller overrun. Compare late completion with explicit resumption.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the queued `0x80020001` property and downstream power actions. Establish the second callback timing and look for independent peer or reset evidence.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V490 Incoming power abort and the two stage sequence
 
 **V481–V490 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v490-camera-checklist) · [8 simulator screenshots](replay/v490-display-observations.md)
