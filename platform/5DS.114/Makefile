@@ -1597,3 +1597,8 @@ prism-v209-test:
 .PHONY: prism-v210-test
 prism-v210-test:
 	python3 -B phase4/test_startup_usb_priority_close.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V211 Command 22 after equal priority delivery
+.PHONY: prism-v211-test
+prism-v211-test:
+	python3 -B phase4/test_startup_usb_priority_change.py "$(PRISM_V33_OUT)" "$(ROM)"
