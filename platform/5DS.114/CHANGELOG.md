@@ -1934,3 +1934,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A reply still present at dispatch entered the handler. With the input inactive the handler reported the condition and returned without consuming the signal.
 - Added [offline tests](phase4/README.md#v258-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v258-camera-checklist), progress chart and [eight screenshots](phase4/replay/v258-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V259 Reply acknowledgement and driver completion
+
+- A matching poll led to four field reads and a reply acknowledgement. The completion stayed available.
+- Added [offline tests](phase4/README.md#v259-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v259-camera-checklist), progress chart and [eight screenshots](phase4/replay/v259-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
