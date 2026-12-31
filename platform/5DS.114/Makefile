@@ -1812,3 +1812,8 @@ prism-v252-test:
 .PHONY: prism-v253-test
 prism-v253-test:
 	python3 -B phase4/test_startup_usb_handoff_callback.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V254 Registration before command 22 completion
+.PHONY: prism-v254-test
+prism-v254-test:
+	python3 -B phase4/test_startup_usb_handoff_enable.py "$(PRISM_V33_OUT)" "$(ROM)"

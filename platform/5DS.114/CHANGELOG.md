@@ -1904,3 +1904,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Only the last register 24 sample determined whether command 21 appeared in the driver queue.
 - Added [offline tests](phase4/README.md#v253-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v253-camera-checklist), progress chart and [eight screenshots](phase4/replay/v253-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V254 Registration before command 22 completion
+
+- Registration results 0 and 5 both reached the completion call with the same queue contents.
+- Added [offline tests](phase4/README.md#v254-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v254-camera-checklist), progress chart and [eight screenshots](phase4/replay/v254-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
