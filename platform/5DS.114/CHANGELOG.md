@@ -1742,3 +1742,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - With reuse set, the client requested a 200 ms delay and kept the alternate object through entry to shutdown.
 - Added [offline tests](phase4/README.md#v226-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v226-camera-checklist), progress chart and [eight screenshots](phase4/replay/v226-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V227 Generated close on the resumed client
+
+- The sixth open generated a seventh packet, a close. Its enable wait took the prior stop signal while command 22 was still queued.
+- Added [offline tests](phase4/README.md#v227-validation) with 68 starts per pass. Updated the [checklist](phase4/README.md#v227-camera-checklist), progress chart and [eight screenshots](phase4/replay/v227-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

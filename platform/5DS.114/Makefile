@@ -1677,3 +1677,8 @@ prism-v225-test:
 .PHONY: prism-v226-test
 prism-v226-test:
 	python3 -B phase4/test_startup_usb_sixth_reuse.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V227 Generated close on the resumed client
+.PHONY: prism-v227-test
+prism-v227-test:
+	python3 -B phase4/test_startup_usb_sixth_close.py "$(PRISM_V33_OUT)" "$(ROM)"
