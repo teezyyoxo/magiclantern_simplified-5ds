@@ -1672,3 +1672,8 @@ prism-v224-test:
 .PHONY: prism-v225-test
 prism-v225-test:
 	python3 -B phase4/test_startup_usb_sixth_release.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V226 Reuse during the USB handoff
+.PHONY: prism-v226-test
+prism-v226-test:
+	python3 -B phase4/test_startup_usb_sixth_reuse.py "$(PRISM_V33_OUT)" "$(ROM)"

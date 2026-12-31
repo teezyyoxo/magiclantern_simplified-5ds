@@ -1736,3 +1736,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A supplied report return allowed cleanup. A subsequent open installed a third object in both USB rows without changing the alternate rows.
 - Added [offline tests](phase4/README.md#v225-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v225-camera-checklist), progress chart and [eight screenshots](phase4/replay/v225-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V226 Reuse during the USB handoff
+
+- With reuse set, the client requested a 200 ms delay and kept the alternate object through entry to shutdown.
+- Added [offline tests](phase4/README.md#v226-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v226-camera-checklist), progress chart and [eight screenshots](phase4/replay/v226-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
