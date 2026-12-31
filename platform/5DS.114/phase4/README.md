@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V380 Idle cancellation and queued bulk work
+
+**V371–V380 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v380-camera-checklist) · [8 simulator screenshots](replay/v380-display-observations.md)
+
+**Reacquiring activity cancelled the idle timer. The queued block still ran and reached its return pool, including when the idle callback had already fired.**
+
+### What was cancelled
+
+Dropping the last activity reference requested a 4,000 ms timer. The timer service added 10 ms and linked the callback under handle 74. At 4,009 ms the node was still active. A new owner removed it, cleared the saved handle and left one activity reference. Stepping the extra millisecond then produced no callback.
+
+| State on acquisition | Observed result |
+| --- | --- |
+| Pending | Handle 74 left the active list. |
+| Already fired | The callback cleared the handle and signalled bit 8. With work bit 1 also supplied, the worker selected the descriptor. |
+| Already removed | An earlier successful removal left a stale handle in the owner. Its second removal reported code 21. |
+| Another owner active | The count went from one to two and back to one without arming a timer. |
+
+### Account for the descriptor
+
+The fixture posted the same 1,024 byte descriptor to the native job queue after acquisition. The worker took it with the USB driver still waiting on the private callback. The interrupt path completed, the job queue emptied and the descriptor appeared once in the free queue. In the three cases that reached zero activity again the timer service allocated handle 76. The nested owner kept its reference. No tested activity transition discarded the transfer.
+
+### V380 validation
+
+Each pass verified 64 menu starts. The menu runs removed the pending timer before dispatch. Sixteen further trials covered the four ownership cases at the header, receive, first payload and last payload. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v380-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v380-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v380-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v380-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_bulk_cancel.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V380 camera checklist
+
+- [x] Distinguish activity timer cancellation from descriptor removal using the native queue operations.
+- [x] Check a pending timer, expiry, prior removal and a second activity owner at each block position.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the channel stop and controller restart through repeated readiness checks and delayed replies.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V370 Bulk interrupt delivery and setup after a failed block
 
 **V361–V370 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v370-camera-checklist) · [8 simulator screenshots](replay/v370-display-observations.md)

@@ -2082,3 +2082,8 @@ prism-v360-test:
 .PHONY: prism-v370-test
 prism-v370-test:
 	python3 -B phase4/test_startup_usb_bulk_waits.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V380 Idle cancellation and queued bulk work
+.PHONY: prism-v380-test
+prism-v380-test:
+	python3 -B phase4/test_startup_usb_bulk_cancel.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2228,3 +2228,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker reported a failed block to the driver, yet a later status 2 still opened the client. The receive reply bytes independently selected whether to send the payload.
 - Added [offline tests](phase4/README.md#v370-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v370-camera-checklist), progress chart and [eight screenshots](phase4/replay/v370-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V380 Idle cancellation and queued bulk work
+
+- Reacquiring activity cancelled the idle timer. The queued block still ran and reached its return pool, including when the idle callback had already fired.
+- Added [offline tests](phase4/README.md#v380-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v380-camera-checklist), progress chart and [eight screenshots](phase4/replay/v380-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
