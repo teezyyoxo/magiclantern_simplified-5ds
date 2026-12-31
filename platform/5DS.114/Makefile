@@ -1642,3 +1642,8 @@ prism-v218-test:
 .PHONY: prism-v219-test
 prism-v219-test:
 	python3 -B phase4/test_startup_usb_sixth_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V220 Pending close across USB enable
+.PHONY: prism-v220-test
+prism-v220-test:
+	python3 -B phase4/test_startup_usb_sixth_signal.py "$(PRISM_V33_OUT)" "$(ROM)"
