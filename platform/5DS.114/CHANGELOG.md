@@ -2240,3 +2240,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A controller read could time out and still return the retained ready value. With zero retained, 13 missed reads and a fresh ready reply still allowed setup to finish before 15 seconds.
 - Added [offline tests](phase4/README.md#v390-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v390-camera-checklist), progress chart and [eight screenshots](phase4/replay/v390-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V400 Setup deadline during bulk restart and independent recovery
+
+- The fourteenth missed readiness reply carried setup past 15 seconds in replay. The driver later signalled completion, but the manager stayed suspended through the 300 second check.
+- Added [offline tests](phase4/README.md#v400-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v400-camera-checklist), progress chart and [eight screenshots](phase4/replay/v400-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

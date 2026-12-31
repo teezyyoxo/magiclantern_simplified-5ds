@@ -2092,3 +2092,8 @@ prism-v380-test:
 .PHONY: prism-v390-test
 prism-v390-test:
 	python3 -B phase4/test_startup_usb_bulk_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V400 Setup deadline during bulk restart and independent recovery
+.PHONY: prism-v400-test
+prism-v400-test:
+	python3 -B phase4/test_startup_usb_bulk_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"

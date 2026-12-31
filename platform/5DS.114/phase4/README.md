@@ -2,6 +2,84 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V400 Setup deadline during bulk restart and independent recovery
+
+**V391–V400 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v400-camera-checklist) · [8 simulator screenshots](replay/v400-display-observations.md)
+
+**The fourteenth missed readiness reply carried setup past 15 seconds in replay. The driver later signalled completion, but the manager stayed suspended through the 300 second check.**
+
+### Where setup ran out of time
+
+The V350 replay supplied a late callback. This time the worker reached the same caller deadline by spending time inside its own waits. A 20 ms sleep and a missing DMA interrupt put the first restart read at 1,022 ms on send or 1,020 ms on receive. Each unanswered read consumed 1,000 ms and a 10 ms sleep. With zero left in the status register, the fourteenth read began at 14,152 ms on send and 14,150 ms on receive. It was still pending at 15,000 ms.
+
+The setup manager returned from its wait with result 9 and entered diagnostic `0x20C`. The registered handler submitted property `0x80030002` with value 29 to the supplied service and suspended the manager. At that point the DMA task was still waiting on the controller, the USB driver was waiting for its private callback and the client was waiting for open.
+
+| Replies after the DMA timeout | Send | Receive | Manager outcome |
+| --- | ---: | ---: | --- |
+| 13 missed, next ready | 14,173 ms | 14,171 ms | Open published in V390. |
+| 14 missed, next ready | 15,183 ms | 15,181 ms | Completion left pending. |
+| 49 missed, final read ready | 50,533 ms | 50,531 ms | Completion left pending. |
+| All 50 missed | 51,542 ms | 51,540 ms | Completion left pending. |
+
+Times include the final 20 ms sleep. Send covers the header and the first and last payload blocks. The late receive trials ran with both accepted and rejected bytes, and finished before the driver's 60,020 ms deadline. These are exact timings for the supplied sequence. Different service costs, register contents or interrupt schedules could change the crossover.
+
+### What recovered
+
+- **Controller and driver.** The restart loop ended. The failed transfer reached its callback, the private wait returned success and the wrapper reported failure. With the remaining services supplied, the driver released activity and the lock, signalled once and returned to its queue.
+- **Manager and client.** The completion count stayed at one. The manager stayed suspended and the client never received open. Clock checks at 120, 180 and 300 simulated seconds found no restart.
+- **Positive control.** Only after the last check did the test explicitly resume the manager. The scheduler selected it with the diagnostic flag and completion count still set. The control stops at selection. A successful recovery after selection remains unverified.
+
+### Independent recovery evidence
+
+The separate reset regression exercised the registered error callback in eight successful startup fixtures. Supplying value 29 selected the abort label and submitted bytes `65 01` for property `0x80030001`. The setup replay stops at acceptance of the first report. Delivery to that owner and action on the abort remain unverified in the suspended USB case. The [reset controls](https://github.com/teezyyoxo/prism/blob/research/5ds-v400/research/5ds/notes/v37.md) and [clock checks](https://github.com/teezyyoxo/prism/blob/research/5ds-v400/research/5ds/notes/v38.md) concern a separate startup suspension. Neither provides a hardware reset observation for this case.
+
+**Camera decision.** Keep physical tests on hold. The worker can cross the deadline under the supplied interrupt losses. Their occurrence on a camera remains unknown. No result ties the V7b incident to USB or establishes an independent way to restore startup.
+
+### V351–V400 screenshots and results
+
+| Batch | Finding | Gallery |
+| --- | --- | --- |
+| V351–V360 | The selected mode 3 descriptor reached its callback and pool return. | [Worker](replay/v360-display-observations.md) |
+| V361–V370 | A successful private wait can carry a failed transfer result. | [Interrupts](replay/v370-display-observations.md) |
+| V371–V380 | Activity acquisition cancelled the idle timer and the queued job still ran. | [Cancellation](replay/v380-display-observations.md) |
+| V381–V390 | A timed-out read could still return a retained ready value. | [Restart](replay/v390-display-observations.md) |
+| V391–V400 | A late completion left the reporting task suspended. | [Recovery](replay/v400-display-observations.md) |
+
+**Series validation.** Five batches ran 64 menu starts in each of three passes, for 960 starts. The additional sweeps ran 94 cases per pass. Logs matched within each batch. The 120 fixed-input captures were byte-identical, with 40 retained per repository. The screenshots check menu rendering. Task and timing results come from separate state assertions.
+
+Supervision, reset, resume, diagnostic dispatch and delayed client checks matched the V350 logs byte for byte. The supervision test covered 9,180 simulated timer interrupts over 20 suspensions. Twenty Prism tests passed on the host and the remaining synthetic import passed in an offline container.
+
+**Checklist accounting.** The new tests narrow an existing open requirement. Totals remain 357 of 397 items complete, 40 open, 325 of 333 platform items complete and two of eight phases complete.
+
+### V400 validation
+
+Each pass verified 64 menu starts. Each menu reached the deadline in the header restart. Fifteen further trials combined three restart lengths with the header, first and last payload blocks and both receive decisions. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v400-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v400-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v400-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v400-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_bulk_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V400 camera checklist
+
+- [x] Follow a failed DMA block through restart, the setup diagnostic and the eventual driver signal.
+- [x] Compare late readiness, readiness on the final read and exhaustion across all four positions. Check the lock, waiting client and explicit resume separately.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the diagnostic property through its registered recipient and abort consumer while USB setup is suspended. Check who can issue a separate resume or reset.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V390 Channel restart and readiness after a missed interrupt
 
 **V381–V390 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v390-camera-checklist) · [8 simulator screenshots](replay/v390-display-observations.md)
