@@ -2186,3 +2186,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Expiry of command 22 suspended the client with one signal available. Four later timer checks left it suspended.
 - Added [offline tests](phase4/README.md#v300-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v300-camera-checklist), progress chart and [eight screenshots](phase4/replay/v300-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V310 USB setup from the driver queue to the first client wait
+
+- The worker requested two 20 ms sleeps. Status 1 sent command 27 before open, while status 2 allowed a fresh command 22 wait.
+- Added [offline tests](phase4/README.md#v310-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v310-camera-checklist), progress chart and [eight screenshots](phase4/replay/v310-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

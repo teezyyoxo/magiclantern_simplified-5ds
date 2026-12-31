@@ -2047,3 +2047,8 @@ prism-v299-test:
 .PHONY: prism-v300-test
 prism-v300-test:
 	python3 -B phase4/test_startup_usb_natural_review.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V310 USB setup from the driver queue to the first client wait
+.PHONY: prism-v310-test
+prism-v310-test:
+	python3 -B phase4/test_startup_usb_controller_start.py "$(PRISM_V33_OUT)" "$(ROM)"

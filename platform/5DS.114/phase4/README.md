@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V310 USB setup from the driver queue to the first client wait
+
+**V301–V310 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v310-camera-checklist) · [8 simulator screenshots](replay/v310-display-observations.md)
+
+**The worker requested two 20 ms sleeps. Status 1 sent command 27 before open, while status 2 allowed a fresh command 22 wait.**
+
+The earlier 20 ms wake covered the sleep after the transfer. Running the preparation code as well adds another 20 ms. Both were on the same kernel timer list as the original 15 second manager wait. The interrupt checks at 19, 20, 39 and 40 ms observed the worker blocked and selected in turn. The original manager stayed blocked until the give.
+
+### Transfer and status matrix
+
+| Line input | Outbound blocks | Inbound blocks | Register calls with one status sample | With four |
+| --- | ---: | ---: | ---: | ---: |
+| Present throughout | 294 | 1 | 337 | 379 |
+| Drops before header | 293 | 1 | 328 | 370 |
+| Drops before receive | 1 | 0 | 26 | 68 |
+| Drops after first payload block | 2 | 1 | 43 | 85 |
+
+These are checked service calls. No data was sent to hardware. In the three drop cases the simulated line returned at the diagnostic. The paired flag was set across the transfer, cleared before status, and the release requested event mask 16. This says nothing about when the recipient ran.
+
+Each row ran with status histories `1`, `2`, `0 → 2` and `0x10001 → 3 → 0 → 2`. Each sample missed once on each of two flags before matching, giving 14 register calls. The full word mattered. A low half of 1 with a nonzero upper half did not select command 27.
+
+### Who waits next
+
+The four status 1 cases woke the driver with command 27 and rearmed the manager for 15,040 ms while the client remained in its receive queue. The other twelve published the open. The menu trials continued into the enable scan, verified a client deadline of 10,040 ms, and returned with no extra signal. This distinguishes a second manager wait from a delayed first setup. It also identifies the unmeasured interval between the sleeps as the next place to check.
+
+### V310 validation
+
+Each pass verified 64 menu starts. Each start continued through enable after four status samples. Another 16 isolated executions crossed four transfer paths with four status histories. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v310-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v310-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v310-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v310-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_controller_start.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V310 camera checklist
+
+- [x] Run setup across the driver queue, both sleep deadlines, transfer loop and manager return.
+- [x] Check the paired activity flag, status retries, service totals and the next waiter for each final status.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Measure how nested controller waits interact with the deadlines of the manager and client.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V300 USB completion ownership and the two timeout paths
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v300-camera-checklist) · [8 simulator screenshots](replay/v300-display-observations.md)
