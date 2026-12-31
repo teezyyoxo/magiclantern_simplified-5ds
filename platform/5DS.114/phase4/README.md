@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V360 Mode 3 bulk dispatch and completion ownership
+
+**V351–V360 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v360-camera-checklist) · [8 simulator screenshots](replay/v360-display-observations.md)
+
+**The bulk worker woke the driver on success and failure. Both paths returned the descriptor, and neither woke the setup manager directly.**
+
+V340 stopped at the bulk wrapper. This test takes the exact seven-word descriptor from that wrapper and runs the priority 21 controller worker from its entry back to the queue scan. A supplied queue service returns the same descriptor. The worker sees the paired activity flag, clears mask 2 and dispatches mask 1. The handler receives the buffer from the caller, width 1,024, count 1 and mode 3.
+
+| Position | DMA wait requested | Additional controller wait | Cases |
+| --- | ---: | ---: | ---: |
+| Header, first payload and last payload | 1,002 ms | 1,000 ms after a successful DMA step | 5 per position |
+| Receive | 1,000 ms | None after DMA | 3 |
+
+The send adds two milliseconds to its DMA wait for this block size. Receive temporarily increases the register-access allowance around the start command, then restores the base value before waiting. Both directions execute the eight mode-specific register calls. The transmit test uses a linear buffer and a ready final status.
+
+### What completion means
+
+A clean result stored 0. A failed take or the corresponding error word took the local cleanup and controller reinitialization path and stored 1. In each case the descriptor advanced by 1,024 bytes and the count fell to zero. The worker invoked the callback before returning the descriptor to pool 56. A consumed descriptor alone cannot establish a successful transfer.
+
+The private semaphore had no waiter and no surplus signal after delivery. The setup manager remained on its original semaphore with the 15 second timer linked. The driver still owned the paired interval. The next test follows the driver after the callback to distinguish transfer result from setup result.
+
+### V360 validation
+
+Each pass verified 64 menu starts. Each menu exercised a header send. A separate 18-case matrix covered all four block positions, both failure words and each applicable timeout. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v360-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v360-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v360-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v360-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_bulk_worker.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V360 camera checklist
+
+- [x] Follow the setup envelope through both transfer implementations and the return to the worker scan.
+- [x] Compare callback data, buffer advancement, residual count, error cleanup, private signal and descriptor return.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Put the worker takes on the live timer list with real interrupt handlers and follow the caller after a failed block.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V350 Late USB callbacks and recovery after a second diagnostic
 
 **V341–V350 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v350-camera-checklist) · [8 simulator screenshots](replay/v350-display-observations.md)

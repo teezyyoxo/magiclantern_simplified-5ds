@@ -2216,3 +2216,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A late block callback released the driver but left the manager suspended. A missing receive callback eventually suspended both tasks.
 - Added [offline tests](phase4/README.md#v350-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v350-camera-checklist), progress chart and [eight screenshots](phase4/replay/v350-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-31 · V360 Mode 3 bulk dispatch and completion ownership
+
+- The bulk worker woke the driver on success and failure. Both paths returned the descriptor, and neither woke the setup manager directly.
+- Added [offline tests](phase4/README.md#v360-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v360-camera-checklist), progress chart and [eight screenshots](phase4/replay/v360-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
