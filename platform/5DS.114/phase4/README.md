@@ -2,6 +2,125 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V250 Which completion enabled the client
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v250-camera-checklist) · [8 simulator screenshots](replay/v250-display-observations.md)
+
+**After an explicit manager resume, the client used the late command 24 signal to finish its command 22 wait before the driver decoded 22.**
+
+The cold client and manager requested the same priority. At the end of the timeout path, the diagnostic left the manager suspended. The client was waiting for an open and the driver worker was waiting for another command. Timer service and scheduler checks at simulated times of 16, 30, 60 and 180 seconds left the idle task current, the selector fields zero and the completion count at one.
+
+For a separate comparison the replay explicitly resumed the manager. It delivered the open, published selector 2 and registered a timer. The supplied empty manager queue then let the client run. The test watched the actual queue post and semaphore take. Command 22 went directly to the waiting driver. When the client requested its 10 second wait, the command pointer was already on the worker stack. One signal was available on the same semaphore used for command 24.
+
+The client consumed the signal and recorded enable success without arming another wait timer. The driver was ready behind the client. Only after the client blocked again did the worker return from receive and load 22. This identifies the earlier command as the source of the consumed signal in this schedule.
+
+**Paired control.** After the client received the open, the control cleared the one available completion before dispatch. Both trials used the same client timer settings. With the count at zero the client blocked on the semaphore, requested a deadline at 190 seconds from a clock reading of 180 seconds and left the enable flag clear. The worker became current immediately. The extra signal determined whether enable could finish before worker dispatch. Running the two cases independently and in reverse order gave the same results.
+
+### What changed from V200 through V250
+
+| Rounds | Evidence | Remaining question |
+| --- | --- | --- |
+| V200–V214 | The manager kept its turn after delivery to an equal priority client. Raising the client priority or explicitly rotating the row before publication reached diagnostic 0x52C. | Does startup ever cause that earlier switch? |
+| V215–V229 | An alternate shutdown generated a seventh packet. In the resumed sequence both driver and client queues drained with one completion still available. | Which later wait consumes it without intervention? |
+| V230–V240 | Empty timer service left the order unchanged. A higher priority lock waiter ran first, then blocking it let the manager continue before the client. | Which wake or rotation requests occur on the camera? |
+| V241–V247 | The command 24 signal cleared the wait bit before timer cleanup. Timer service in that interval preserved the successful return. | How long does the worker actually take? |
+| V248–V250 | With expiry first, the wait returned 9 and the registered diagnostic suspended the manager. A late signal remained for the next enable after an explicit resume. | What can resume this task independently or complete a reset? |
+
+**Camera decision.** Keep physical tests on hold. The deadline order and the resume were supplied. The replay does not show a 15 second stall in normal startup, a source of independent recovery or a cause for the V7b incident.
+
+**Progress.** The checklist moved from 256 of 296 at V199 to 307 of 347 at V250. All 51 new entries document offline work. The same 40 items remain open and two of eight phases are complete.
+
+**Series validation.** Across 51 rounds each pass checked 3,264 menu starts and 16 additional worker starts. The three passes matched across 9,840 starts. All 1,224 captured PNG files were identical with fixed screen inputs. Each repository retains one set of 408 captures.
+
+**Independent checks.** The earlier diagnostic dispatch, reset, supervision, resume control and delayed client tests reproduced their V110 logs byte for byte. The supervision test serviced 9,180 synthetic timer interrupts across 20 suspensions without startup progress. Hardware reset is outside that model. The Prism workflow suite passed 20 tests on the host and its remaining synthetic import test in an offline container.
+
+### V200 through V250 screenshot index
+
+Each gallery links eight captures. Fixed display inputs make a pixel change visible across runs. The task ordering comes from the assertions in each test.
+
+| Gallery | Investigation |
+| --- | --- |
+| [V200](replay/v200-display-observations.md) | Cold manager priority |
+| [V201](replay/v201-display-observations.md) | Manager queue and task creation |
+| [V202](replay/v202-display-observations.md) | Manager storage before task creation |
+| [V203](replay/v203-display-observations.md) | Worker creation cleanup |
+| [V204](replay/v204-display-observations.md) | Task priority forwarding |
+| [V205](replay/v205-display-observations.md) | Ready list tie breaking |
+| [V206](replay/v206-display-observations.md) | Client queue blocking |
+| [V207](replay/v207-display-observations.md) | Client delivery and scheduling |
+| [V208](replay/v208-display-observations.md) | Manager callback with a blocked client |
+| [V209](replay/v209-display-observations.md) | First receive after manager blocking |
+| [V210](replay/v210-display-observations.md) | Cold closes before the waiting open |
+| [V211](replay/v211-display-observations.md) | Command 22 after equal priority delivery |
+| [V212](replay/v212-display-observations.md) | Higher priority client comparison |
+| [V213](replay/v213-display-observations.md) | Equal priority rotation before release |
+| [V214](replay/v214-display-observations.md) | Rotation after the selector store |
+| [V215](replay/v215-display-observations.md) | Sixth packet on the alternate client stack |
+| [V216](replay/v216-display-observations.md) | Callback owners during the sixth open |
+| [V217](replay/v217-display-observations.md) | Alternate shutdown before USB enable |
+| [V218](replay/v218-display-observations.md) | Close notification during USB handoff |
+| [V219](replay/v219-display-observations.md) | Shared owner gate on alternate notification |
+| [V220](replay/v220-display-observations.md) | Pending close across USB enable |
+| [V221](replay/v221-display-observations.md) | Close from the inactive alternate level |
+| [V222](replay/v222-display-observations.md) | Stop order across two active drivers |
+| [V223](replay/v223-display-observations.md) | Client ownership at stop expiry |
+| [V224](replay/v224-display-observations.md) | Client release after two stops |
+| [V225](replay/v225-display-observations.md) | Reopen after the stop report control |
+| [V226](replay/v226-display-observations.md) | Reuse during the USB handoff |
+| [V227](replay/v227-display-observations.md) | Generated close on the resumed client |
+| [V228](replay/v228-display-observations.md) | Seventh packet stop and completion |
+| [V229](replay/v229-display-observations.md) | End of the seven packet sequence |
+| [V230](replay/v230-display-observations.md) | Requests to rotate the ready list |
+| [V231](replay/v231-display-observations.md) | Nested dispatch holds |
+| [V232](replay/v232-display-observations.md) | Interrupt return with two tasks ready |
+| [V233](replay/v233-display-observations.md) | Clock service with an empty timer list |
+| [V234](replay/v234-display-observations.md) | Zero delay and one millisecond sleep |
+| [V235](replay/v235-display-observations.md) | Manager wake at the sleep deadline |
+| [V236](replay/v236-display-observations.md) | Return after the client blocks |
+| [V237](replay/v237-display-observations.md) | Driver lock release without a waiter |
+| [V238](replay/v238-display-observations.md) | Order after waking a lock waiter |
+| [V239](replay/v239-display-observations.md) | Higher priority lock waiter |
+| [V240](replay/v240-display-observations.md) | Return from lock preemption |
+| [V241](replay/v241-display-observations.md) | Two takes in the cold open |
+| [V242](replay/v242-display-observations.md) | Command 24 without an available signal |
+| [V243](replay/v243-display-observations.md) | Command 24 on the driver queue |
+| [V244](replay/v244-display-observations.md) | Completion before driver lock release |
+| [V245](replay/v245-display-observations.md) | Timer cleanup at the wait return |
+| [V246](replay/v246-display-observations.md) | Second lock release in the manager |
+| [V247](replay/v247-display-observations.md) | Completion before the timer callback |
+| [V248](replay/v248-display-observations.md) | Timer callback before completion |
+| [V249](replay/v249-display-observations.md) | Suspension after the late completion |
+| [V250](replay/v250-display-observations.md) | Which completion enabled the client |
+
+### V250 validation
+
+Each pass verified 64 menu starts. The replay checked 64 command 22 waits consuming the late signal and 64 blocking controls per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v250-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v250-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v250-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v250-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_gate_review.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V250 camera checklist
+
+- [x] Trace idle scheduling and identify the signal consumed by the first enable after a controlled resume.
+- [x] Compare a retained signal with a cleared count and check worker selection, timer and enable state.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the driver response to command 22 and its next consumer. Check for a naturally occurring delay and a separate recovery source.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V249 Suspension after the late completion
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v249-camera-checklist) · [8 simulator screenshots](replay/v249-display-observations.md)

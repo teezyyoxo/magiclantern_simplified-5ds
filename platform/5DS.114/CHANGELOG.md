@@ -1880,3 +1880,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The registered diagnostic suspended the manager. The worker and client remained on separate queues and the completion count stayed at one.
 - Added [offline tests](phase4/README.md#v249-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v249-camera-checklist), progress chart and [eight screenshots](phase4/replay/v249-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V250 Which completion enabled the client
+
+- After an explicit manager resume, the client used the late command 24 signal to finish its command 22 wait before the driver decoded 22.
+- Added [offline tests](phase4/README.md#v250-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v250-camera-checklist), progress chart and [eight screenshots](phase4/replay/v250-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
