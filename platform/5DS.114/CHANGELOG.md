@@ -1952,3 +1952,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Kind 12 combined the last two fields into a status word and left the completion available.
 - Added [offline tests](phase4/README.md#v261-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v261-camera-checklist), progress chart and [eight screenshots](phase4/replay/v261-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2026-12-30 · V262 Client fields cleared by reply kind 13
+
+- The second registered callback cleared client offsets 44 and 60. The enable field and completion remained set.
+- Added [offline tests](phase4/README.md#v262-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v262-camera-checklist), progress chart and [eight screenshots](phase4/replay/v262-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

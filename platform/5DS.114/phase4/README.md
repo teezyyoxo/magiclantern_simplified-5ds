@@ -2,6 +2,43 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V262 Client fields cleared by reply kind 13
+
+**December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v262-camera-checklist) · [8 simulator screenshots](replay/v262-display-observations.md)
+
+**The second registered callback cleared client offsets 44 and 60. The enable field and completion remained set.**
+
+The trial seeded distinct markers at offsets 44, 60 and 64. The first two became zero while the last stayed at five. The callback reported channel 50, level 3. All three tasks reached their empty receives with one completion still available.
+
+### V262 validation
+
+Each pass verified 64 menu starts. The replay checked 64 kind 13 callbacks clearing the two client fields without a new message per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v262-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v262-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v262-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v262-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_handoff_stop.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V262 camera checklist
+
+- [x] Trace the callback invoked for reply kind 13.
+- [x] Compare the two cleared fields with the enable flag and a neighboring marker.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check which client packet the first callback selects in USB mode.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V261 Status storage for reply kind 12
 
 **December 30, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v261-camera-checklist) · [8 simulator screenshots](replay/v261-display-observations.md)
