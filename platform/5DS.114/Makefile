@@ -1572,3 +1572,8 @@ prism-v204-test:
 .PHONY: prism-v205-test
 prism-v205-test:
 	python3 -B phase4/test_startup_usb_priority_ties.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V206 Client queue blocking
+.PHONY: prism-v206-test
+prism-v206-test:
+	python3 -B phase4/test_startup_usb_priority_block.py "$(PRISM_V33_OUT)" "$(ROM)"
