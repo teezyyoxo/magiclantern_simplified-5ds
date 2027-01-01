@@ -2217,3 +2217,9 @@ prism-v630-test:
 .PHONY: prism-v640-test
 prism-v640-test:
 	python3 -B phase4/test_startup_reboot_sources.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V650 Processor interrupt return and the startup clock
+.PHONY: prism-v650-test
+prism-v650-test:
+	python3 -B phase4/test_startup_reboot_timing.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_reboot_clock.py "$(PRISM_V33_OUT)" "$(ROM)"

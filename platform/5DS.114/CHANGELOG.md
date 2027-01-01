@@ -2390,3 +2390,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The version dialog accepted a matching lock reply and ignored both USB values for the shared key. The two direct callers required separate application entries.
 - Added [offline tests](phase4/README.md#v640-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v640-camera-checklist), progress chart and [eight screenshots](phase4/replay/v640-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V650 Processor interrupt return and the startup clock
+
+- The processor interrupt could wake the waiter directly. Once the clock selected timeout, a late interrupt left one pending signal. USB setup stayed suspended in both orders.
+- Added [offline tests](phase4/README.md#v650-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v650-camera-checklist), progress chart and [eight screenshots](phase4/replay/v650-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

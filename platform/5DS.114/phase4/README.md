@@ -2,6 +2,88 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V650 Processor interrupt return and the startup clock
+
+**V641–V650 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v650-camera-checklist) · [8 simulator screenshots](replay/v650-display-observations.md)
+
+**The processor interrupt could wake the waiter directly. Once the clock selected timeout, a late interrupt left one pending signal. USB setup stayed suspended in both orders.**
+
+### What changed at interrupt return?
+
+V600 called the installed handler and then supplied a scheduler step. This test saved the waiting power task's frame with the firmware switch prologue. It entered the exception vector with line `0x8A` while idle was running. The dispatcher acknowledged the interrupt, saved idle's stack pointer and restored the waiting task directly when a waiter was eligible. No intervening timer tick was needed.
+
+The power worker entered its 30-second wait at 15,005 simulated ms. USB had released its lock and left a separate completion pending. Each row below ran at the header, receive, first send and last send positions.
+
+| Processor interrupt placement | Wait result | Channel returned | Pending processor signals |
+| --- | --- | --- | --- |
+| After the 15,412 ms scheduler step | Success | Yes | 0 |
+| After the 45,004 ms step | Success | Yes | 0 |
+| After timeout selection, before the caller continued | 9 | No | 1 |
+| After the assertion suspended the worker | 9 | No | 1 |
+| During idle at 180 seconds | 9 | No | 1 |
+| No processor interrupt | 9 | No | 0 |
+
+The timed-out power worker stayed suspended. In all six schedules the USB client was waiting, the lock was free and the device stayed closed at the 120, 180 and 300 second checks. A pending completion did not make the suspended USB manager runnable.
+
+### Why the nominal deadline differs from the observed tick
+
+The second test installed the firmware clock handler on line `0x1B` and armed the original 45,005 ms deadline. It supplied an initial clock of 44,990 ms and two timer interrupts. The handler advanced the clock by 10 ms each time. The first tick crossed the second boundary to 45,000 ms without invoking the timeout callback.
+
+| Order of the next two interrupts | Observed consequence |
+| --- | --- |
+| Processor, then timer | The processor woke the waiter. Its cancellation cleared the alarm. The 45,010 ms tick made no timeout call. |
+| Timer, then processor | The 45,010 ms tick invoked the deadline callback once and returned to the power task with result 9. The processor interrupt after suspension stored one signal. |
+
+The direct scheduler test services the timer at exactly 45,005 ms. The clock test observes expiry five milliseconds later on the supplied tick schedule. This difference depends on tick alignment. The tests do not measure the arrival time of the peer interrupt. They also leave the relative order of simultaneous hardware interrupts open.
+
+The clock test starts near expiry, omits the unrelated periodic callback and stops timer installation before counter setup. It checks the two cancellation arguments at the service boundary and forwards them to the firmware clock setter. Both orders were checked again at 300 simulated seconds.
+
+### Did the new reboot paths run during startup?
+
+The observer saw the power controller record `0x1000014F`. It saw no entry to the three application starts or their callbacks, none of the five candidate calls, no reboot helper and no setter request for `0x80010003`. The processor handler ran once per supplied processor interrupt and never in the silent control. This conclusion covers only the paths executed in these replays.
+
+### V601–V650 results and screenshot galleries
+
+| Gallery | What the batch established | Additional cases per pass |
+| --- | --- | --- |
+| [V610](replay/v610-display-observations.md) | Confirmation in the flash and lens completion dialogs requests a reboot. Closing the dialogs did not. | 10 |
+| [V620](replay/v620-display-observations.md) | The controller can pass an event through or substitute the selected item ID. | 20 |
+| [V630](replay/v630-display-observations.md) | The registered method passed the power notification through without selecting item 6. | 20 |
+| [V640](replay/v640-display-observations.md) | Neither USB value satisfied the version dialog's UI lock mask. Two direct requests required separate entry points. | 18 |
+| [V650](replay/v650-display-observations.md) | The interrupt can restore a waiter directly. A late signal cannot undo the observed timeout. | 32 |
+
+The three passes account for 960 menu starts and 300 additional cases. The latter include 24 groups of 77 method inputs. All 120 menu captures matched. Each gallery retains one set of eight images. The display inputs are fixed, so the screenshots show menu stability. The timing findings come from the task, timer and semaphore checks.
+
+### V650 validation
+
+Each pass verified 64 menu starts. The menu replay delivered the processor interrupt at the last scheduler check before the deadline. There were also 24 timing cases and eight clock cases per pass. The three menu runs and their captures completed on December 31. The clock comparisons and final review completed on January 1. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v650-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v650-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v650-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v650-test ROM="$ROM"
+python3 -B phase4/test_startup_reboot_timing.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_reboot_clock.py build/prism-v33 "$ROM"
+```
+
+### V650 camera checklist
+
+- [x] Follow exception return to the waiting power task and compare six schedules at four transfer positions.
+- [x] Compare both interrupt orders with the firmware clock and monitor the five reboot request sites.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Establish what produces the processor reply, which interrupt arrives first in a natural startup and whether independent supervision can resume or reset the system.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V640 UI lock replies and the two direct reboot property callers
 
 **V631–V640 · December 31, 2026 · Offline only · Camera tests remain on hold.** [Updated checklist](#v640-camera-checklist) · [8 simulator screenshots](replay/v640-display-observations.md)
