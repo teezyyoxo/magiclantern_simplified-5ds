@@ -2558,3 +2558,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V911–920 carry the selected page into FileMgr. The recorded scan chose slot 15. All six late orders retained 0x80 across three page choices and both key 2 inputs.
 - Added [offline tests](phase4/README.md#v920-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v920-camera-checklist), progress chart and [eight screenshots](phase4/replay/v920-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V930 Drive worker and readiness results
+
+- V921–930 follow a queued drive request into FileMgr. Both modeled results cleared 0x2000. The error flag distinguished failure, and a held request left the bit pending.
+- Added [offline tests](phase4/README.md#v930-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v930-camera-checklist), progress chart and [eight screenshots](phase4/replay/v930-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

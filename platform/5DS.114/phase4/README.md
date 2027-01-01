@@ -2,6 +2,53 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V930 Drive worker and readiness results
+
+**V921–V930 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v930-camera-checklist) · [8 simulator screenshots](replay/v930-display-observations.md)
+
+**V921–930 follow a queued drive request into FileMgr. Both modeled results cleared 0x2000. The error flag distinguished failure, and a held request left the bit pending.**
+
+### What the drive bit tells us
+
+FileMgr registers a listener and the prepare action posts command 8 to a 100-entry queue. With the first drive present, FileMgr reaches state 1 and sleeps. The drive worker receives that same packet. In both completed cases the higher-priority FileMgr task interrupts it, receives event 6 and advances to state 2. The drive task then resumes at its saved stack position and blocks on an empty queue.
+
+| Supplied outcome | Listener notifications | FileMgr error word | Effect on startup |
+| --- | --- | --- | --- |
+| Device accepted | 15 then 8 | 0 | Clears `0x2000` |
+| Device declined | 15 with error | 1 | Clears `0x2000` |
+| Worker held | None | Unused | Retains `0x2000` |
+
+Eight runs posted index 2, including four with the error word set. The peer could participate before drive setup or after the worker turn. Its absence retained `0x100000`. Late defaults retained `0x80`, including when the present drive took two additional comparison calls around the property change. Those comparisons returned equal modeled values. The completion bit alone cannot establish media readiness.
+
+### V930 validation
+
+Each pass verified 64 menu starts. Another 27 cold runs crossed three default positions, three drive outcomes and three peer orders. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v930-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v930-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v930-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v930-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_drive_ready.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V930 camera checklist
+
+- [x] Run a native command 8 send and receive after selecting the recorded property page.
+- [x] Check the two stack restores, startup mask and separate drive error word.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the index 4 registration through the property worker and check which values release it.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V920 Property selection and FileMgr delivery
 
 **V911–V920 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v920-camera-checklist) · [8 simulator screenshots](replay/v920-display-observations.md)

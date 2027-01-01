@@ -2359,3 +2359,8 @@ prism-v910-test:
 .PHONY: prism-v920-test
 prism-v920-test:
 	python3 -B phase4/test_startup_stage_provider_choice.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V930 Drive worker and readiness results
+.PHONY: prism-v930-test
+prism-v930-test:
+	python3 -B phase4/test_startup_stage_drive_ready.py "$(PRISM_V33_OUT)" "$(ROM)"
