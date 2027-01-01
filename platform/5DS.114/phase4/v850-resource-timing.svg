@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="600" viewBox="0 0 1120 600" role="img" aria-labelledby="title desc">
+  <title id="title">Which task runs next?</title>
+  <desc id="desc">Separate offline paths. In cold startup, index one triggers file setup. External completions allow index two and then three to run. Index three can register USB30Drv. In a suspended system, stage consumption and a late driver command both leave the manager suspended. An explicit resume selects it.</desc>
+  <rect width="1120" height="600" rx="18" fill="#101c2b"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#f5f9ff">
+    <text x="36" y="49" font-size="30" font-weight="700">Which task runs next?</text>
+    <text x="1084" y="46" font-size="16" font-weight="600" fill="#5ee4ca" text-anchor="end">5DS.114  /  V850  /  OFFLINE</text>
+    <text x="36" y="83" fill="#bcd0e7" font-size="19">Two separate replays cover startup registration and recovery after a USB timeout.</text>
+    <rect x="36" y="111" width="1048" height="206" rx="14" fill="#1a2d42"/>
+    <text x="58" y="146" font-size="17" font-weight="700" fill="#82f0d9">01   COLD START</text>
+    <text x="1060" y="146" font-size="17" text-anchor="end" fill="#bdcfe5">Both completion orders checked</text>
+    <g fill="#112134" stroke="#35526b">
+      <rect x="58" y="169" width="222" height="83" rx="10"/>
+      <rect x="320" y="169" width="222" height="83" rx="10"/>
+      <rect x="582" y="169" width="222" height="83" rx="10"/>
+      <rect x="844" y="169" width="216" height="83" rx="10"/>
+    </g>
+    <g fill="none" stroke="#5ee4ca" stroke-width="2.5" stroke-linejoin="round">
+      <path d="M286 210h27l-7-7m7 7-7 7 M548 210h27l-7-7m7 7-7 7 M810 210h27l-7-7m7 7-7 7"/>
+    </g>
+    <g text-anchor="middle" font-weight="600" font-size="19">
+      <text x="169" y="202">Index 1</text><text x="431" y="202">Index 2</text>
+      <text x="693" y="202">Index 3</text><text x="952" y="202">USB30Drv</text>
+      <g fill="#bcd0e7" font-size="17" font-weight="400">
+        <text x="169" y="231">File setup</text><text x="431" y="231">0x400 and 0x800</text>
+        <text x="693" y="231">Registration check</text><text x="952" y="231">Queue on first setup</text>
+      </g>
+    </g>
+    <text x="58" y="289" font-size="17.5" fill="#ffce83">Five completion bits supplied in stages. Withholding any one kept the replay from reaching registration.</text>
+    <rect x="36" y="337" width="1048" height="226" rx="14" fill="#1a2d42"/>
+    <text x="58" y="372" font-size="17" font-weight="700" fill="#82f0d9">02   SUSPENDED USB MANAGER</text>
+    <text x="1060" y="372" text-anchor="end" font-size="17" fill="#bdcfe5">40 schedules across four transfer positions</text>
+    <path d="M58 390H1061M58 444H1061M58 498H1061" stroke="#39536e"/>
+    <g font-size="18.5">
+      <text x="58" y="424">Resource timer</text><text x="392" y="424">36 file stage entries</text>
+      <text x="58" y="478">Supplied command 2</text><text x="392" y="478">40 driver worker wakes</text>
+      <text x="58" y="532">Explicit task resume</text><text x="392" y="532">40 manager selections</text>
+      <g text-anchor="end" font-weight="600">
+        <text x="1060" y="424" fill="#ffce83">Manager suspended</text>
+        <text x="1060" y="478" fill="#ffce83">Manager suspended</text>
+        <text x="1060" y="532" fill="#82f0d9">Manager selected</text>
+      </g>
+    </g>
+  </g>
+</svg>

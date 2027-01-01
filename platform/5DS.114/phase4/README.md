@@ -2,6 +2,89 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V850 Stage registration and independent USB recovery
+
+**V841–V850 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v850-camera-checklist) · [8 simulator screenshots](replay/v850-display-observations.md)
+
+**V841–850 follow startup through USB registration. A late command 2 woke the driver worker in all 40 schedules. The manager stayed suspended until an explicit resume.**
+
+### What the five batches established
+
+| Batch | Additional cases per pass | Observation | Captures |
+| --- | ---: | --- | --- |
+| V801–810 | 27 | Twelve schedules consumed index 1 and entered file setup. The resource and serial bits both had to clear. | [V810](replay/v810-display-observations.md) |
+| V811–820 | 16 | A blocked sequencer received the index directly. It posted four property registrations and two FileMgr messages. Event 2 went to FileMgr. | [V820](replay/v820-display-observations.md) |
+| V821–830 | 30 | The 29 command loads feeding 27 direct transfers selected 23 distinct values. The manager selected 24. Only the extra control supplied 2. | [V830](replay/v830-display-observations.md) |
+| V831–840 | 12 | Both 2 and 24 signaled setup. Only 24 released the lock. With both commands in the same queue, a spare credit could satisfy the optional 27 wait before dispatch. | [V840](replay/v840-display-observations.md) |
+| V841–850 | 60 | The cold sequence reached registration after five supplied bits. In a separate suspended-manager replay a late worker wake left the manager suspended. | [V850](replay/v850-display-observations.md) |
+
+![Cold registration and suspended task controls](v850-resource-timing.svg)
+
+### Cold start through index 3
+
+The 110 ms resource visit releases the file stage. With the default startup words, the consumer waits for `0x80`, `0x2000` and `0x100000`. The harness supplies these callbacks while retaining the consumer stack. The property and FileMgr envelopes remain queued. Index 2 then installs `0xC00` and requests completions for `0x400` and `0x800`. Supplying both advances the consumer to index 3.
+
+We ran each group in forward and reverse order. Withholding any file bit left that bit pending and prevented index 2. Withholding either later bit stopped the sequence before index 3. The ten complete sequences installed `0x4080`, posted FileMgr event 3 with callback mask `0x80` and cleared `0x4000`. All ten ended with **0x80 pending**. None visited the USB command builder.
+
+| Supplied state at the registration check | Observed action in both orders |
+| --- | --- |
+| Fresh driver, pool available or fallback allocation | Reached task creation with priority 25 and entry FE49D34B. Requested a ten-entry queue with test handle 72. |
+| Driver already initialized | Kept the existing handle 74. |
+| First service returned 1 | Skipped driver initialization. The queue field stayed zero. |
+| Prior registration word at 0x4554 set | Skipped the registration call. The queue field stayed zero. |
+
+Task creation and allocation use checked service returns. This shows when the cold sequence can request a driver task. It leaves the timing of the external callbacks and the first driver turn open.
+
+### After a USB timeout
+
+The second replay starts with the USB manager suspended, the original driver waiting and a power request outstanding. It retains the driver frame and runs the resource worker, power waiter and startup consumer on one scheduler. We tested ten profiles each at the header, receive, first and last transfer positions.
+
+The supplied timer origins put the 110 ms resource visit at 45,000, 45,010 or 45,020 ms. The 45,005 ms power alarm becomes due on the 45,010 ms tick. On a tie the resource worker runs first. The power task then takes its selected timeout before the ready sequencer runs. An acknowledgement at 45,000 ms succeeds. An acknowledgement after timeout selection leaves a credit and the timeout result stands.
+
+| Profile group | Schedules | Remaining startup mask |
+| --- | ---: | --- |
+| Earlier, same tick, later, storage error, early or late acknowledgement | 24 | 0x102080 |
+| Prior completion flag | 4 | 0x2080 |
+| Both startup words set | 4 | 0x106080 |
+| Prior flag and both words | 4 | 0x6080 |
+| Storage status zero | 4 | 0x200 |
+
+File setup ran in 36 schedules. In the four zero-status cases the resource bit remained pending. The scheduler was also sampled at 120, 180 and 300 seconds. No command builder visit or independent manager resume was observed during the executed intervals. The later checks are discrete samples.
+
+1. We explicitly posted command 2 to the original driver queue with a supplied idle input and modeled controller operations and sleep. The worker consumed it, signaled setup and blocked again in all 40 runs. The lock was free, the setup credit was one and the manager was still suspended.
+2. We separately requested task resume for handle 2. The scheduler selected the manager in all 40 runs. The replay stops at selection. Continued execution and physical camera recovery remain unverified.
+
+A cross-check of the V262 kind 13 reply reached FE572108 with **2 in the second argument**. The observed command builder entries during that control had first arguments 24, 22 and 21. FileMgr event 2, this callback argument and a USB30Drv command number belong to separate contexts. A natural sender of driver command 2 remains unconfirmed. The direct transfer review leaves indirect submissions and other producers open.
+
+### V850 validation
+
+Each pass verified 64 menu starts. Ten cold registration runs, ten runs with a missing completion and 40 shared scheduler runs checked the masks, queue destinations and selected tasks. Across the five batches each pass covered 320 menu starts and 145 additional cases. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v850-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v850-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v850-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v850-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_usb_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V850 camera checklist
+
+- [x] Traced the stage consumer into registration in two completion orders and withheld each of five prerequisites separately.
+- [x] Checked 40 schedules across four USB transfer positions. A supplied driver command left the manager suspended in every case.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the queued property and FileMgr work through its consumers, follow the natural sources of the five completion bits and check alternate driver submissions and independent USB resume paths.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V840 Driver completion and lock ownership
 
 **V831–V840 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v840-camera-checklist) · [8 simulator screenshots](replay/v840-display-observations.md)

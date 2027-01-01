@@ -2510,3 +2510,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V831–840 distinguish the common completion from the lock release and trace a retained credit into the optional command 27 wait.
 - Added [offline tests](phase4/README.md#v840-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v840-camera-checklist), progress chart and [eight screenshots](phase4/replay/v840-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V850 Stage registration and independent USB recovery
+
+- V841–850 follow startup through USB registration. A late command 2 woke the driver worker in all 40 schedules. The manager stayed suspended until an explicit resume.
+- Added [offline tests](phase4/README.md#v850-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v850-camera-checklist), progress chart and [eight screenshots](phase4/replay/v850-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

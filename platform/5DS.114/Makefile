@@ -2318,3 +2318,8 @@ prism-v830-test:
 .PHONY: prism-v840-test
 prism-v840-test:
 	python3 -B phase4/test_startup_stage_usb_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V850 Stage registration and independent USB recovery
+.PHONY: prism-v850-test
+prism-v850-test:
+	python3 -B phase4/test_startup_stage_usb_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
