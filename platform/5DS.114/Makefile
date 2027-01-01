@@ -2273,3 +2273,8 @@ prism-v740-test:
 .PHONY: prism-v750-test
 prism-v750-test:
 	python3 -B phase4/test_startup_resource_supervision.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V760 Peer packet timing across resource expiry
+.PHONY: prism-v760-test
+prism-v760-test:
+	python3 -B phase4/test_startup_resource_peer_order.py "$(PRISM_V33_OUT)" "$(ROM)"

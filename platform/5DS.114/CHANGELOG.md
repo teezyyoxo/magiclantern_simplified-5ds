@@ -2456,3 +2456,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A deferred resource visit could cross USB lock release in the replay. When both priority 17 tasks became ready on the timeout tick, the resource worker ran first. The power wait had already expired.
 - Added [offline tests](phase4/README.md#v750-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v750-camera-checklist), progress chart and [eight screenshots](phase4/replay/v750-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V760 Peer packet timing across resource expiry
+
+- V751–760 separate packet arrival from worker dispatch across the first 110 ms interval.
+- Added [offline tests](phase4/README.md#v760-validation) with 94 starts per pass. Updated the [checklist](phase4/README.md#v760-camera-checklist), progress chart and [eight screenshots](phase4/replay/v760-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

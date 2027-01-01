@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V760 Peer packet timing across resource expiry
+
+**V751–V760 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v760-camera-checklist) · [8 simulator screenshots](replay/v760-display-observations.md)
+
+**V751–760 separate packet arrival from worker dispatch across the first 110 ms interval.**
+
+### Which arrival matters?
+
+The primary stores the low nibble of the received count separately from the event. Each 16-byte envelope contains the object, event 29 and two zero words. The worker samples the current count when it calculates. In the changed-count case the sender samples represent 6 followed by 5.
+
+| Second delivery | Counts read | Worker visits including initialization | At 110 ms |
+| --- | --- | --- | --- |
+| Both queued before the first calculation | 5, 5 | 4 | Deferred event posted |
+| Handled at 100 ms | 6, 5 | 4 | Deferred event posted |
+| Complete by 100 ms, left queued | 6, 5 | 3 | Existing event remains |
+| First 1, 2 or 3 words by 100 ms | 6, 5 | 3 | No partial publication |
+| Entire packet after expiry | 6, 5 | 3 | Gate already open |
+| No second packet through 330 ms | 6 | 2 | Quiet expiry |
+
+An unchanged second frame also creates a distinct event. Every two-frame schedule checks two receive acknowledgements, the original outbound startup traffic, one completion and a drained timer. The silent control observes only the initial acknowledgement. These results narrow the timing question to **when the event runs**. A second packet on the wire alone does not establish a deferred visit.
+
+### Natural timing
+
+The samples come from the earlier isolated sender exercise. The startup replay supplies each receive interrupt and checks the primary's responses. It has no free-running remote processor. The silent case gives no evidence of a timer-driven retransmission on this primary path. A storage-side event could still initiate another calculation without a retransmission.
+
+### V760 validation
+
+Each pass verified 64 menu starts and 30 worker starts. 64 menu starts with three deliveries each plus 30 full startup replays with the two sampled frames and both heap models. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v760-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v760-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v760-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v760-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_peer_order.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V760 camera checklist
+
+- [x] Traced split packets, duplicate notifications and shared count sampling across timer expiry.
+- [x] Two queued notifications can read the same latest count. A complete packet still waiting in the inbox does not set the deferred bit.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the incoming storage readiness property to its own timer request.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V750 Resource and power tasks on a shared clock
 
 **V741–V750 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v750-camera-checklist) · [8 simulator screenshots](replay/v750-display-observations.md)
