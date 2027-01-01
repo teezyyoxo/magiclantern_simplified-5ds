@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V660 Receive signal order and the last input poll
+
+**V651–V660 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v660-camera-checklist) · [8 simulator screenshots](replay/v660-display-observations.md)
+
+**The receiver changed its output twice before application dispatch. It completed on a clear input at read 31 and reached an assertion if the input stayed high.**
+
+### Can a receipt precede the command handler?
+
+Yes, in the primary processor's receive routine. The replay installed receive line `0x35` and presented a one-word packet `0x0100180F` to the installed handler. It recorded the output stores, counted the reads of input bit 16 and observed entry to the application callback. The receiver removed the top two control bits in all four combinations.
+
+| Input sequence | Output history | Application |
+| --- | --- | --- |
+| Clear on the first read | `0xC0003`, then `0xD0002` | Called after the second write if present |
+| High for 1, 29 or 30 reads, then clear | Same two writes | Same order |
+| High for 31 reads | Only `0xC0003` before assertion line `0xCE` | No call observed |
+
+With no application callback, both writes still occurred on the clear path. Returning 9 from the callback also left the sequence unchanged. The test intercepted the assertion service. It does not establish a lasting output level or a recovery outcome after the assertion.
+
+### Does this explain the power task wake-up?
+
+The local initializer selects role zero. The same routine also accepts role one and chooses a different output and input pair. Both selections produced the same order. These checks establish where to look for a transport signal. They leave open whether a peer runs this code and whether either output produces the sender's line `0x8A`.
+
+### V660 validation
+
+Each pass verified 64 menu starts. Both role selections ran on every menu start. Another 28 cases per pass varied the input, application callback and control bits. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v660-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v660-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v660-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v660-test ROM="$ROM"
+python3 -B phase4/test_startup_ipc_receive_signal.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V660 camera checklist
+
+- [x] Trace the received command through both role selections and the installed vector.
+- [x] Check receipt with and without a callback, the final poll and all four control flag pairs.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace registration and lookup for the received command and compare a known registered command.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V650 Processor interrupt return and the startup clock
 
 **V641–V650 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v650-camera-checklist) · [8 simulator screenshots](replay/v650-display-observations.md)

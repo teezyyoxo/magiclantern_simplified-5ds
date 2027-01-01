@@ -2396,3 +2396,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The processor interrupt could wake the waiter directly. Once the clock selected timeout, a late interrupt left one pending signal. USB setup stayed suspended in both orders.
 - Added [offline tests](phase4/README.md#v650-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v650-camera-checklist), progress chart and [eight screenshots](phase4/replay/v650-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V660 Receive signal order and the last input poll
+
+- The receiver changed its output twice before application dispatch. It completed on a clear input at read 31 and reached an assertion if the input stayed high.
+- Added [offline tests](phase4/README.md#v660-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v660-camera-checklist), progress chart and [eight screenshots](phase4/replay/v660-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

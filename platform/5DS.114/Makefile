@@ -2223,3 +2223,8 @@ prism-v640-test:
 prism-v650-test:
 	python3 -B phase4/test_startup_reboot_timing.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_reboot_clock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V660 Receive signal order and the last input poll
+.PHONY: prism-v660-test
+prism-v660-test:
+	python3 -B phase4/test_startup_ipc_receive_signal.py "$(PRISM_V33_OUT)" "$(ROM)"
