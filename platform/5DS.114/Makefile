@@ -2248,3 +2248,8 @@ prism-v690-test:
 .PHONY: prism-v700-test
 prism-v700-test:
 	python3 -B phase4/test_startup_ipc_idle_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V710 Resource timer duration and repeated work
+.PHONY: prism-v710-test
+prism-v710-test:
+	python3 -B phase4/test_startup_resource_interval.py "$(PRISM_V33_OUT)" "$(ROM)"

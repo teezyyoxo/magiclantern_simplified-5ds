@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V710 Resource timer duration and repeated work
+
+**V701–V710 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v710-camera-checklist) · [8 simulator screenshots](replay/v710-display-observations.md)
+
+**The worker requested 100 ms and the timer added 10 ms. Up to 16 repeats left one deferred event at the original deadline. A single request expired quietly.**
+
+### What schedules another worker visit?
+
+On the ordinary path the first request clears the permission at `0x7670`, asks for 100 ms, enters the resource action once and stores the target. The allocator adds 10 ms to the requested duration. The registered node retained the same handle, target and deadline while new requests were arriving. Each test ran eleven 10 ms periodic callbacks.
+
+| Input before expiry | Action calls before expiry | Follow-up posts at 110 ms |
+| --- | ---: | ---: |
+| Original request only | 1 | 0 |
+| 1, 2 or 16 repeats at any tick from 0 to 100 ms | 1 | 1 |
+| Object word at offset `0x1E0` equal to 1 | One per request | No timer armed |
+
+The second request sets a single deferred bit. More requests leave that bit set. Expiry restores permission and clears the deferred bit before entering the post service with event 29. A subsequent request received a fresh handle and a new deadline 110 ms later. These measurements use the periodic clock's origin. They do not measure the camera's clock phase.
+
+### Can registration fail?
+
+The control filled the 50-node pool with longer timers using the firmware allocator. With 0, 1, 25 or 49 already in use, only the short timer expired at 110 ms. With 50 occupied the registration returned 5 and reached assertion line `0x60D`. With timer initialization marked incomplete it returned 23 and reached `0x60A`. The resource action still ran before each error check. The test stops at the assertion service boundary.
+
+A single visit followed by quiet expiry gives no independent worker wake-up. The next question is whether an actual post on the deferred path reaches a blocked worker.
+
+### V710 validation
+
+Each pass verified 64 menu starts. The menu exercised four repeats before the last tick. The independent sweep covered 44 timing cases, three bypass cases and six pool controls per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v710-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v710-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v710-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v710-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_interval.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V710 camera checklist
+
+- [x] Follow the timer from the resource action through registration, expiry and a fresh opportunity.
+- [x] Compare all eleven arrival positions, the immediate path and the last free timer slot.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the deferred post through the queue and check scheduling when the resource worker is already waiting.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V700 Continuous timer interrupts after the power timeout
 
 **V691–V700 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v700-camera-checklist) · [8 simulator screenshots](replay/v700-display-observations.md)

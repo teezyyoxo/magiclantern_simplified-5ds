@@ -2426,3 +2426,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - Across eight runs to 300 simulated seconds, the periodic clock kept running. A late processor interrupt left one pending signal. Neither the power task nor USB setup resumed.
 - Added [offline tests](phase4/README.md#v700-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v700-camera-checklist), progress chart and [eight screenshots](phase4/replay/v700-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V710 Resource timer duration and repeated work
+
+- The worker requested 100 ms and the timer added 10 ms. Up to 16 repeats left one deferred event at the original deadline. A single request expired quietly.
+- Added [offline tests](phase4/README.md#v710-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v710-camera-checklist), progress chart and [eight screenshots](phase4/replay/v710-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
