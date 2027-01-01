@@ -2594,3 +2594,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V971–980 follow two 0x1111 notices through the queue created during index 4. The initial state suppressed command 10. A supplied state change allowed one forwarding action. Neither path repeated 0x1000.
 - Added [offline tests](phase4/README.md#v980-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v980-camera-checklist), progress chart and [eight screenshots](phase4/replay/v980-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V990 Peer wait across the resource timer
+
+- V981–990 put the blocked sender and resource worker on one clock. Both orders at 110 ms completed the peer bit. With the signal omitted the original request remained active through 330 ms.
+- Added [offline tests](phase4/README.md#v990-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v990-camera-checklist), progress chart and [eight screenshots](phase4/replay/v990-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

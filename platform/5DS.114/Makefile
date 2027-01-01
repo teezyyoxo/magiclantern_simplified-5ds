@@ -2390,3 +2390,8 @@ prism-v970-test:
 .PHONY: prism-v980-test
 prism-v980-test:
 	python3 -B phase4/test_startup_stage_client_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V990 Peer wait across the resource timer
+.PHONY: prism-v990-test
+prism-v990-test:
+	python3 -B phase4/test_startup_stage_peer_clock.py "$(PRISM_V33_OUT)" "$(ROM)"

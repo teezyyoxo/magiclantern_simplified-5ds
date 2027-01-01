@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V990 Peer wait across the resource timer
+
+**V981–V990 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v990-camera-checklist) · [8 simulator screenshots](replay/v990-display-observations.md)
+
+**V981–990 put the blocked sender and resource worker on one clock. Both orders at 110 ms completed the peer bit. With the signal omitted the original request remained active through 330 ms.**
+
+### A local clock for the peer wait
+
+The sender posts its request and blocks before the first resource tick. Its original saved wait frame spans the resource timer. The test checks the job, semaphore and waiting thread at every tick before the supplied notification. The incoming handler restores the sender through the scheduler. The sender invokes the original callback once, releases the record and blocks on the next modeled receive.
+
+| Supplied notification | Callback sees | After file setup and both participants |
+| --- | --- | --- |
+| 0, 10 or 100 ms | Resource bit `0x200`, latch clear | `0x2080` |
+| 110 ms after resource delivery, before file setup | Zero mask, latch clear | `0x2080` |
+| 110 ms after setup, or 120, 220 or 330 ms | `0x102080`, latch set | `0x2080` |
+| No signal through 330 ms | No callback | `0x102080` |
+
+The two 110 ms schedules differ only in the turn assigned to the file setup. The test checks both resource results independently. The other file prerequisites remain pending by design. In the two missing-signal cases the resource timer advanced without freeing the peer job. This bounded observation cannot establish a retry policy or exclude a later external notification.
+
+### V990 validation
+
+Each pass verified 64 menu starts. Eighteen runs used two resource results and 33 simulated ten-millisecond ticks each. Each successful run checked callback time, caller state and retirement of the original request. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v990-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v990-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v990-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v990-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_peer_clock.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V990 camera checklist
+
+- [x] Run the original semaphore wait across the 110 ms resource post and restore its saved task frame.
+- [x] Compare eight signal schedules and one missing signal in each resource state.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Combine the timed sender with USB suspension and follow startup through the last task return.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V980 Repeated notices after client registration
 
 **V971–V980 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v980-camera-checklist) · [8 simulator screenshots](replay/v980-display-observations.md)
