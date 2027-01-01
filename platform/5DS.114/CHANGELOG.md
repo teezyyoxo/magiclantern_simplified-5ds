@@ -2420,3 +2420,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The wait used the stored clock without reading the fine counter. With an aligned clock the 30-second deadline fired on its exact tick. The five-millisecond difference in V650 depended on a supplied timestamp.
 - Added [offline tests](phase4/README.md#v690-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v690-camera-checklist), progress chart and [eight screenshots](phase4/replay/v690-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V700 Continuous timer interrupts after the power timeout
+
+- Across eight runs to 300 simulated seconds, the periodic clock kept running. A late processor interrupt left one pending signal. Neither the power task nor USB setup resumed.
+- Added [offline tests](phase4/README.md#v700-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v700-camera-checklist), progress chart and [eight screenshots](phase4/replay/v700-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

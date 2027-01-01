@@ -2,6 +2,75 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V700 Continuous timer interrupts after the power timeout
+
+**V691–V700 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v700-camera-checklist) · [8 simulator screenshots](replay/v700-display-observations.md)
+
+**Across eight runs to 300 simulated seconds, the periodic clock kept running. A late processor interrupt left one pending signal. Neither the power task nor USB setup resumed.**
+
+### Did the clock stop when the power task timed out?
+
+The clock continued. The periodic callback ran alongside the kernel deadline handler. The replay checked the timer pool after setup, counted the elapsed milliseconds and verified return to idle after every ordinary tick. The timeout tick returned to the power task, which received result 9 and reached the assertion that suspended it.
+
+| Schedule at each of four transfer positions | Timer interrupts per run | Result |
+| --- | ---: | --- |
+| No processor reply | 28,458 | Channel still held, no processor credit |
+| Processor interrupt after the 180-second tick | 28,458 | Channel still held, one pending credit |
+| Late interrupt at 45,020 ms and a separate alarm at 46 seconds | 201 | Second deadline callback observed, one pending credit |
+
+For the first two rows the replay set the stored time to 15,420 ms after the USB release sequence and drove each successive 10 ms interrupt through 300,000 ms. The elapsed clock gained 284,580 ms in each of those eight runs. Across three passes these long runs accounted for 682,992 timer interrupts. At each whole second after suspension and at the end, both workers remained suspended. The USB client remained queued with the device closed, the USB lock free and one USB completion pending. No monitored reboot request ran.
+
+### How do we know deadline handling still worked?
+
+The third row starts at 44,990 ms. After the original timeout the test programmed a separate alarm with the kernel timer queue empty. That alarm reached the deadline callback exactly at 46,000 ms. The clock could still dispatch work, but this alarm had no waiting task to resume. The test stopped at 47 seconds.
+
+The continuous runs deliberately retain the integrated V600 deadline at 45,005 ms, observed at 45,010 ms. This preserves the original USB ordering for the comparison. V690 separately exercised a native clock read with an aligned deadline. Neither experiment measures the actual phase of a camera clock.
+
+### What would change the camera decision?
+
+A running timer with an empty periodic list cannot answer which timers the camera actually registers. The existing V38 worker test follows the 110 ms resource timer at `FE1428D8` and checks whether it posts a deferred message. This timer is a concrete candidate. First establish whether it is pending when USB releases the lock. If so, carry its actual queue and callback state into the same replay and check which worker can run. The extra alarm control here exercises only the kernel deadline path. Evidence for a separate reset source, the peer's actual completion signal and the V7b recovery path is still needed. Camera testing stays on hold.
+
+### V651–V700 results and screenshot galleries
+
+| Gallery | Main observation | Additional cases per pass |
+| --- | --- | ---: |
+| [V660](replay/v660-display-observations.md) | Both receiver writes preceded dispatch. A high input on all 31 reads reached an assertion. | 28 |
+| [V670](replay/v670-display-observations.md) | The second lookup checked registration without delivering the command. | 32 |
+| [V680](replay/v680-display-observations.md) | The assumed connection determined sender wake-up, independently of application delivery. | 36 |
+| [V690](replay/v690-display-observations.md) | The native wait read the stored clock and expired on its aligned tick. | 28 |
+| [V700](replay/v700-display-observations.md) | Periodic time advanced without independently resuming either worker. | 12 |
+
+The five batches total 960 menu starts and 408 additional cases across three passes. All 120 captures matched the fixed menu pixels. Each gallery keeps eight screenshots. The timing results come from state and callback assertions.
+
+### V700 validation
+
+Each pass verified 64 menu starts. Each short menu check ran four timer interrupts and supplied a late processor interrupt. The separate runs covered eight continuous schedules and four extra alarm controls per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v700-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v700-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v700-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v700-test ROM="$ROM"
+python3 -B phase4/test_startup_ipc_idle_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V700 camera checklist
+
+- [x] Run the registered periodic callback from USB release through the processor timeout and on to 300 simulated seconds.
+- [x] Compare silence, a late interrupt and a separate alarm at all four transfer positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Carry the 110 ms resource timer into the integrated startup replay if it remains active. Check deferred queue delivery and independent resumption. Verify the peer signal and interrupt order separately.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V690 The stored clock sets the processor deadline
 
 **V681–V690 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v690-camera-checklist) · [8 simulator screenshots](replay/v690-display-observations.md)

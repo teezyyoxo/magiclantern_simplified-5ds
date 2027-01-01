@@ -2243,3 +2243,8 @@ prism-v680-test:
 .PHONY: prism-v690-test
 prism-v690-test:
 	python3 -B phase4/test_startup_ipc_clock_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V700 Continuous timer interrupts after the power timeout
+.PHONY: prism-v700-test
+prism-v700-test:
+	python3 -B phase4/test_startup_ipc_idle_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
