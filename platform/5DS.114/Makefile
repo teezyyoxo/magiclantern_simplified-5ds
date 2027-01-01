@@ -2375,3 +2375,8 @@ prism-v940-test:
 prism-v950-test:
 	python3 -B phase4/test_startup_stage_fourth_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_stage_fourth_queue.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V960 Index 5 and terminal property delivery
+.PHONY: prism-v960-test
+prism-v960-test:
+	python3 -B phase4/test_startup_stage_fifth_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"

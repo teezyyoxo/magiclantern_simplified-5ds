@@ -2576,3 +2576,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V941–950 trace all three index 4 bits. Startup received index 5 in 8 of 44 USB schedules and all four extra queued worker runs. The USB manager stayed suspended in all 48 observations.
 - Added [offline tests](phase4/README.md#v950-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v950-camera-checklist), progress chart and [eight screenshots](phase4/replay/v950-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V960 Index 5 and terminal property delivery
+
+- V951–960 run index 5 through the sequencer return. The same worker registered the 0x80010000 owner and delivered the value one. Both modeled diagnostic returns still reached cleanup.
+- Added [offline tests](phase4/README.md#v960-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v960-camera-checklist), progress chart and [eight screenshots](phase4/replay/v960-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

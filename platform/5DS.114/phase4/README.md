@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V960 Index 5 and terminal property delivery
+
+**V951–V960 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v960-camera-checklist) · [8 simulator screenshots](replay/v960-display-observations.md)
+
+**V951–960 run index 5 through the sequencer return. The same worker registered the 0x80010000 owner and delivered the value one. Both modeled diagnostic returns still reached cleanup.**
+
+### The last subscriber update
+
+The six-entry sequencer consumes the queued index 5 after the three index 4 replies. The handler uses an owner token at `0x4524`. V950 stopped at the call that creates this owner. Here the index 3 producer submits the original declaration to the blocked property task. That worker links the owner to the existing `0x80010000` subscriber and wakes the sender again after processing the request.
+
+| Turn | Checked result |
+| --- | --- |
+| Owner declaration | The initial zero leads to two zero-valued requests for `0x8003000C` and `0x8003000B`. The local state becomes one. |
+| Index 5 update | Event 2 carries the same owner and a four-byte one. The recorded subscriber receives one exactly once. |
+| Optional path | Only option one requests `0x80040045` with the two-byte value 3, 0. |
+| Return | The replay checks both register updates, the local copy, the three ordered control writes and the queue and sequencer release calls. |
+
+The task reaches its six-entry limit after this handler. The sequencer reads a word past the sixth mask while advancing its counter. No seventh handler is dispatched and that word is not counted as a new wait. The replay stops at the task return address. A diagnostic return from either modeled service does not by itself establish hardware readiness.
+
+### V960 validation
+
+Each pass verified 64 menu starts. Twelve cold cases crossed two FileMgr orders, option values zero through two and two paired service results. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v960-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v960-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v960-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v960-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_fifth_consumer.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V960 camera checklist
+
+- [x] Run the original owner declaration and final update through the saved property worker.
+- [x] Verify both stack restores, optional property output, register writes and sequencer release.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace both services immediately preceding the client reply and check their callback order.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V950 Index 4 completion and USB recovery
 
 **V941–V950 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v950-camera-checklist) · [8 simulator screenshots](replay/v950-display-observations.md)
