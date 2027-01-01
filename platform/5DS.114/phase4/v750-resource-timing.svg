@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="542" viewBox="0 0 1080 542" role="img" aria-labelledby="title desc">
+  <title id="title">Resource work on either side of USB lock release</title>
+  <desc id="desc">V750 simulated schedules with one repeat. Work starting 10 or 30 milliseconds after 15 seconds ran again before release. Work starting at 80 or 140 milliseconds ran again after release. All second intervals ended quietly before the power timer fired at 410 milliseconds.</desc>
+  <rect width="1080" height="542" rx="18" fill="#101c2b"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#f5f9ff">
+    <text x="36" y="49" font-size="29" font-weight="700">When did the resource worker run again?</text>
+    <text x="1040" y="46" text-anchor="end" font-size="16" font-weight="600" fill="#5ee4ca">V750  /  OFFLINE</text>
+    <text x="36" y="83" font-size="19" fill="#bacde3">One repeat per schedule · Times in milliseconds from 15,000 ms · Four USB transfer positions</text>
+    <rect x="464" y="141" width="80" height="249" fill="#503f2e"/>
+    <path d="M464 141V390M544 141V390" stroke="#fac680" stroke-width="2" stroke-dasharray="4 5"/>
+    <g font-size="16" font-weight="600">
+      <text x="36" y="128" fill="#abc4de">First visit</text>
+      <text x="504" y="128" fill="#ffce8b" text-anchor="middle">USB release window</text>
+      <text x="984" y="128" fill="#d6b9ff" text-anchor="middle">Power timer</text>
+    </g>
+    <g stroke="#354b64">
+      <path d="M164 141V390M364 141V390M564 141V390M764 141V390M964 141V390"/>
+      <path d="M164 184H984M164 244H984M164 304H984M164 364H984"/>
+    </g>
+    <path d="M984 141V390" stroke="#d6b9ff" stroke-width="3"/>
+    <g font-size="19" font-weight="600">
+      <text x="36" y="190">+10 ms</text>
+      <path d="M184 184H404" stroke="#5ee4ca" stroke-width="6" stroke-linecap="round"/>
+      <path d="M404 184H624" stroke="#83b7fc" stroke-width="3" stroke-dasharray="7 6"/>
+      <circle cx="184" cy="184" r="6" fill="#101c2b" stroke="#5ee4ca" stroke-width="3"/>
+      <circle cx="404" cy="184" r="8" fill="#5ee4ca"/>
+      <text x="404" y="168" font-size="16" fill="#5ee4ca" text-anchor="middle">+120</text>
+      <rect x="618" y="178" width="12" height="12" fill="#83b7fc"/>
+      <text x="638" y="190" font-size="16" fill="#a8cfff">+230</text>
+      <text x="36" y="250">+30 ms</text>
+      <path d="M224 244H444" stroke="#5ee4ca" stroke-width="6" stroke-linecap="round"/>
+      <path d="M444 244H664" stroke="#83b7fc" stroke-width="3" stroke-dasharray="7 6"/>
+      <circle cx="224" cy="244" r="6" fill="#101c2b" stroke="#5ee4ca" stroke-width="3"/>
+      <circle cx="444" cy="244" r="8" fill="#5ee4ca"/>
+      <text x="444" y="228" font-size="16" fill="#5ee4ca" text-anchor="middle">+140</text>
+      <rect x="658" y="238" width="12" height="12" fill="#83b7fc"/>
+      <text x="678" y="250" font-size="16" fill="#a8cfff">+250</text>
+      <text x="36" y="310">+80 ms</text>
+      <path d="M324 304H544" stroke="#5ee4ca" stroke-width="6" stroke-linecap="round"/>
+      <path d="M544 304H764" stroke="#83b7fc" stroke-width="3" stroke-dasharray="7 6"/>
+      <circle cx="324" cy="304" r="6" fill="#101c2b" stroke="#5ee4ca" stroke-width="3"/>
+      <circle cx="544" cy="304" r="8" fill="#5ee4ca"/>
+      <text x="544" y="288" font-size="16" fill="#5ee4ca" text-anchor="middle">+190</text>
+      <rect x="758" y="298" width="12" height="12" fill="#83b7fc"/>
+      <text x="778" y="310" font-size="16" fill="#a8cfff">+300</text>
+      <text x="36" y="370">+140 ms</text>
+      <path d="M444 364H664" stroke="#5ee4ca" stroke-width="6" stroke-linecap="round"/>
+      <path d="M664 364H884" stroke="#83b7fc" stroke-width="3" stroke-dasharray="7 6"/>
+      <circle cx="444" cy="364" r="6" fill="#101c2b" stroke="#5ee4ca" stroke-width="3"/>
+      <circle cx="664" cy="364" r="8" fill="#5ee4ca"/>
+      <text x="664" y="348" font-size="16" fill="#5ee4ca" text-anchor="middle">+250</text>
+      <rect x="878" y="358" width="12" height="12" fill="#83b7fc"/>
+      <text x="898" y="370" font-size="16" fill="#a8cfff">+360</text>
+    </g>
+    <g font-size="16" fill="#c8d8ec" text-anchor="middle">
+      <text x="164" y="416">0</text><text x="364" y="416">100</text><text x="464" y="416">150</text>
+      <text x="544" y="416">190</text><text x="764" y="416">300</text><text x="984" y="416" fill="#d6b9ff">410</text>
+    </g>
+    <path d="M36 435H1044" stroke="#354b64"/>
+    <circle cx="46" cy="463" r="7" fill="#5ee4ca"/>
+    <text x="64" y="469" font-size="17">Deferred visit after 110 ms</text>
+    <rect x="348" y="457" width="12" height="12" fill="#83b7fc"/>
+    <text x="374" y="469" font-size="17">Quiet expiry after another 110 ms</text>
+    <text x="36" y="511" font-size="17" fill="#bed1e9">The shaded interval brackets lock release. The replay supplies arrival times and checks the lock write directly.</text>
+  </g>
+</svg>

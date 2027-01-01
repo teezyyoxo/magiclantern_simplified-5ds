@@ -2450,3 +2450,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A deferred timer post restored the saved worker directly from interrupt return. The worker processed event 29 and blocked again. The new interval expired without another post.
 - Added [offline tests](phase4/README.md#v740-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v740-camera-checklist), progress chart and [eight screenshots](phase4/replay/v740-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V750 Resource and power tasks on a shared clock
+
+- A deferred resource visit could cross USB lock release in the replay. When both priority 17 tasks became ready on the timeout tick, the resource worker ran first. The power wait had already expired.
+- Added [offline tests](phase4/README.md#v750-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v750-camera-checklist), progress chart and [eight screenshots](phase4/replay/v750-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

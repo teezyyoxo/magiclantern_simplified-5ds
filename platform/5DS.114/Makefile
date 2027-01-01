@@ -2268,3 +2268,8 @@ prism-v730-test:
 .PHONY: prism-v740-test
 prism-v740-test:
 	python3 -B phase4/test_startup_resource_power_clock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V750 Resource and power tasks on a shared clock
+.PHONY: prism-v750-test
+prism-v750-test:
+	python3 -B phase4/test_startup_resource_supervision.py "$(PRISM_V33_OUT)" "$(ROM)"

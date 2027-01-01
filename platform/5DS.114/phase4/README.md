@@ -2,6 +2,94 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V750 Resource and power tasks on a shared clock
+
+**V741–V750 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v750-camera-checklist) · [8 simulator screenshots](replay/v750-display-observations.md)
+
+**A deferred resource visit could cross USB lock release in the replay. When both priority 17 tasks became ready on the timeout tick, the resource worker ran first. The power wait had already expired.**
+
+### Can the resource timer still be active at USB release?
+
+Yes, under the supplied schedules. An active timer alone does not predict another visit. The test monitored the store that cleared the USB lock indicator, counted live timers and checked the deferred flag and the worker's action count at that store.
+
+![Four supplied start times and the deferred worker visits around lock release](v750-resource-timing.svg)
+
+The power subscriber had already armed its own 410 ms timer. The test retained that node and its allocator, then started the priority 17 resource worker with one or two event 29 messages. All four transfer positions gave the same observations.
+
+| First visit (ms) | First expiry (ms) | At release after one request | At release after two requests |
+| ---: | ---: | --- | --- |
+| 15,010 | 15,120 | Only power timer remains | Second visit finished, quiet timer pending |
+| 15,030 | 15,140 | Only power timer remains | Second visit finished, quiet timer pending |
+| 15,080 | 15,190 | Original timer pending, no post due | Deferred visit pending |
+| 15,140 | 15,250 | Original timer pending, no post due | Deferred visit pending |
+
+The later two schedules with repeats still had one worker action and a set deferred flag at release. They delivered a second visit afterward. All resource timers had drained by 15,400 ms. The separate power timer then updated the mask to `0x8000` without delivering a processor completion. At the 300-second scheduler check the power task and USB manager were still suspended.
+
+The V700 clock observation began at 15,420 ms, after the 15,412 ms scheduler check. That starting point misses the earlier overlap in these examples. For the release experiment the periodic clock starts at 15,000 ms. The USB replay handles the controller handoff separately. Its scheduler reaches 15,181 or 15,183 ms during the release sequence. The three 10 ms ticks through 15,180 ms are replayed together afterward. The test checks that the next periodic deadline lies beyond them. The shaded interval brackets the handoff. The diagram shows simulated inputs and observations.
+
+### What happens if both tasks wake together?
+
+A second experiment used the integrated power deadline at 45,005 ms. It drove 2,982 successive 10 ms interrupts from the 15,420 ms clock origin through 45,240 ms in each schedule. The original alarm was serviced at 45,010 ms. V690 explains why that five-millisecond difference depends on the supplied clock origin.
+
+| Supplied schedule | Observation |
+| --- | --- |
+| One message at 15,420 ms | Quiet expiry. The power wait timed out. |
+| Two messages at 15,420 ms | Resource visit at 15,530 ms. The power wait timed out. |
+| Resource visit at 45,000 ms | Without a processor interrupt the wait timed out. With the interrupt the channel was returned and the alarm canceled. |
+| Resource visit at 45,010 ms | Resource worker selected first. The power task was already off its semaphore wait list. |
+| Processor interrupt while the resource task held the CPU on the timeout tick | One signal remained pending. The power caller still returned 9. |
+| Separate completion at the same boundary with mask `0x200` or `0x208` | Clearing the last bit queued a stage message. With bit `0x8` remaining no message was posted. Neither changed the power result. |
+| Resource visit at 45,020 ms | The resource task ran after the power task had suspended. Neither suspended task resumed. |
+
+The resource and power tasks both had priority 17. The periodic callback made the resource worker ready before the deadline callback selected timeout. The scheduler restored the resource worker first and linked the power task behind it. When the resource task blocked again the scheduler selected the power task. This explains how the power caller can return later even though the timeout decision has already been made.
+
+Only the four pre-timeout processor controls returned the channel. All 36 schedules still had a suspended USB manager, queued client, free lock, pending USB completion and closed device at 120 and 300 simulated seconds. The successful sender was parked after returning. Those last two checks call the scheduler directly. No monitored reboot path ran.
+
+### How far does this take the camera review?
+
+The two experiments separate the resource flag, the worker wake-up, the sequencer message and the processor completion. V730 ran the ready storage calculation. V750 used the early return from that calculation and supplied the independent sequencer call separately. It remains open whether those operations occur together on a normal startup, whether a second peer notification arrives during the interval, and whether another task can independently resume USB. Hardware watchdog behavior and the V7b recovery path remain open.
+
+### V701–V750 results and screenshot galleries
+
+| Gallery | Main observation | Additional cases per pass |
+| --- | --- | ---: |
+| [V710](replay/v710-display-observations.md) | The 100 ms request receives a 10 ms addition. Repeats share one deadline. | 53 |
+| [V720](replay/v720-display-observations.md) | The post can hand the envelope directly to a blocked receiver. Priority determines the next task. | 33 |
+| [V730](replay/v730-display-observations.md) | A deferred visit used changed values. Late readiness alone did not reschedule work. | 40 |
+| [V740](replay/v740-display-observations.md) | Interrupt return restored the saved resource stack. The worker blocked again. | 18 |
+| [V750](replay/v750-display-observations.md) | Resource work could span lock release. The same-tick visit did not undo timeout. | 68 |
+
+Across three passes the five batches verified 960 menu starts and 636 additional cases, including 120 full resource worker starts. Each gallery retains eight of the fixed-input menu captures. All 120 captures matched. The diagram and state checks carry the timing evidence.
+
+### V750 validation
+
+Each pass verified 64 menu starts. The 64 menu runs used two repeats with a closed readiness gate. The additional matrix covered 32 release schedules and 36 power deadline schedules per pass. The deadline observer was scoped to clock interrupts so later direct scheduler probes were counted separately. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v750-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v750-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v750-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v750-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_supervision.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V750 camera checklist
+
+- [x] Observe resource and power timers together at the USB lock write across four transfer positions.
+- [x] Resolve simultaneous wake-ups, a processor interrupt during the handoff and independent sequencer controls.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Establish when the real peer can issue a second notification relative to lock release. Carry the ready storage calculation and callback through the shared scheduler and look for a distinct source of USB resumption.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V740 Returning to the sleeping resource worker
 
 **V731–V740 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v740-camera-checklist) · [8 simulator screenshots](replay/v740-display-observations.md)
