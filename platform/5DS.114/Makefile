@@ -2253,3 +2253,8 @@ prism-v700-test:
 .PHONY: prism-v710-test
 prism-v710-test:
 	python3 -B phase4/test_startup_resource_interval.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V720 Resource handoff and interrupt return
+.PHONY: prism-v720-test
+prism-v720-test:
+	python3 -B phase4/test_startup_resource_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"

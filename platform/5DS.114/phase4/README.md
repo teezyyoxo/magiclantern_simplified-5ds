@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V720 Resource handoff and interrupt return
+
+**V711–V720 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v720-camera-checklist) · [8 simulator screenshots](replay/v720-display-observations.md)
+
+**A waiting priority 17 worker received the message directly. It ran on interrupt return only when the interrupted task had lower priority. A full inbox rejected the post.**
+
+### Which worker runs next?
+
+With an empty 200-entry queue the test ran a real receive to the blocking switch. The fixture then selected a background task. On the eleventh tick, a deferred expiry allocated a 16-byte message containing the resource object, event 29 and two zeros. The post wrote its pointer to the blocked receiver's destination without changing the ring indices or depth.
+
+| Running priority | Worker priority | Selection after interrupt with deferred work |
+| --- | ---: | --- |
+| 1 or 16 | 17 | Background kept running |
+| 17 | 17 | Background stayed at the front. Worker followed it. |
+| 18, 25 or 31 | 17 | Worker selected |
+
+Lower numeric values have higher priority. The interrupted task stayed current during the post. A single repeat and eight repeats gave the same handoff. Without a repeat, the receiver stayed blocked at all six priorities.
+
+### What if nobody is waiting?
+
+The test set initial depths of 0, 1, 100, 199 and 200 with the next write at slot 0, 1 or 199. With space, one pointer entered the buffer and the write index advanced, wrapping from 199 to zero. At capacity the caller released the allocated envelope, the buffer remained full and the wrapper reached assertion line `0x247`. This does not establish naturally occurring queue pressure.
+
+These checks distinguish message delivery, runnable state and CPU selection. The following batch carries the message through the resource calculation.
+
+### V720 validation
+
+Each pass verified 64 menu starts. The menu tested direct handoff with priority 25 interrupted. Another 18 scheduling and 15 queue cases ran per pass. The test clears the emulator translation at the context switch before reusing a menu instance. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v720-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v720-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v720-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v720-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_handoff.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V720 camera checklist
+
+- [x] Run the allocation, queue post and interrupt return after the original timer expires.
+- [x] Check quiet expiry, priority ties, wraparound, last space and a full queue.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Process repeated peer notifications and check when storage readiness affects callback delivery.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V710 Resource timer duration and repeated work
 
 **V701–V710 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v710-camera-checklist) · [8 simulator screenshots](replay/v710-display-observations.md)

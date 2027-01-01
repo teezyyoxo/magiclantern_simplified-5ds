@@ -2432,3 +2432,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The worker requested 100 ms and the timer added 10 ms. Up to 16 repeats left one deferred event at the original deadline. A single request expired quietly.
 - Added [offline tests](phase4/README.md#v710-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v710-camera-checklist), progress chart and [eight screenshots](phase4/replay/v710-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V720 Resource handoff and interrupt return
+
+- A waiting priority 17 worker received the message directly. It ran on interrupt return only when the interrupted task had lower priority. A full inbox rejected the post.
+- Added [offline tests](phase4/README.md#v720-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v720-camera-checklist), progress chart and [eight screenshots](phase4/replay/v720-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
