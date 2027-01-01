@@ -2,6 +2,64 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V810 Startup stage queue consumption
+
+**V801–V810 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v810-camera-checklist) · [8 simulator screenshots](replay/v810-display-observations.md)
+
+**V801–810 follow the queued index into file setup after the resource and serial bits clear.**
+
+### Where the V800 message goes
+
+The startup constructor uses a six-row table with an initial mask of `0x110`. The test consumes the first message and retains the consumer frame. During the next stage the resource worker sees storage status 0, 1 or 2. A separate serial completion is supplied before the resource callback, after its visit or withheld.
+
+| Slot result | Serial first | Serial last | Serial missing |
+| --- | --- | --- | --- |
+| 0, no resource release | 0x200 pending | 0x200 pending | 0x208 pending |
+| 1, calculated capacity | File setup | File setup | 0x008 pending |
+| 2, unknown capacity | File setup | File setup | 0x008 pending |
+
+Each result is checked at 0, 10 and 110 ms after the 110 ms worker visit. When both bits clear, the next ring slot contains the integer **1**. The consumer increments the stage counter to 2, loads the following mask, then uses the received index to select the callback. The first file setup argument is zero.
+
+| Index | Required mask | Callback entry |
+| --- | --- | --- |
+| 0 | 0x110 | FE0EFE0C |
+| 1 | 0x208 | FE0F08DC |
+| 2 | 0x106080 | FE0F0AEA |
+| 3 | 0xC00 | FE0F0F42 |
+| 4 | 0x4080 | FE0F11DC |
+| 5 | 0x209000 | FE0F12D0 |
+
+The test verifies all six table rows and executes the sequencer through the first two dispatches. The stage index travels in the startup inbox. A driver command would require a separate submission to the driver queue.
+
+### V810 validation
+
+Each pass verified 64 menu starts. The additional 27 schedules combine three slot results, three serial completion orders and three consumer delays. All 12 releases consumed index 1 once. All 15 pending cases retained index 1 without issuing it. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v810-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v810-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v810-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v810-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_consumer.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V810 camera checklist
+
+- [x] Ran the startup constructor, consumed two queued indices and checked which table entry ran.
+- [x] The second index selects file setup and installs mask 0x106080 before the call. Twelve of 27 schedules reached that boundary.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Wake a blocked consumer and trace the queue destinations inside the file setup stage.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V800 Storage completion and independent USB recovery
 
 **V791–V800 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v800-camera-checklist) · [8 simulator screenshots](replay/v800-display-observations.md)

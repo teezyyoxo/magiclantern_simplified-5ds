@@ -2486,3 +2486,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V791–800 observe 32 stage posts in 40 schedules and no automatic USB manager resume.
 - Added [offline tests](phase4/README.md#v800-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v800-camera-checklist), progress chart and [eight screenshots](phase4/replay/v800-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V810 Startup stage queue consumption
+
+- V801–810 follow the queued index into file setup after the resource and serial bits clear.
+- Added [offline tests](phase4/README.md#v810-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v810-camera-checklist), progress chart and [eight screenshots](phase4/replay/v810-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

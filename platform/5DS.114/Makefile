@@ -2298,3 +2298,8 @@ prism-v790-test:
 .PHONY: prism-v800-test
 prism-v800-test:
 	python3 -B phase4/test_startup_resource_resume_review.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V810 Startup stage queue consumption
+.PHONY: prism-v810-test
+prism-v810-test:
+	python3 -B phase4/test_startup_stage_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"
