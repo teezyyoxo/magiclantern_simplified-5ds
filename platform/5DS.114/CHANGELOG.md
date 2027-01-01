@@ -2582,3 +2582,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V951–960 run index 5 through the sequencer return. The same worker registered the 0x80010000 owner and delivered the value one. Both modeled diagnostic returns still reached cleanup.
 - Added [offline tests](phase4/README.md#v960-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v960-camera-checklist), progress chart and [eight screenshots](phase4/replay/v960-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V970 Client state and callback registration
+
+- V961–970 execute both services before the 0x1000 reply. The client writes state zero and installs four callbacks. None has to fire for the reply to reach the sequencer.
+- Added [offline tests](phase4/README.md#v970-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v970-camera-checklist), progress chart and [eight screenshots](phase4/replay/v970-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2380,3 +2380,8 @@ prism-v950-test:
 .PHONY: prism-v960-test
 prism-v960-test:
 	python3 -B phase4/test_startup_stage_fifth_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V970 Client state and callback registration
+.PHONY: prism-v970-test
+prism-v970-test:
+	python3 -B phase4/test_startup_stage_client_setup.py "$(PRISM_V33_OUT)" "$(ROM)"
