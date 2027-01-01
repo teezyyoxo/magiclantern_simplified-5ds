@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V980 Repeated notices after client registration
+
+**V971–V980 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v980-camera-checklist) · [8 simulator screenshots](replay/v980-display-observations.md)
+
+**V971–980 follow two 0x1111 notices through the queue created during index 4. The initial state suppressed command 10. A supplied state change allowed one forwarding action. Neither path repeated 0x1000.**
+
+### Does a later notice repeat the startup reply?
+
+The index 4 setup creates a separate 16-entry queue, requests a priority 25 receiver and clears two rows of five callback slots. Command zero then fills four slots. The original notice producer allocates and posts a 92-byte record with code `0x1111`. The test delivers two records in sequence before letting the client sleep.
+
+| Starting state | First notice | Second notice |
+| --- | --- | --- |
+| Initialized to −2 | Slot 4 at entry and exit | Same pair |
+| Supplied one | Slot 4, slot 1, then slot 4 | Slot 4 at entry and exit |
+
+When the state differs from −2, the receiver writes −2 and uses slot 1. That callback fills a 20-byte record, advances the row index and sends command 10. Its action receives the original pointer and length. The repeat sees −2 and omits slot 1. No delivery changed the remaining startup mask. With the GUI reply pending the sequencer remained blocked. With that reply available it received index 5.
+
+The replay runs the notice producer and receiver on separate stacks. Command 10 runs on the original client stack. The test controls the turns and leaves physical device operations at service boundaries.
+
+### V980 validation
+
+Each pass verified 64 menu starts. Eight cold cases crossed two FileMgr insertion points with both initial states and GUI reply choices. Each case ran the original notice producer twice. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v980-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v980-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v980-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v980-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_client_wait.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V980 camera checklist
+
+- [x] Follow the 16-entry queue from creation to two complete notice deliveries.
+- [x] Verify the slot callbacks, state change, command 10 envelope and original startup mask.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the waiting sender across the 110 ms resource deadline and compare both orders at that tick.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V970 Client state and callback registration
 
 **V961–V970 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v970-camera-checklist) · [8 simulator screenshots](replay/v970-display-observations.md)

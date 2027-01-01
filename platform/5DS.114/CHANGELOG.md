@@ -2588,3 +2588,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V961–970 execute both services before the 0x1000 reply. The client writes state zero and installs four callbacks. None has to fire for the reply to reach the sequencer.
 - Added [offline tests](phase4/README.md#v970-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v970-camera-checklist), progress chart and [eight screenshots](phase4/replay/v970-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V980 Repeated notices after client registration
+
+- V971–980 follow two 0x1111 notices through the queue created during index 4. The initial state suppressed command 10. A supplied state change allowed one forwarding action. Neither path repeated 0x1000.
+- Added [offline tests](phase4/README.md#v980-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v980-camera-checklist), progress chart and [eight screenshots](phase4/replay/v980-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

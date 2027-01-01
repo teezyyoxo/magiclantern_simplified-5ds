@@ -2385,3 +2385,8 @@ prism-v960-test:
 .PHONY: prism-v970-test
 prism-v970-test:
 	python3 -B phase4/test_startup_stage_client_setup.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V980 Repeated notices after client registration
+.PHONY: prism-v980-test
+prism-v980-test:
+	python3 -B phase4/test_startup_stage_client_wait.py "$(PRISM_V33_OUT)" "$(ROM)"
