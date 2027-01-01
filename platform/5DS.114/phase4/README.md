@@ -2,6 +2,85 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V900 Property scheduling and USB recovery
+
+**V891–V900 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v900-camera-checklist) · [8 simulator screenshots](replay/v900-display-observations.md)
+
+**V891–900 follow four property worker wakes and both FileMgr completions. Startup reached index 4 in 28 of 48 USB schedules. The manager stayed suspended in all 48 until an explicit resume.**
+
+### A worker already waiting on its queue
+
+We started the priority 20 property worker in an empty receive and ran the priority 25 sequencer. Each registration post woke the property worker directly. After each handler returned, the worker blocked again and the scheduler restored the sequencer. All four transfers occurred without choosing an intermediate dispatch time.
+
+The focused test supplies the unrelated registration returns and runs the FileMgr registration against empty property lists. It makes FileMgr ready at its constructor priority of 25, behind the sequencer. The count entered the queue before initialize and prepare. FileMgr ran when the sequencer blocked. Its two completions left **only the peer bit `0x100000`** pending. All 32 runs agreed, including the extra key 2 controls. This establishes one scheduler-driven order under the stated initial conditions. The actual availability of the workers on a cold camera remains open.
+
+![FileMgr callback order and USB recovery](v900-resource-timing.svg)
+
+### Startup with a suspended USB manager
+
+The second test retains the manager, driver queue and power waiter from the USB timeout replay. It supplies the initial worker turns and the property delivery boundary. It then runs the stock file, peer and follow-up callbacks through the sequencer. One power profile acknowledges the processor request at 45,000 ms. In the other profiles the resource visit shares the 45,010 ms tick with power expiry. The resource worker runs first and the power task takes its selected timeout.
+
+| Condition across header, receive, first and last transfer positions | Runs | Result before the resume control |
+| --- | ---: | --- |
+| Same tick, between posts, storage error, early power acknowledgement, restricted lookup, drive released or extra idle check | 28 | Entered index 4 with the next mask `0x209000` |
+| Count delivered after prepare | 4 | Index 1 waited on `0x80` |
+| Peer callback withheld | 4 | Index 1 waited on `0x100000` |
+| Drive present without readiness | 4 | Index 1 waited on `0x2000` |
+| Both startup words set | 4 | Index 1 waited on `0x4000` |
+| First follow-up request held | 4 | Index 2 waited on `0x400` |
+
+In the drive-release profile we supplied readiness to the registered callback. Event 6 reached the waiting FileMgr task directly. The scheduler restored its stack and the file action released `0x2000`. The corresponding presence-only controls retained the bit. A real source or delivery time for this update remains unverified.
+
+All 28 visits to USB registration used the existing driver. The queue handle remained `0x20002`. The worker was still waiting, the setup credit remained available and the manager was suspended. We observed no driver command builder call or task resume in the measured service paths. The older command 2 sender question stays open.
+
+### What actually selected the manager
+
+The comparison first recorded the USB state before any explicit resume. Four controls supplied a return from index 4 and let the sequencer block again. The scheduler chose idle in all four. In these and the 20 earlier stops, an explicit resume from idle selected the manager immediately.
+
+In the remaining 24, the explicit resume made the manager ready behind the running sequencer on the same priority row. The sequencer kept running until the test supplied a callback return and it blocked on receive. Only then did the manager get its turn. All 48 controls stop at manager selection. Continued execution, hardware reset and physical recovery remain open.
+
+### V851–900 review and screenshots
+
+| Batch | Cases per pass beyond the menus | Main result | Gallery |
+| --- | ---: | --- | --- |
+| V851–860 | 12 | Followed all six original messages through both receive loops. | [V860](replay/v860-display-observations.md) |
+| V861–870 | 32 | Verified 21 queued defaults and one inline callback from the selected group. | [V870](replay/v870-display-observations.md) |
+| V871–880 | 39 | Traced count ownership on either side of prepare and checked drive initialization. | [V880](replay/v880-display-observations.md) |
+| V881–890 | 29 | Joined five callback owners and the later FileMgr event 3. | [V890](replay/v890-display-observations.md) |
+| V891–900 | 80 | Checked preemption separately from the 48 USB schedules. | [V900](replay/v900-display-observations.md) |
+
+The 40 screenshots in each fork cover fresh menu starts under the same display inputs. They match the pinned Shoot Preferences image. The queue and scheduler observations come from the execution checks. These scenario counts do not estimate probabilities on a camera.
+
+### V900 validation
+
+Each pass verified 64 menu starts. The main sweep covered 48 shared schedules. The separate preemption test covered 32 schedules on 16 pages with both provider configurations. The menu comparison used the property-first transport control after storage status 2. Across V851–900 each pass checked 320 menu starts and 192 additional cases. A fresh V850 run matched the archived full log and gallery. All 21 Prism checks passed, including the separate offline Ghidra import of a synthetic fixture. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v900-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v900-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v900-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v900-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_service_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_stage_preemption.py build/prism-v33 "$ROM"
+```
+
+### V900 camera checklist
+
+- [x] Checked all four registration wakes and both file completions on 16 property pages with two provider configurations.
+- [x] Replayed 48 schedules with the existing USB driver and verified the difference between making the manager ready and selecting it.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the real arrival of the peer response, active property provider and drive-ready event, then follow index 4 for an independent USB resume.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V890 File and peer callbacks through index four
 
 **V881–V890 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v890-camera-checklist) · [8 simulator screenshots](replay/v890-display-observations.md)

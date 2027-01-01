@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="652" viewBox="0 0 1120 652" role="img" aria-labelledby="title desc">
+  <title id="title">When does FileMgr clear the first wait?</title>
+  <desc id="desc">In offline tests the count cleared bit 0x80 when received before prepare. Later delivery left that wait pending. In 48 recovery schedules, 28 reached index four and 20 stopped earlier. The USB manager stayed suspended in all 48 until the explicit resume control.</desc>
+  <rect width="1120" height="652" rx="16" fill="#101c2b"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#f5f9ff">
+    <text x="36" y="49" font-size="29" font-weight="700">When does FileMgr clear the first wait?</text>
+    <text x="1084" y="46" font-size="16" font-weight="600" fill="#5ee4ca" text-anchor="end">5DS.114  /  V900  /  OFFLINE</text>
+    <text x="36" y="83" fill="#bcd0e7" font-size="19">Three controlled delivery orders with the peer completion available and no drive present.</text>
+    <rect x="36" y="110" width="1048" height="240" rx="14" fill="#1a2d42"/>
+    <g font-size="16" font-weight="700" fill="#82f0d9">
+      <text x="62" y="146">FILE QUEUE ORDER</text>
+      <text x="813" y="146">FIRST WAIT</text>
+    </g>
+    <path d="M62 188H774M62 245H774M62 302H774" stroke="#6d8298" stroke-width="2"/>
+    <path d="M765 182l9 6-9 6m0 45 9 6-9 6m0 45 9 6-9 6" fill="none" stroke="#b5c9db" stroke-width="2"/>
+    <g font-size="18" text-anchor="middle" font-weight="600">
+      <rect x="62" y="168" width="188" height="40" rx="8" fill="#12514f"/><text x="156" y="194">Count</text>
+      <rect x="301" y="168" width="188" height="40" rx="8" fill="#243e59"/><text x="395" y="194">Initialize</text>
+      <rect x="540" y="168" width="188" height="40" rx="8" fill="#243e59"/><text x="634" y="194">Prepare</text>
+      <rect x="62" y="225" width="188" height="40" rx="8" fill="#243e59"/><text x="156" y="251">Initialize</text>
+      <rect x="301" y="225" width="188" height="40" rx="8" fill="#12514f"/><text x="395" y="251">Count</text>
+      <rect x="540" y="225" width="188" height="40" rx="8" fill="#243e59"/><text x="634" y="251">Prepare</text>
+      <rect x="62" y="282" width="188" height="40" rx="8" fill="#243e59"/><text x="156" y="308">Initialize</text>
+      <rect x="301" y="282" width="188" height="40" rx="8" fill="#243e59"/><text x="395" y="308">Prepare</text>
+      <rect x="540" y="282" width="188" height="40" rx="8" fill="#623f21"/><text x="634" y="308">Count</text>
+    </g>
+    <g font-size="19" font-weight="600">
+      <text x="813" y="194" fill="#82f0d9">0x80 cleared</text>
+      <text x="813" y="251" fill="#82f0d9">0x80 cleared</text>
+      <text x="813" y="308" fill="#ffce83">0x80 still pending</text>
+    </g>
+    <rect x="36" y="370" width="1048" height="246" rx="14" fill="#1a2d42"/>
+    <text x="62" y="409" fill="#82f0d9" font-size="16" font-weight="700">USB RECOVERY</text>
+    <text x="1058" y="409" text-anchor="end" font-size="17" fill="#bdcfe5">12 schedules × 4 transfer positions</text>
+    <rect x="62" y="433" width="996" height="50" rx="9" fill="#334b66"/>
+    <path d="M71 433H643V483H71Q62 483 62 474V442Q62 433 71 433" fill="#16635d"/>
+    <g text-anchor="middle" font-size="19" font-weight="600">
+      <text x="352" y="465">28 reached index 4</text>
+      <text x="850" y="465">20 stopped earlier</text>
+    </g>
+    <g font-size="19">
+      <text x="62" y="526">After startup callbacks</text><text x="1058" y="526" font-weight="600" text-anchor="end" fill="#ffce83">0 of 48 independent resumes</text>
+      <path d="M62 547H1058" stroke="#39536e"/>
+      <text x="62" y="582">After explicit task resume and scheduling</text><text x="1058" y="582" font-weight="600" text-anchor="end" fill="#82f0d9">48 of 48 manager selections</text>
+    </g>
+  </g>
+</svg>

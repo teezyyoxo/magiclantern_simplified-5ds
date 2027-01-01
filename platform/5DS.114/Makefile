@@ -2343,3 +2343,9 @@ prism-v880-test:
 .PHONY: prism-v890-test
 prism-v890-test:
 	python3 -B phase4/test_startup_stage_natural_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V900 Property scheduling and USB recovery
+.PHONY: prism-v900-test
+prism-v900-test:
+	python3 -B phase4/test_startup_stage_service_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_stage_preemption.py "$(PRISM_V33_OUT)" "$(ROM)"
