@@ -2552,3 +2552,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V901–910 follow the outgoing 0x480A request to its callback. A supplied 0xFFF4 worked before and during the wait. With no signal the request stayed active and startup still owed 0x100000.
 - Added [offline tests](phase4/README.md#v910-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v910-camera-checklist), progress chart and [eight screenshots](phase4/replay/v910-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V920 Property selection and FileMgr delivery
+
+- V911–920 carry the selected page into FileMgr. The recorded scan chose slot 15. All six late orders retained 0x80 across three page choices and both key 2 inputs.
+- Added [offline tests](phase4/README.md#v920-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v920-camera-checklist), progress chart and [eight screenshots](phase4/replay/v920-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2354,3 +2354,8 @@ prism-v900-test:
 .PHONY: prism-v910-test
 prism-v910-test:
 	python3 -B phase4/test_startup_stage_peer_response.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V920 Property selection and FileMgr delivery
+.PHONY: prism-v920-test
+prism-v920-test:
+	python3 -B phase4/test_startup_stage_provider_choice.py "$(PRISM_V33_OUT)" "$(ROM)"

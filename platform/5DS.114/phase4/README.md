@@ -2,6 +2,55 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V920 Property selection and FileMgr delivery
+
+**V911–V920 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v920-camera-checklist) · [8 simulator screenshots](replay/v920-display-observations.md)
+
+**V911–920 carry the selected page into FileMgr. The recorded scan chose slot 15. All six late orders retained 0x80 across three page choices and both key 2 inputs.**
+
+### Does a selected record change the timing result?
+
+The test clears the older fixture page and provider, starts with an empty list and runs the two-block selector. It scans for the active marker, transfers `0x1264` bytes and scans from the following page for a free slot. The recorded marker is in slot 15 of the second block. The free scan wraps to the first block. Moving the marker to slot 0 or 7 in the replay copy preserves the same free destination.
+
+The queued registration walks that provider for FileMgr defaults. The test compares the selected data after the header word, the count key, the exact pointer in the queue and the word finally held by FileMgr. A second synthetic provider adds one message. The result depends on when the defaults enter the queue.
+
+| Defaults inserted | Runs | After peer completion | Index 2 posts |
+| --- | ---: | --- | ---: |
+| Before initialize | 6 | Clear | 6 |
+| Between initialize and prepare | 6 | Clear | 6 |
+| After prepare | 6 | `0x80` | 0 |
+
+The late delivery updates the count after the callback slot has moved to `0x2000`. These schedules do not establish a naturally late dispatch or the live format of key 2.
+
+### V920 validation
+
+Each pass verified 64 menu starts. Another 18 cold starts checked the recorded page and two controls, three queue positions and two key 2 inputs. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v920-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v920-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v920-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v920-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_provider_choice.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V920 camera checklist
+
+- [x] Run both selector scans and check the copied record against the lookup and subscriber pointers.
+- [x] Check all three insertion points with the recorded marker and two alternate marker placements.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run drive registration and a queued readiness request through the listener and the blocked FileMgr worker.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V910 Peer response and startup timing
 
 **V901–V910 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v910-camera-checklist) · [8 simulator screenshots](replay/v910-display-observations.md)
