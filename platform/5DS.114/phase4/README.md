@@ -2,6 +2,63 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V890 File and peer callbacks through index four
+
+**V881–V890 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v890-camera-checklist) · [8 simulator screenshots](replay/v890-display-observations.md)
+
+**V881–890 join the actual startup callbacks. Twelve of 29 controlled schedules delivered index 4 to the sequencer. The later FileMgr callback required the earlier file wait to clear.**
+
+### Five bits through their owners
+
+The earlier cold control delivered five bits directly to the sequencer. Here each completion comes from its stock caller. The fixture schedules the outside response and the first submitted client turn. It never calls the sequencer with a synthetic five-bit sequence.
+
+| Mask | Observed owner | Evidence |
+| --- | --- | --- |
+| 0x80 | FileMgr count | The native subscriber posts the page pointer and FileMgr consumes it before prepare. |
+| 0x2000 | FileMgr prepare | Both enabled drives lack presence updates. The readiness branch invokes the new owner. |
+| 0x100000 | Peer rendezvous | The callback pointer at FE0F0754 runs before or after the file queue drains. Withholding it leaves this bit pending. |
+| 0x400 | First client worker | The replay captures the object, event, callback and bit at submission. It then executes the worker with those four arguments. |
+| 0x800 | Second client constructor | The callback executes during construction. The subsequent submission carries a zero callback and mask. |
+
+The first worker ran either before the second constructor or after it returned. Both orders produced one index 3 post. Withholding the first worker or returning no first allocation left `0x400`. A missing second allocation left `0x800`. A missing peer response after late count delivery retained `0x100080`.
+
+### Provider scope
+
+The baseline second stage uses the V44 client service returns. In a separate lookup control the first worker queried keys 2, 4, `0x01010073`, `0x30002` and `0x30032` through the available provider. All five returned 1. The worker reached the next service and eventually its completion under the supplied service returns. The replay leaves that service's interpretation of missing values open. No live property data is exported.
+
+### The later 0x80
+
+Index 3 entered USB registration with a cold driver and reached the task creation service. It also posted event 3 directly to the waiting FileMgr task. The scheduler restored the original FileMgr stack. FileMgr consumed the new message, changed state from 2 to 3 and signaled `0x80` at FE31EC16. The saved sequencer then returned from receive with index **4**. This path depends on completing the earlier stage. When a late count left the first `0x80` pending, the sequencer never reached the sender of event 3.
+
+### V890 validation
+
+Each pass verified 64 menu starts. Twenty-nine cold schedules checked the sequencer inbox and pending mask after each stage. Twelve reached index 4, twelve stopped on stage-two prerequisites and five stopped at the file stage. The menu runs independently checked worker selection. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v890-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v890-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v890-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v890-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_natural_order.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V890 camera checklist
+
+- [x] Replaced the prior flag control with the peer callback before or after FileMgr and checked withheld replies.
+- [x] Followed 0x400 through the submitted worker and 0x800 through the other constructor, then restored FileMgr to complete its later event.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check whether reaching index 4 or revisiting USB registration wakes an already suspended manager.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V880 FileMgr prepare and count delivery
 
 **V871–V880 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v880-camera-checklist) · [8 simulator screenshots](replay/v880-display-observations.md)

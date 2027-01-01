@@ -2338,3 +2338,8 @@ prism-v870-test:
 .PHONY: prism-v880-test
 prism-v880-test:
 	python3 -B phase4/test_startup_stage_file_completion.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V890 File and peer callbacks through index four
+.PHONY: prism-v890-test
+prism-v890-test:
+	python3 -B phase4/test_startup_stage_natural_order.py "$(PRISM_V33_OUT)" "$(ROM)"

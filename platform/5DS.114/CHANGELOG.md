@@ -2534,3 +2534,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V871–880 trace the original count through FileMgr. Delivery before prepare cleared 0x80. Later delivery updated the count while 0x80 stayed pending.
 - Added [offline tests](phase4/README.md#v880-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v880-camera-checklist), progress chart and [eight screenshots](phase4/replay/v880-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V890 File and peer callbacks through index four
+
+- V881–890 join the actual startup callbacks. Twelve of 29 controlled schedules delivered index 4 to the sequencer. The later FileMgr callback required the earlier file wait to clear.
+- Added [offline tests](phase4/README.md#v890-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v890-camera-checklist), progress chart and [eight screenshots](phase4/replay/v890-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
