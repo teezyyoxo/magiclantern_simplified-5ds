@@ -2444,3 +2444,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The deferred visit used the latest resource values. Becoming ready while the message was queued was sufficient. Becoming ready after that visit required another notification in the replay.
 - Added [offline tests](phase4/README.md#v730-validation) with 104 starts per pass. Updated the [checklist](phase4/README.md#v730-camera-checklist), progress chart and [eight screenshots](phase4/replay/v730-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V740 Returning to the sleeping resource worker
+
+- A deferred timer post restored the saved worker directly from interrupt return. The worker processed event 29 and blocked again. The new interval expired without another post.
+- Added [offline tests](phase4/README.md#v740-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v740-camera-checklist), progress chart and [eight screenshots](phase4/replay/v740-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

@@ -2263,3 +2263,8 @@ prism-v720-test:
 .PHONY: prism-v730-test
 prism-v730-test:
 	python3 -B phase4/test_startup_resource_worker_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V740 Returning to the sleeping resource worker
+.PHONY: prism-v740-test
+prism-v740-test:
+	python3 -B phase4/test_startup_resource_power_clock.py "$(PRISM_V33_OUT)" "$(ROM)"
