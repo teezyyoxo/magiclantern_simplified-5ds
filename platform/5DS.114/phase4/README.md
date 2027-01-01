@@ -2,6 +2,53 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V940 Index 4 property delivery
+
+**V931–V940 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v940-camera-checklist) · [8 simulator screenshots](replay/v940-display-observations.md)
+
+**V931–940 run index 4 through its return. Property 0x80030003 kept the subscription at 255. The other three supplied values cleared 0x200000 and queued removal.**
+
+### Who owns the high bit?
+
+The stage starts with `0x209000`. Its third request interrupts the sequencer and wakes the original property worker. The worker accepts one subscriber for `0x80030003`, writes its token and links it in the bucket. The test supplies a four-byte declaration on the worker queue either before that registration or while the subscriber is linked. Both routes deliver the same record pointer exactly once.
+
+| Supplied declaration | Runs | Final mask | Subscriber |
+| --- | ---: | --- | --- |
+| None | 4 | `0x209000` | Linked |
+| 255 | 8 | `0x209000` | Linked |
+| 0, 254 or 256 | 24 | `0x9000` | Removed |
+
+For a value other than 255, the callback posts event 4 for its own token and releases `0x200000`. The property worker consumes the removal, unlinks the node, frees the token and blocks again. The restored sequencer then finishes the index 4 handler. A nonzero return at the first client adds a diagnostic and still reaches registration. Neither remaining request is completed in this batch.
+
+### V940 validation
+
+Each pass verified 64 menu starts. Another 36 cold runs crossed two initial queue positions and two client returns with nine owner cases. Each of two further service requests was checked for its callback and bit. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v940-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v940-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v940-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v940-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_fourth_consumer.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V940 camera checklist
+
+- [x] Save the original property receive frame and check direct handoff, registration and both task restores.
+- [x] Check owner timing, callback arguments, token removal and the remaining mask.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Check both index 4 request producers and compare USB suspension before and after controlled completions.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V930 Drive worker and readiness results
 
 **V921–V930 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v930-camera-checklist) · [8 simulator screenshots](replay/v930-display-observations.md)

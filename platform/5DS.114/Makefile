@@ -2364,3 +2364,8 @@ prism-v920-test:
 .PHONY: prism-v930-test
 prism-v930-test:
 	python3 -B phase4/test_startup_stage_drive_ready.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V940 Index 4 property delivery
+.PHONY: prism-v940-test
+prism-v940-test:
+	python3 -B phase4/test_startup_stage_fourth_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"

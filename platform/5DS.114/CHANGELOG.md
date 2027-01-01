@@ -2564,3 +2564,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V921–930 follow a queued drive request into FileMgr. Both modeled results cleared 0x2000. The error flag distinguished failure, and a held request left the bit pending.
 - Added [offline tests](phase4/README.md#v930-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v930-camera-checklist), progress chart and [eight screenshots](phase4/replay/v930-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V940 Index 4 property delivery
+
+- V931–940 run index 4 through its return. Property 0x80030003 kept the subscription at 255. The other three supplied values cleared 0x200000 and queued removal.
+- Added [offline tests](phase4/README.md#v940-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v940-camera-checklist), progress chart and [eight screenshots](phase4/replay/v940-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
