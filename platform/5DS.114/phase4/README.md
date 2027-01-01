@@ -2,6 +2,55 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V860 Property and FileMgr receive order
+
+**V851–V860 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v860-camera-checklist) · [8 simulator screenshots](replay/v860-display-observations.md)
+
+**V851–860 follow all six startup messages through the two native receive loops. When both workers were ready the scheduler chose the property worker first.**
+
+### Who receives the six messages
+
+This replay retains the messages posted by the index 1 callback. The queue records use the earlier constructor sizes of 512 entries for the property manager and 2,000 for FileMgr. Each worker starts on a separate stack. The scheduler selects a ready task. The receive loop releases each 16-byte envelope, then dispatches the four saved arguments. The replay checks the object, event, data and length or mask against the original post.
+
+| Ready order supplied | First worker | Second worker |
+| --- | --- | --- |
+| Property then FileMgr | Property, priority 20 | FileMgr, priority 25 |
+| FileMgr then property | Property, priority 20 | FileMgr, priority 25 |
+| FileMgr alone until it blocks | FileMgr | Property after its release |
+
+The four property registrations describe 11, 37, 4 and 6 entries in that order. The two other messages are FileMgr events 0 and 2. The second carries the startup callback and `0x2000`. A separate callback for `0x80` is still installed on the file object.
+
+Each handler returns through a checked service boundary for this comparison. With no handler side effects, the pending mask stayed at `0x102080` or `0x2080` depending on the supplied earlier flag. The sequencer received no index 2. The next test runs the property registration bodies to identify their own posts.
+
+### V860 validation
+
+Each pass verified 64 menu starts. Twelve cases crossed storage results 1 and 2, both earlier completion states and three worker availability orders. Each case checked all six envelope releases, callback arguments, queue depths and final blocked receives. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v860-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v860-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v860-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v860-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_service_fifo.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V860 camera checklist
+
+- [x] Followed the six original envelopes from the resource timer and index 1 through dequeue and release.
+- [x] Checked both ready-list insertion orders and a delayed property worker. All queues drained in FIFO order and both workers returned to waiting.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Execute the registration handlers and follow the property defaults into the FileMgr queue.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V850 Stage registration and independent USB recovery
 
 **V841–V850 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v850-camera-checklist) · [8 simulator screenshots](replay/v850-display-observations.md)

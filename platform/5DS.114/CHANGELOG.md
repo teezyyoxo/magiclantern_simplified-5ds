@@ -2516,3 +2516,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V841–850 follow startup through USB registration. A late command 2 woke the driver worker in all 40 schedules. The manager stayed suspended until an explicit resume.
 - Added [offline tests](phase4/README.md#v850-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v850-camera-checklist), progress chart and [eight screenshots](phase4/replay/v850-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V860 Property and FileMgr receive order
+
+- V851–860 follow all six startup messages through the two native receive loops. When both workers were ready the scheduler chose the property worker first.
+- Added [offline tests](phase4/README.md#v860-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v860-camera-checklist), progress chart and [eight screenshots](phase4/replay/v860-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

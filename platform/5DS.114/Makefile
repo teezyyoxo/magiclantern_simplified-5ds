@@ -2323,3 +2323,8 @@ prism-v840-test:
 .PHONY: prism-v850-test
 prism-v850-test:
 	python3 -B phase4/test_startup_stage_usb_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V860 Property and FileMgr receive order
+.PHONY: prism-v860-test
+prism-v860-test:
+	python3 -B phase4/test_startup_stage_service_fifo.py "$(PRISM_V33_OUT)" "$(ROM)"
