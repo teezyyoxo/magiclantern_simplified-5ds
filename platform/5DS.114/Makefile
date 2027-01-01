@@ -2395,3 +2395,9 @@ prism-v980-test:
 .PHONY: prism-v990-test
 prism-v990-test:
 	python3 -B phase4/test_startup_stage_peer_clock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1000 Sequencer return and independent USB recovery
+.PHONY: prism-v1000-test
+prism-v1000-test:
+	python3 -B phase4/test_startup_stage_fifth_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_stage_retired_clock.py "$(PRISM_V33_OUT)" "$(ROM)"

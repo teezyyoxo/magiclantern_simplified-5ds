@@ -2600,3 +2600,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V981–990 put the blocked sender and resource worker on one clock. Both orders at 110 ms completed the peer bit. With the signal omitted the original request remained active through 330 ms.
 - Added [offline tests](phase4/README.md#v990-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v990-camera-checklist), progress chart and [eight screenshots](phase4/replay/v990-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1000 Sequencer return and independent USB recovery
+
+- V991–1000 follow all six entries through the sequencer return. Startup returned in 16 of 24 schedules. USB stayed suspended in those 24 and in 12 more runs with ten additional simulated seconds.
+- Added [offline tests](phase4/README.md#v1000-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1000-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1000-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

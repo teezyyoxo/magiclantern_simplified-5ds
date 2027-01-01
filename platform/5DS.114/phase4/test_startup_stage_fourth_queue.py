@@ -6,6 +6,7 @@ import sys
 from unicorn import UC_HOOK_CODE
 from unicorn.arm_const import UC_ARM_REG_LR, UC_ARM_REG_SP
 
+from test_startup_stage_consumer import STACK_TOP
 from test_services import REGS, STACK, STOP
 from test_startup_stage_fourth_consumer import (ALLOC, CALL, COMPLETE, CONSUMER, CURRENT, END,
                                                 MATCH, Replay, SEQ, SWITCH, arrival, body, bulk,
@@ -76,7 +77,13 @@ def trial(r, value=0, position=0, stage=None):
         r.cpu.context_restore(saved)
         before ^= 0x8000
         v.require(before == r.load(SEQ+32) == 0x1000, "client is last")
+    # The ready-list helper borrows the generic service stack. Retain the
+    # live sequencer frame across that harness call, including its return.
+    saved = r.cpu.context_save()
     append(r, TASK, 25)
+    r.cpu.context_restore(saved)
+    v.require(r.cpu.reg_read(UC_ARM_REG_SP) == STACK_TOP-24
+              and r.load(STACK_TOP-4) == STOP+1, "live sequencer frame")
     until(r, END+1, SWITCH)
     v.require(r.load(CURRENT) == TASK and r.load(inbox) == CONSUMER, "worker turn")
     sp = r.cpu.reg_read(UC_ARM_REG_SP)
@@ -106,6 +113,7 @@ def trial(r, value=0, position=0, stage=None):
     else:
         v.require(r.load(CURRENT) == CONSUMER and not r.load(inbox), "client woke startup")
         until(r, SWITCH+1, 0xfe0fce98)
+        v.require(r.cpu.reg_read(UC_ARM_REG_SP) == STACK_TOP-24, "restored sequencer frame")
         v.require(not r.cpu.reg_read(REGS[0]) and r.load(r.cpu.reg_read(UC_ARM_REG_SP)+4) == 5
                   and r.load(inbox+16) == 10 and not wake, "received index five without USB wake")
         check_usb(r)

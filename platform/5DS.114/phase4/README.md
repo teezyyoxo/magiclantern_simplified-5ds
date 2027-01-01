@@ -2,6 +2,89 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1000 Sequencer return and independent USB recovery
+
+**V991–V1000 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1000-camera-checklist) · [8 simulator screenshots](replay/v1000-display-observations.md)
+
+**V991–1000 follow all six entries through the sequencer return. Startup returned in 16 of 24 schedules. USB stayed suspended in those 24 and in 12 more runs with ten additional simulated seconds.**
+
+### Can startup finish while USB is suspended?
+
+![Sequencer and USB outcomes through task return and ten additional simulated seconds](v1000-resource-timing.svg)
+
+**Yes, in the replay.** The shared scheduler keeps the USB manager suspended while the sender waits for its peer and the resource worker wakes. The sender has its own semaphore in the live table. The test tracks both client services, the terminal handler, the sequencer return, the USB request builder and the resume entry.
+
+| Controlled input at each of four USB suspension points | Sequencer outcome | Runs |
+| --- | --- | ---: |
+| Peer after setup, before FileMgr drains at 110 ms | Returned | 4 |
+| Peer after another 220 ms, optional property enabled | Returned | 4 |
+| Missing peer through 330 ms | Index 1 retains `0x100000` | 4 |
+| Second resource result and paired diagnostic returns | Returned | 4 |
+| Power acknowledgement before expiry | Returned | 4 |
+| Index 4 property remains 255 | Index 4 retains `0x200000` | 4 |
+
+The four USB starting points cover the header, receive, first and last transfer cases. All completed paths run the original worker state setter and four callback stores before the client reply. The last handler sends one through the owner of `0x80010000`. The harness reaches the task return address and models retirement by removing the finished task from its single-entry ready row. The kernel selects idle. Eleven more ten-millisecond interrupts run before the first observation ends.
+
+### Longer observation and positive control
+
+The companion test delays the explicit resume for 1,000 additional ticks in each of twelve fresh runs. It checks the manager, waiting USB worker, driver queue, timer and scheduler at every tick. With a missing peer it also checks the original request and waiter.
+
+| Repeated profile | Simulated start | Simulated end | Runs |
+| --- | ---: | ---: | ---: |
+| Late peer | 45,340 ms | 55,340 ms | 4 |
+| Missing peer | 45,230 ms | 55,230 ms | 4 |
+| Power acknowledged | 45,110 ms | 55,110 ms | 4 |
+
+No tracked command builder or independent resume ran during the observation windows. The separate positive control selected the manager in all 36 runs. These are controlled schedules. They cannot establish how often each occurs on a camera or rule out a later independent wake.
+
+### Replay correction and regression review
+
+The ready-list helper temporarily uses a generic service stack. Earlier queued-client checks could receive index 5 on that stack without verifying the original task return address. Continuing through the return exposed the mismatch. V1000 preserves the sequencer registers around the helper and checks the original stack before blocking and after wake-up. The correction is in `test_startup_stage_fourth_queue.py` and `test_startup_stage_client_setup.py`.
+
+All ten V950 queued cases, 24 V970 cases and eight V980 cases reproduced their earlier results with the stronger frame checks. The 42 regression cases are separate from the new matrix. Only the corrected replay supports the combined task-return finding.
+
+### V951–1000 review
+
+| Batch and gallery | Reproduced offline | Remaining question |
+| --- | --- | --- |
+| [V960](replay/v960-display-observations.md) | The owner and subscriber exchange zero then one. The sequencer returns. | OS retirement and device effects |
+| [V970](replay/v970-display-observations.md) | Both services finish before `0x1000`. Registered callbacks need not fire first. | Natural worker availability |
+| [V980](replay/v980-display-observations.md) | Repeated notices depend on the current state. Command 10 does not repeat the startup reply. | What changes the state and when the notice is produced |
+| [V990](replay/v990-display-observations.md) | Both orders at the resource deadline release the peer bit. | Physical notification time and peer retries |
+| [V1000](replay/v1000-display-observations.md) | Startup can finish without an independent USB wake. | Real recovery and the command 2 sender |
+
+Across the five batches each comparison pass covered 320 menu starts and 98 additional cases. The 40 open checklist items still include the hardware and recovery questions. Camera testing remains on hold.
+
+### V1000 validation
+
+Each pass verified 64 menu starts. Each main pass also checked 24 integrated schedules. The companion test repeated 12 schedules with 1,000 more timer interrupts each. An independent comparison checked every expected outcome and screenshot hash. The host suite passed 20 tests and its separate offline headless import passed. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1000-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1000-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1000-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1000-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_fifth_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_stage_retired_clock.py build/prism-v33 "$ROM"
+```
+
+### V1000 camera checklist
+
+- [x] Verify the shared peer wait, four client registrations and terminal property delivery across four USB suspension points.
+- [x] Check task return, extended idle interrupts, blocked peer controls and a separate explicit resume.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the OS task exit path, the sources of USB30Drv command 2 and the real producer of the peer reply. Check independent recovery after task retirement.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V990 Peer wait across the resource timer
 
 **V981–V990 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v990-camera-checklist) · [8 simulator screenshots](replay/v990-display-observations.md)

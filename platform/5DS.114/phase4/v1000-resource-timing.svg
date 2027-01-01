@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="652" viewBox="0 0 1120 652" role="img" aria-labelledby="title desc">
+<title id="title">Can startup finish while USB is suspended?</title>
+<desc id="desc">Startup returned in 16 of 24 controlled schedules. Four waited for the peer and four for a property. Twelve additional replays ran 1,000 extra timer interrupts each. The USB manager stayed suspended in every observation until an explicit resume.</desc>
+<rect width="1120" height="652" rx="16" fill="#0e1c2c"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f5f9ff">
+<text x="36" y="49" font-size="29" font-weight="700">Can startup finish while USB is suspended?</text>
+<text x="1084" y="47" font-size="16" font-weight="600" fill="#73ecd6" text-anchor="end">5DS.114  /  V1000  /  OFFLINE</text>
+<text x="36" y="85" fill="#c1d5eb" font-size="19">Yes. Following the last property update, the sequencer returned and USB remained suspended.</text>
+<g transform="translate(36,109)">
+<rect fill="#1b3047" width="250" height="114" rx="10"/>
+<text x="15" y="29" font-weight="600" font-size="17"><tspan fill="#74e9d3">01</tspan><tspan dx="12">Peer response</tspan></text>
+<text x="15" y="65" fill="#f5f9ff" font-family="Consolas, monospace" font-size="23">0x100000</text>
+<text x="15" y="95" font-size="16" fill="#c1d5eb">Sender wakes</text></g>
+<g transform="translate(302,109)">
+<rect fill="#1b3047" width="250" height="114" rx="10"/>
+<text x="15" y="29" font-weight="600" font-size="17"><tspan fill="#74e9d3">02</tspan><tspan dx="12">Client reply</tspan></text>
+<text x="15" y="65" fill="#f5f9ff" font-family="Consolas, monospace" font-size="23">0x1000</text>
+<text x="15" y="95" font-size="16" fill="#c1d5eb">Four callbacks installed</text></g>
+<g transform="translate(568,109)">
+<rect fill="#1b3047" width="250" height="114" rx="10"/>
+<text x="15" y="29" font-weight="600" font-size="17"><tspan fill="#74e9d3">03</tspan><tspan dx="12">Index 5</tspan></text>
+<text x="15" y="65" fill="#f5f9ff" font-family="Consolas, monospace" font-size="23">0x80010000</text>
+<text x="15" y="95" font-size="16" fill="#c1d5eb">Property value becomes 1</text></g>
+<g transform="translate(834,109)">
+<rect fill="#1b3047" width="250" height="114" rx="10"/>
+<text x="15" y="29" font-weight="600" font-size="17"><tspan fill="#74e9d3">04</tspan><tspan dx="12">Task return</tspan></text>
+<text x="15" y="65" fill="#f5f9ff" font-family="Consolas, monospace" font-size="23">6 of 6</text>
+<text x="15" y="95" font-size="16" fill="#c1d5eb">Sequencer exits</text></g>
+<g font-size="17" font-weight="600">
+<text x="36" y="261">24 startup schedules</text>
+<text x="1084" y="261" text-anchor="end" fill="#c1d5eb">4 USB suspension points × 6 input profiles</text>
+<rect x="36" y="279" width="696" height="36" rx="6" fill="#6fe1c9"/>
+<rect x="737" y="279" width="171" height="36" rx="6" fill="#a6c8fc"/>
+<rect x="913" y="279" width="171" height="36" rx="6" fill="#ffd28c"/>
+<g fill="#122437" text-anchor="middle"><text x="384" y="303">16 returned</text><text x="822" y="303">4 peer waits</text><text x="999" y="303">4 property waits</text></g>
+</g>
+<text x="36" y="359" font-size="20" font-weight="700">12 additional runs with 10 more seconds on the simulated clock</text>
+<rect x="36" y="377" width="1048" height="154" fill="#192d43" rx="12"/>
+<g font-size="14" font-weight="700" fill="#a4c7e5">
+<text x="55" y="404">INPUT</text><text x="304" y="404">SEQUENCER</text><text x="550" y="404">START</text><text x="710" y="404">END</text><text x="864" y="404">USB MANAGER</text></g>
+<g transform="translate(0,437)" font-size="17">
+<path d="M55 -23 H1065" stroke="#2c455d"/>
+<text x="55">Late peer</text><text x="304">Returned</text><text x="550">45.340 s</text><text x="710">55.340 s</text>
+<text x="864" fill="#ffda9f">Suspended</text></g>
+<g transform="translate(0,473)" font-size="17">
+<path d="M55 -23 H1065" stroke="#2c455d"/>
+<text x="55">Missing peer</text><text x="304">Waiting at index 1</text><text x="550">45.230 s</text><text x="710">55.230 s</text>
+<text x="864" fill="#ffda9f">Suspended</text></g>
+<g transform="translate(0,509)" font-size="17">
+<path d="M55 -23 H1065" stroke="#2c455d"/>
+<text x="55">Power acknowledged</text><text x="304">Returned</text><text x="550">45.110 s</text><text x="710">55.110 s</text>
+<text x="864" fill="#ffda9f">Suspended</text></g>
+<text x="36" y="574" font-size="22" font-weight="700" fill="#ffd18c">Only the explicit resume control selected the USB manager.</text>
+<text x="36" y="606" fill="#c5d6e9" font-size="17">Each extended run checks 1,000 additional timer interrupts. No independent USB wake was observed.</text>
+<text x="36" y="632" fill="#c5d6e9" font-size="17">Task retirement, device responses and peer arrival were modeled. Physical recovery remains unverified.</text>
+</g></svg>
