@@ -2,6 +2,78 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V950 Index 4 completion and USB recovery
+
+**V941–V950 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v950-camera-checklist) · [8 simulator screenshots](replay/v950-display-observations.md)
+
+**V941–950 trace all three index 4 bits. Startup received index 5 in 8 of 44 USB schedules and all four extra queued worker runs. The USB manager stayed suspended in all 48 observations.**
+
+### What actually releases index 4?
+
+![Index 4 waits for three replies and USB remains suspended](v950-resource-timing.svg)
+
+The consumer installs `0x209000` and runs the handler through its return. The property worker can clear `0x200000`. The other two clients use the same completion function with different arguments.
+
+| Request | Evidence from the replay | Bit |
+| --- | --- | --- |
+| Property `0x80030003` | A value other than 255 posts removal and completes the subscriber. With 255, both other clients can finish and the property bit remains. | `0x200000` |
+| GUI initialization | The producer sends a type 5 event. The GUI receives it, looks up its handler and copies the 12-byte payload before release. The test supplies the intervening initialization and runs the callback tail. | `0x8000` |
+| Client command 0 | The producer retains a 24-byte request. The separate queue test checks the same pointer and length on receipt, the selected action and the callback arguments. | `0x1000` |
+
+### Startup and USB can move separately
+
+The main comparison crosses four USB suspension points with eleven input profiles. It includes the power acknowledgement, a reported client error, both drive outcomes, missing and earlier property values, and both client reply orders. In 36 runs, the sequencer blocked and the kernel selected idle. In eight runs, the consumer received index 5. Neither path called the tracked USB builder or resume routine. The live driver and waiting USB worker were preserved.
+
+A separate explicit resume made the manager selectable in all 44 controls. With the consumer asleep it was selected immediately. With the consumer active it joined behind the equal-priority task. The check ends at receipt of index 5, before its handler runs.
+
+### Checking the client without a supplied callback
+
+The extra test runs setup, task registration, the command send, queue receive and action dispatch. It supplies the task allocation, state machine allocation and two services before the indirect call. The worker reads the bit, pointer and value 14 from the retained request and calls the startup function. Six isolated runs left `0x208000` with a missing or 255 property and `0x8000` with value zero. The GUI was still pending in those six.
+
+In four more runs the GUI replied first and the sequencer slept with only `0x1000` outstanding. The worker delivered the final callback, returned to its empty queue and restored the waiting sequencer. All four received index 5 with USB still suspended. These four stop before any explicit resume.
+
+### V901–950 review
+
+| Batch and screenshots | Result | Still open |
+| --- | --- | --- |
+| [V910](replay/v910-display-observations.md) | A signal credit or a later wake lets the original sender run its callback. | Physical arrival time and retry behavior |
+| [V920](replay/v920-display-observations.md) | The recorded page feeds FileMgr. Late defaults still leave `0x80`. | Natural dispatch order and live key 2 |
+| [V930](replay/v930-display-observations.md) | A drive error and a successful result both release the stage. | Actual media usability and error recovery |
+| [V940](replay/v940-display-observations.md) | The same subscriber handles earlier and later owner declarations. | Source and timing of the live value |
+| [V950](replay/v950-display-observations.md) | Startup can reach index 5 while USB remains suspended. | Independent USB recovery and the next handler |
+
+Across the five batches each comparison pass covered 320 menu starts and 147 additional cases. Counts describe a chosen test matrix. The checklist still has 40 open items because the offline runs do not establish real timing or camera readiness.
+
+### V950 validation
+
+Each pass verified 64 menu starts. Another 44 shared USB schedules and ten queued worker runs passed per pass. The latter comprise six isolated cases and four more USB schedules. Prism passed 20 host tests and the separate offline headless import. The V900 regression log matched the earlier baseline. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v950-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v950-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v950-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v950-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_fourth_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_stage_fourth_queue.py build/prism-v33 "$ROM"
+```
+
+### V950 camera checklist
+
+- [x] Run both index 4 request producers and check the property, GUI and client bits separately.
+- [x] Restore the sequencer after the queued client reply and check USB state at index 5.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the index 5 handler and the two operations immediately before the 0x1000 reply. Check the live property owner and independent USB recovery.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V940 Index 4 property delivery
 
 **V931–V940 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v940-camera-checklist) · [8 simulator screenshots](replay/v940-display-observations.md)

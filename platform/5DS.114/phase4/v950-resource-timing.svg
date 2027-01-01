@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="652" viewBox="0 0 1120 652" role="img" aria-labelledby="title desc">
+<title id="title">What lets startup advance from index 4?</title>
+<desc id="desc">Three independent bits must clear. Eight of 44 controlled schedules reached index 5. Four more queued worker tests also reached index 5. All 48 kept USB suspended until the observation ended or a separate explicit resume.</desc>
+<rect width="1120" height="652" rx="16" fill="#101c2b"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f5f9ff">
+<text x="36" y="50" font-size="30" font-weight="700">What lets startup advance from index 4?</text>
+<text x="1084" y="47" font-size="16" font-weight="600" fill="#73ecd6" text-anchor="end">5DS.114  /  V950  /  OFFLINE</text>
+<text x="36" y="86" fill="#bcd0e7" font-size="19">The sequencer waits for three replies. Each one clears a different part of the initial mask 0x209000.</text>
+<g transform="translate(36,112)">
+<rect fill="#1a3047" width="340" height="88" rx="10"/>
+<text x="18" y="32" fill="#7fead9" font-weight="700" font-size="16">PROPERTY</text>
+<text x="320" y="32" fill="#fff" font-family="Consolas, monospace" font-size="20" text-anchor="end">0x200000</text>
+<text x="18" y="65" font-size="18">Value other than 255</text></g>
+<g transform="translate(390,112)">
+<rect fill="#1a3047" width="340" height="88" rx="10"/>
+<text x="18" y="32" fill="#7fead9" font-weight="700" font-size="16">GUI</text>
+<text x="320" y="32" fill="#fff" font-family="Consolas, monospace" font-size="20" text-anchor="end">0x8000</text>
+<text x="18" y="65" font-size="18">Type 5 event</text></g>
+<g transform="translate(744,112)">
+<rect fill="#1a3047" width="340" height="88" rx="10"/>
+<text x="18" y="32" fill="#7fead9" font-weight="700" font-size="16">CLIENT</text>
+<text x="320" y="32" fill="#fff" font-family="Consolas, monospace" font-size="20" text-anchor="end">0x1000</text>
+<text x="18" y="65" font-size="18">Command 0 in the worker queue</text></g>
+<rect x="36" y="222" width="1048" height="310" fill="#182b40" rx="12"/>
+<g font-size="15" font-weight="700" fill="#9dbcd6">
+<text x="56" y="252">INPUTS</text><text x="342" y="252">BITS LEFT</text><text x="535" y="252">RUNS OUT OF 44</text><text x="866" y="252">STARTUP</text>
+</g>
+<g transform="translate(0,292)" font-size="18">
+<path d="M55 -26 H1063" stroke="#2b435d"/>
+<text x="56">No owner</text><text x="342" font-family="Consolas, monospace">0x209000</text>
+<rect x="535" y="-13" width="216" height="12" rx="5" fill="#304862"/>
+<rect x="535" y="-13" width="43.2" height="12" rx="5" fill="#91bdfb"/>
+<text x="800" text-anchor="end">4</text>
+<text x="866" fill="#c4d7f1">At index 4</text></g>
+<g transform="translate(0,334)" font-size="18">
+<path d="M55 -26 H1063" stroke="#2b435d"/>
+<text x="56">255 and both replies</text><text x="342" font-family="Consolas, monospace">0x200000</text>
+<rect x="535" y="-13" width="216" height="12" rx="5" fill="#304862"/>
+<rect x="535" y="-13" width="43.2" height="12" rx="5" fill="#91bdfb"/>
+<text x="800" text-anchor="end">4</text>
+<text x="866" fill="#c4d7f1">At index 4</text></g>
+<g transform="translate(0,376)" font-size="18">
+<path d="M55 -26 H1063" stroke="#2b435d"/>
+<text x="56">Property alone</text><text x="342" font-family="Consolas, monospace">0x009000</text>
+<rect x="535" y="-13" width="216" height="12" rx="5" fill="#304862"/>
+<rect x="535" y="-13" width="216" height="12" rx="5" fill="#91bdfb"/>
+<text x="800" text-anchor="end">20</text>
+<text x="866" fill="#c4d7f1">At index 4</text></g>
+<g transform="translate(0,418)" font-size="18">
+<path d="M55 -26 H1063" stroke="#2b435d"/>
+<text x="56">Property + GUI</text><text x="342" font-family="Consolas, monospace">0x001000</text>
+<rect x="535" y="-13" width="216" height="12" rx="5" fill="#304862"/>
+<rect x="535" y="-13" width="43.2" height="12" rx="5" fill="#91bdfb"/>
+<text x="800" text-anchor="end">4</text>
+<text x="866" fill="#c4d7f1">At index 4</text></g>
+<g transform="translate(0,460)" font-size="18">
+<path d="M55 -26 H1063" stroke="#2b435d"/>
+<text x="56">Property + client</text><text x="342" font-family="Consolas, monospace">0x008000</text>
+<rect x="535" y="-13" width="216" height="12" rx="5" fill="#304862"/>
+<rect x="535" y="-13" width="43.2" height="12" rx="5" fill="#91bdfb"/>
+<text x="800" text-anchor="end">4</text>
+<text x="866" fill="#c4d7f1">At index 4</text></g>
+<g transform="translate(0,502)" font-size="18">
+<path d="M55 -26 H1063" stroke="#2b435d"/>
+<text x="56">All three</text><text x="342" font-family="Consolas, monospace">0x000000</text>
+<rect x="535" y="-13" width="216" height="12" rx="5" fill="#304862"/>
+<rect x="535" y="-13" width="86.4" height="12" rx="5" fill="#7fead9"/>
+<text x="800" text-anchor="end">8</text>
+<text x="866" fill="#7fead9">Received index 5</text></g>
+<text x="36" y="575" font-size="23" font-weight="700" fill="#ffd18c">USB stayed suspended in all 44 runs and all four additional worker runs.</text>
+<text x="36" y="607" fill="#c5d6e9" font-size="17">The four additional runs used the queued client callback. All four received index 5.</text>
+<text x="36" y="632" fill="#c5d6e9" font-size="17">Inputs and task turns were controlled. These counts do not measure how often a camera follows each path.</text>
+</g></svg>

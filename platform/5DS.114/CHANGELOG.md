@@ -2570,3 +2570,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V931–940 run index 4 through its return. Property 0x80030003 kept the subscription at 255. The other three supplied values cleared 0x200000 and queued removal.
 - Added [offline tests](phase4/README.md#v940-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v940-camera-checklist), progress chart and [eight screenshots](phase4/replay/v940-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V950 Index 4 completion and USB recovery
+
+- V941–950 trace all three index 4 bits. Startup received index 5 in 8 of 44 USB schedules and all four extra queued worker runs. The USB manager stayed suspended in all 48 observations.
+- Added [offline tests](phase4/README.md#v950-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v950-camera-checklist), progress chart and [eight screenshots](phase4/replay/v950-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
