@@ -2468,3 +2468,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V761–770 identify a storage property as a second entry into the resource timer gate.
 - Added [offline tests](phase4/README.md#v770-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v770-camera-checklist), progress chart and [eight screenshots](phase4/replay/v770-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V780 One peer packet and a storage correction
+
+- V771–780 complete the resource step on a delivered storage property without a second peer notification.
+- Added [offline tests](phase4/README.md#v780-validation) with 106 starts per pass. Updated the [checklist](phase4/README.md#v780-camera-checklist), progress chart and [eight screenshots](phase4/replay/v780-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

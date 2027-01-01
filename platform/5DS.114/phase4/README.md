@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V780 One peer packet and a storage correction
+
+**V771–V780 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v780-camera-checklist) · [8 simulator screenshots](replay/v780-display-observations.md)
+
+**V771–780 complete the resource step on a delivered storage property without a second peer notification.**
+
+### One packet is sufficient with a delivered storage update
+
+The primary accepts one four-word peer frame, acknowledges it once and samples 6. Storage slot 0 is still waiting, so the first calculation leaves `0x200` pending. The next input is an event 17 envelope, dispatched through the worker's own state table. No second peer packet enters the test.
+
+| Storage delivery | Worker behavior | Resource result |
+| --- | --- | --- |
+| Slot 0 becomes ready at 0, 50 or 100 ms | Timer queues event 29 at 110 ms. Only dequeuing it runs the calculation. | One release |
+| Slot 0 becomes ready after the tick at 110 ms or at 160 ms | The property action uses the open gate directly. | One release |
+| Duplicate while the first interval is closed | Both updates share one deferred calculation. | One release |
+| Duplicate after a quiet expiry | The first update releases. The second schedules one more calculation 110 ms later. | No duplicate release or publication |
+| Only slot 1 changes, or slot 0 stays zero | Recalculation still runs. | Pending until a slot 0 correction |
+| No update for 330 ms | First expiry is quiet. | Pending until the supplied update at 330 ms |
+
+The released path publishes properties 3, 4, 5, 1 and 0 with values 18, unknown, unknown, 8 and 18. The second and third storage entries are modeled as unavailable. Every negative case checks the untouched callback and absence of publications **before** supplying the successful correction. Every run then finishes the enclosing startup and checks the display.
+
+### What changed since V750
+
+A direct write to a readiness word after an idle expiry provided no wake-up. A delivered event does provide one. The peer retry question is therefore no longer required to explain progress in this schedule. The remaining question is whether the real property arrives while this stage owns the callback.
+
+### V780 validation
+
+Each pass verified 64 menu starts and 42 worker starts. 42 additional startups used both heaps. Twenty single or duplicate deliveries, twenty wrong-slot or zero controls and two silent runs checked the callback before any correction. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v780-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v780-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v780-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v780-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_publication.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V780 camera checklist
+
+- [x] Confirmed a single peer frame plus event 17 can release the resource bit before or after a quiet timer expiry.
+- [x] The active slot releases once. Updating another slot, keeping the word zero or waiting through three intervals retains the callback until a correction arrives.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the real calculation and sequencer on a restored worker stack using FileMgr outputs.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V770 Storage properties request resource work
 
 **V761–V770 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v770-camera-checklist) · [8 simulator screenshots](replay/v770-display-observations.md)

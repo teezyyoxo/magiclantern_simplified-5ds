@@ -2283,3 +2283,8 @@ prism-v760-test:
 .PHONY: prism-v770-test
 prism-v770-test:
 	python3 -B phase4/test_startup_resource_ready_gate.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V780 One peer packet and a storage correction
+.PHONY: prism-v780-test
+prism-v780-test:
+	python3 -B phase4/test_startup_resource_publication.py "$(PRISM_V33_OUT)" "$(ROM)"
