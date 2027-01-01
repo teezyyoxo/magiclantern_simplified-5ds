@@ -2333,3 +2333,8 @@ prism-v860-test:
 .PHONY: prism-v870-test
 prism-v870-test:
 	python3 -B phase4/test_startup_stage_property_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V880 FileMgr prepare and count delivery
+.PHONY: prism-v880-test
+prism-v880-test:
+	python3 -B phase4/test_startup_stage_file_completion.py "$(PRISM_V33_OUT)" "$(ROM)"

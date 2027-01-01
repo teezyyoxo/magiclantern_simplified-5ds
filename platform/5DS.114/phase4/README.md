@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V880 FileMgr prepare and count delivery
+
+**V871–V880 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v880-camera-checklist) · [8 simulator screenshots](replay/v880-display-observations.md)
+
+**V871–880 trace the original count through FileMgr. Delivery before prepare cleared 0x80. Later delivery updated the count while 0x80 stayed pending.**
+
+### Does the order of the original posts matter?
+
+We paused index 1 at three boundaries, let the property worker drain its registrations, then finished posting. FileMgr consumed the resulting single FIFO on its own stack. Each receive checked the original envelope and value pointer before entering the state machine.
+
+| Property worker turn | First messages in the file queue | Callback masks in order | Pending with earlier flag clear | Pending with earlier flag set |
+| --- | --- | --- | --- | --- |
+| Before event 0 | Defaults, 0, 2 | 0x80 then 0x2000 | 0x100000 | 0 |
+| Between events 0 and 2 | 0, defaults, 2 | 0x80 then 0x2000 | 0x100000 | 0 |
+| After event 2 | 0, 2, defaults | 0x2000 | 0x100080 | 0x80 |
+
+The count handler read the stored value from the selected candidate page in all three orders. While FileMgr was in state 0 it called the original completion and cleared its callback slot. Prepare installed the new `0x2000` owner. With no presence updates the readiness test completed the prepare request and entered state 2. A subsequent count still updated the field but did not call the original owner. The late mode action reached a modeled correction request. No correction delivery was supplied.
+
+Twelve of the 36 main schedules posted index 2. All twelve had an earlier completion and a count before prepare. The additional key 2 control changed the queue length by one and preserved the observed outcome.
+
+### Drive initialization matters
+
+The three words at `0x4588` precede the six-row startup table. The test restores them from the primary initialized data. FileMgr copied **1, 1, 0** to the three drive records. With both enabled drives absent, prepare requested two status updates. In a separate all-zero control it skipped both updates. The callback masks matched for all three tested orders. Earlier transport-only checks did not run this decision.
+
+### V880 validation
+
+Each pass verified 64 menu starts. Thirty-six cold runs varied three candidate pages, three scheduling points, the earlier flag and the second provider. Three additional runs disabled all drive entries. The menu comparison used the delayed property worker transport control. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v880-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v880-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v880-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v880-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_file_completion.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V880 camera checklist
+
+- [x] Ran the FileMgr event loop with the original queued pointers from property registration.
+- [x] Checked both callback sites, the remaining mask and the actual index 2 queue depth with and without the earlier completion flag.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the peer callback and both stage-two clients through the later FileMgr event 3.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V870 Registration delivery and FileMgr defaults
 
 **V861–V870 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v870-camera-checklist) · [8 simulator screenshots](replay/v870-display-observations.md)
