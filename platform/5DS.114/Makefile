@@ -2303,3 +2303,8 @@ prism-v800-test:
 .PHONY: prism-v810-test
 prism-v810-test:
 	python3 -B phase4/test_startup_stage_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V820 Blocked stage consumer and FileMgr delivery
+.PHONY: prism-v820-test
+prism-v820-test:
+	python3 -B phase4/test_startup_stage_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
