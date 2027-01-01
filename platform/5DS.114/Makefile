@@ -2233,3 +2233,8 @@ prism-v660-test:
 .PHONY: prism-v670-test
 prism-v670-test:
 	python3 -B phase4/test_startup_ipc_receive_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V680 Paired command delivery and the power task
+.PHONY: prism-v680-test
+prism-v680-test:
+	python3 -B phase4/test_startup_ipc_paired_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"

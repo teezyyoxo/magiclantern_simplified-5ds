@@ -2,6 +2,61 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V680 Paired command delivery and the power task
+
+**V671–V680 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v680-camera-checklist) · [8 simulator screenshots](replay/v680-display-observations.md)
+
+**The sender woke when a receiver write triggered the simulated interrupt. With the link disconnected it timed out even after a successful callback. Neither outcome reopened USB.**
+
+### What can the receiver explain?
+
+The sender transmitted `0x0100180F` and wrote `0x100` to its notification register. After USB released its lock, the replay copied the transmitted word into an independent instance running the other role. This keeps the command, the output signal and the callback result separately observable.
+
+For each connected run the test supplied interrupt `0x8A` synchronously at one selected output write. The sender had reached the last scheduler check at 45,004 ms before its supplied 45,005 ms deadline. The handler returned directly to the saved sender frame. The disconnected control delivered the same packet without supplying an interrupt.
+
+| Receiver condition | No connection | First write triggers interrupt | Second write triggers interrupt |
+| --- | --- | --- | --- |
+| Input clear, missing command | Timeout | Success | Success |
+| Input clear, exact callback supplied | Timeout | Success | Success |
+| Input high for 31 reads | Timeout | Success | Timeout |
+
+Only the first write occurred before the held-input assertion. That case separates the two possible signal models. A successful application callback alone could not release the sender in the disconnected control.
+
+### What remained blocked?
+
+For each of the four transfer positions, five schedules returned the channel and four timed out. After success the replay parked the returned task. On timeout the assertion path suspended it with the channel still held. At the 300-second scheduler check, the USB manager remained suspended, the USB client remained queued, the lock was free and one USB completion remained pending. The replay observed no reboot request at the monitored sites.
+
+The test establishes the consequences of each connection. It cannot select the physical connection or show that either interrupt arrives naturally before timeout.
+
+### V680 validation
+
+Each pass verified 64 menu starts. Each menu supplied a connection on the second output write. The separate matrix covered 36 paired runs per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v680-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v680-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v680-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v680-test ROM="$ROM"
+python3 -B phase4/test_startup_ipc_paired_delivery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V680 camera checklist
+
+- [x] Pair the transmitted word with a second receiver and exercise both candidate writes.
+- [x] Test a held input, an exact application match and a disconnected control at four transfer positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Replace the supplied wait timestamp with the firmware clock and verify the actual alarm boundary.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V670 Exact command lookup and the extra registry check
 
 **V661–V670 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v670-camera-checklist) · [8 simulator screenshots](replay/v670-display-observations.md)
