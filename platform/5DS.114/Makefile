@@ -2349,3 +2349,8 @@ prism-v890-test:
 prism-v900-test:
 	python3 -B phase4/test_startup_stage_service_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_stage_preemption.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V910 Peer response and startup timing
+.PHONY: prism-v910-test
+prism-v910-test:
+	python3 -B phase4/test_startup_stage_peer_response.py "$(PRISM_V33_OUT)" "$(ROM)"

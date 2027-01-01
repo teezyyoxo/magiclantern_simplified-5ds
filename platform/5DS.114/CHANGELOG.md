@@ -2546,3 +2546,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V891–900 follow four property worker wakes and both FileMgr completions. Startup reached index 4 in 28 of 48 USB schedules. The manager stayed suspended in all 48 until an explicit resume.
 - Added [offline tests](phase4/README.md#v900-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v900-camera-checklist), progress chart and [eight screenshots](phase4/replay/v900-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V910 Peer response and startup timing
+
+- V901–910 follow the outgoing 0x480A request to its callback. A supplied 0xFFF4 worked before and during the wait. With no signal the request stayed active and startup still owed 0x100000.
+- Added [offline tests](phase4/README.md#v910-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v910-camera-checklist), progress chart and [eight screenshots](phase4/replay/v910-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

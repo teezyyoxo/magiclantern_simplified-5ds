@@ -2,6 +2,54 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V910 Peer response and startup timing
+
+**V901–V910 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v910-camera-checklist) · [8 simulator screenshots](replay/v910-display-observations.md)
+
+**V901–910 follow the outgoing 0x480A request to its callback. A supplied 0xFFF4 worked before and during the wait. With no signal the request stayed active and startup still owed 0x100000.**
+
+### Which arrival matters?
+
+The sender builds a 48-byte record that retains the data pointer, length and startup callback. Event 1 links that record and requests event 3. The test supplies the transfer completion separately. For the active record, event 8 needs a semaphore before it can run the callback and release the record.
+
+| Order at the sender | Before file setup | After file setup |
+| --- | --- | --- |
+| Signal first | One credit consumed, callback sets the latch | Same credit consumed, callback completes the bit |
+| Wait first | Wake selects the blocked sender, callback sets the latch | Same wake, callback completes the bit |
+| No signal | — | Sender still queued, no timer in the tested wait |
+| Allocation declined | — | No completion callback |
+
+In each successful order the first participant sets the latch and the second completes `0x100000`. File setup returns with `0x2080` outstanding after both participate. Both controls retain `0x102080`. A signal alone left the latch unchanged in the credit cases. The test records the callback caller and mask, including the zero mask before file setup. It assigns the IPC and startup turns explicitly.
+
+### V910 validation
+
+Each pass verified 64 menu starts. Another 12 cold runs crossed the two resource states with four success orders and two controls each. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v910-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v910-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v910-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v910-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_peer_response.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V910 camera checklist
+
+- [x] Trace the send record and verify both signal orders against the startup callback.
+- [x] Check both resource states with a missing signal and a declined allocation.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Carry the active property scan through the actual FileMgr queue.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V900 Property scheduling and USB recovery
 
 **V891–V900 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v900-camera-checklist) · [8 simulator screenshots](replay/v900-display-observations.md)
