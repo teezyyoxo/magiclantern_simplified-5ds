@@ -2414,3 +2414,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The sender woke when a receiver write triggered the simulated interrupt. With the link disconnected it timed out even after a successful callback. Neither outcome reopened USB.
 - Added [offline tests](phase4/README.md#v680-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v680-camera-checklist), progress chart and [eight screenshots](phase4/replay/v680-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V690 The stored clock sets the processor deadline
+
+- The wait used the stored clock without reading the fine counter. With an aligned clock the 30-second deadline fired on its exact tick. The five-millisecond difference in V650 depended on a supplied timestamp.
+- Added [offline tests](phase4/README.md#v690-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v690-camera-checklist), progress chart and [eight screenshots](phase4/replay/v690-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

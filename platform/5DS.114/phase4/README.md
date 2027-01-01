@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V690 The stored clock sets the processor deadline
+
+**V681–V690 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v690-camera-checklist) · [8 simulator screenshots](replay/v690-display-observations.md)
+
+**The wait used the stored clock without reading the fine counter. With an aligned clock the 30-second deadline fired on its exact tick. The five-millisecond difference in V650 depended on a supplied timestamp.**
+
+### Which clock does the power task use?
+
+The isolated power request reached its handoff at a supplied 15,413 ms. For the processor wait the test ran the original read and alarm routines. A read observer on `0xC021010C` first detected one read in the fine-time routine and checked its return value. The subsequent wait made no further read of that counter. It used the seconds and nanoseconds already stored at `0x44A0`.
+
+| Stored base (ms) | Fine reading checked separately (ms) | Alarm and observed timeout (ms) |
+| ---: | --- | ---: |
+| 15,410 | 3, 5, 9.999 | 45,410 |
+| 15,420 | 0, 0.001, 9.999 | 45,420 |
+| 15,990 | 9.999 | 45,990 |
+
+The later bases are controlled scheduling alternatives. The clock reader supplied the same timestamp to the wait for each counter value at a given base. The task deadline and programmed alarm agreed before the replay advanced the stored time. The penultimate tick left the alarm intact. The next timer interrupt restored the task with result 9 and the caller reached its timeout assertion. For a receive transfer the handler rearmed the outstanding USB deadline. The other three positions left no alarm.
+
+### How this changes the V650 interpretation
+
+V650 used a supplied start at 15,005 ms and serviced its 45,005 ms alarm at 45,010 ms. That experiment remains a valid ordering control. It gives no fixed five-millisecond grace period. With the stored clock on a 10 ms boundary and a 30,000 ms interval, the deadline itself lies on a boundary. For example, a request 3 ms into a tick produced a 45,410 ms alarm from the 15,410 ms base. The elapsed time from that hypothetical request to the alarm would be 29,997 ms.
+
+Actual phase, delayed service, clock initialization and simultaneous interrupt ordering still need independent evidence.
+
+### V690 validation
+
+Each pass verified 64 menu starts. Each menu tested the 15,410 ms base with a 3 ms fine reading. Four transfer positions and seven clock inputs added 28 cases per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v690-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v690-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v690-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v690-test ROM="$ROM"
+python3 -B phase4/test_startup_ipc_clock_order.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V690 camera checklist
+
+- [x] Execute the native timestamp read, alarm setter and deadline callback.
+- [x] Compare fine counter readings across three base times and verify rearming of the remaining USB receive deadline.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the periodic callback across the integrated timeout and continue the idle clock with and without a late processor interrupt.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V680 Paired command delivery and the power task
 
 **V671–V680 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v680-camera-checklist) · [8 simulator screenshots](replay/v680-display-observations.md)

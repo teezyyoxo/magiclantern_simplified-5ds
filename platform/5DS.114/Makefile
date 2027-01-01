@@ -2238,3 +2238,8 @@ prism-v670-test:
 .PHONY: prism-v680-test
 prism-v680-test:
 	python3 -B phase4/test_startup_ipc_paired_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V690 The stored clock sets the processor deadline
+.PHONY: prism-v690-test
+prism-v690-test:
+	python3 -B phase4/test_startup_ipc_clock_order.py "$(PRISM_V33_OUT)" "$(ROM)"
