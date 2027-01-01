@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V770 Storage properties request resource work
+
+**V761–V770 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v770-camera-checklist) · [8 simulator screenshots](replay/v770-display-observations.md)
+
+**V761–770 identify a storage property as a second entry into the resource timer gate.**
+
+### A second source of work
+
+Both state rows for event 17 lead to the same handler. For keys `0x80000020` through `0x80000022`, it copies the payload into the corresponding resource word and updates one storage object. In these cases bit 2 clear writes 1 at storage offset `+0x20`. Bit 2 set writes 0. The other two slot words and storage fields retain their sentinels.
+
+| Input after the initial request | Effect |
+| --- | --- |
+| 0, 50 or 100 ms | Original timer retained. One event 29 at 110 ms. |
+| 110 ms after the tick, or 120 ms | Immediate calculation call and a new timer. Quiet expiry after 110 ms. |
+| Empty storage record | No slot write. The common tail still requests work. |
+| Empty record for `0x80040001` | The common tail skips the gate. |
+
+Each of the three slots is checked with values 0, 1, 2, 4, 5, 8, 9 and 0x201 at each delivery time. Calculation and dispatch are observed at entry in this test. The readiness decision happens downstream.
+
+This distinguishes an isolated memory change in the earlier experiment from **delivery of a property**. The latter provides its own scheduling request. The gate does not need another incoming peer packet at this boundary.
+
+### V770 validation
+
+Each pass verified 64 menu starts. 64 menu starts with a readiness update at 100 ms, 120 standalone writes and four empty-record controls per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v770-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v770-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v770-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v770-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_ready_gate.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V770 camera checklist
+
+- [x] Checked event 17 in both state rows and tested all three storage words across the first timer interval.
+- [x] A storage record updates its own slot and requests work even when the value is zero. Before expiry it sets the deferred flag. After expiry it starts a new interval.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Carry the record through the worker and calculation with a single peer reply.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V760 Peer packet timing across resource expiry
 
 **V751–V760 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v760-camera-checklist) · [8 simulator screenshots](replay/v760-display-observations.md)

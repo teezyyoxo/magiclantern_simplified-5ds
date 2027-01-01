@@ -2278,3 +2278,8 @@ prism-v750-test:
 .PHONY: prism-v760-test
 prism-v760-test:
 	python3 -B phase4/test_startup_resource_peer_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V770 Storage properties request resource work
+.PHONY: prism-v770-test
+prism-v770-test:
+	python3 -B phase4/test_startup_resource_ready_gate.py "$(PRISM_V33_OUT)" "$(ROM)"

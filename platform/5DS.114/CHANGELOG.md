@@ -2462,3 +2462,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V751–760 separate packet arrival from worker dispatch across the first 110 ms interval.
 - Added [offline tests](phase4/README.md#v760-validation) with 94 starts per pass. Updated the [checklist](phase4/README.md#v760-camera-checklist), progress chart and [eight screenshots](phase4/replay/v760-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V770 Storage properties request resource work
+
+- V761–770 identify a storage property as a second entry into the resource timer gate.
+- Added [offline tests](phase4/README.md#v770-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v770-camera-checklist), progress chart and [eight screenshots](phase4/replay/v770-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
