@@ -2328,3 +2328,8 @@ prism-v850-test:
 .PHONY: prism-v860-test
 prism-v860-test:
 	python3 -B phase4/test_startup_stage_service_fifo.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V870 Registration delivery and FileMgr defaults
+.PHONY: prism-v870-test
+prism-v870-test:
+	python3 -B phase4/test_startup_stage_property_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"

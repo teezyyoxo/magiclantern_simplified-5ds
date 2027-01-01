@@ -2,6 +2,65 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V870 Registration delivery and FileMgr defaults
+
+**V861–V870 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v870-camera-checklist) · [8 simulator screenshots](replay/v870-display-observations.md)
+
+**V861–870 run four registrations on the property worker and follow 21 FileMgr posts and one inline default on each of 16 candidate pages.**
+
+### From registration to the file queue
+
+The sequencer posts its six messages, then the ready property manager runs before FileMgr. The replay builds the property state machine and 78 empty list heads, creates the FileMgr state machine and runs all four event 3 handlers. Each registration allocates a token and links its subscriber nodes. Shared keys use the existing record.
+
+| Packet | Entries | Token location |
+| --- | ---: | --- |
+| Startup | 11 | 0x4528 |
+| FileMgr | 37 | FileMgr + 56 |
+| Additional startup client | 4 | 0x451C |
+| Power | 6 | 0x4914 |
+
+### The 37 FileMgr keys
+
+Fourteen keys have the high bit set. With empty initial records they supply no cached payload. The other 23 go through lookup. Each of the 16 candidate pages supplied 22 matching values to the subscriber. Key `0x02070004` went to the inline service. The other 21 produced event 1 messages containing the original value pointers. The eighteenth queued default was the count key `0x02040008`. The replay verifies record identity, length, bounds and the actual pointer in each envelope.
+
+Key 2 belongs to group zero. The single group `0x02000000` provider returned a miss. A separate control added a synthetic group-zero record and used the same native lookup. That produced one additional FileMgr message. It left the count at the same queue position.
+
+| Provider configuration | Default posts | File queue including events 0 and 2 |
+| --- | ---: | ---: |
+| Candidate page alone | 21 | 23 |
+| Candidate plus controlled key 2 | 22 | 24 |
+
+The scheduler selected FileMgr after the property worker blocked. At that point the original `0x80` slot and startup mask `0x102080` were still present. This batch stops before FileMgr consumes the queue.
+
+### V870 validation
+
+Each pass verified 64 menu starts. The cold sweep ran 16 local candidate pages with and without a second test provider. The 64 menu runs checked cold file setup and the count lookup separately to preserve the menu harness subscriber state. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v870-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v870-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v870-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v870-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_property_delivery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V870 camera checklist
+
+- [x] Checked all 58 registration entries and the four subscriber tokens on cold list heads.
+- [x] Verified 22 FileMgr callbacks from the selected group and one extra post with a supplied group-zero provider.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow these exact FileMgr envelopes before, between and after the two startup sends. Check which callback clears each bit.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V860 Property and FileMgr receive order
 
 **V851–V860 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v860-camera-checklist) · [8 simulator screenshots](replay/v860-display-observations.md)
