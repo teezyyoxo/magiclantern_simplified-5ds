@@ -2402,3 +2402,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - The receiver changed its output twice before application dispatch. It completed on a clear input at read 31 and reached an assertion if the input stayed high.
 - Added [offline tests](phase4/README.md#v660-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v660-camera-checklist), progress chart and [eight screenshots](phase4/replay/v660-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V670 Exact command lookup and the extra registry check
+
+- A second lookup for 0x1807 did not deliver 0x180F to its callback. Direct 0x1807 and 0x100B commands each set the callback flag when registered.
+- Added [offline tests](phase4/README.md#v670-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v670-camera-checklist), progress chart and [eight screenshots](phase4/replay/v670-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

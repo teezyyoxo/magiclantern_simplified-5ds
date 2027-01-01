@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V670 Exact command lookup and the extra registry check
+
+**V661–V670 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v670-camera-checklist) · [8 simulator screenshots](replay/v670-display-observations.md)
+
+**A second lookup for 0x1807 did not deliver 0x180F to its callback. Direct 0x1807 and 0x100B commands each set the callback flag when registered.**
+
+### What does the second lookup do?
+
+The branch at `FE187E9A` chooses between two registrations using the field at offset 36. A zero selects the `0x100B` wrapper. A one selects `0x1807`. Both use the same callback. The playback ran each wrapper independently and observed the callback store 1 at `0x6094` on a direct match.
+
+| Registry | Incoming command | Lookup order | Flag set |
+| --- | --- | --- | --- |
+| Empty | `0x180F` | `0x180F` | No |
+| `0x100B` | `0x180F` | `0x180F` | No |
+| `0x1807` | `0x180F` | `0x180F`, `0x1807` | No |
+| `0x1807` | `0x1807` | `0x1807` | Yes |
+| `0x1807` and supplied `0x180F`, either order | `0x180F` | `0x180F`, `0x1807` | Yes |
+| Inactive, with `0x1807` | `0x1807` | None | No |
+
+Registration of `0x1807` sets an extra check flag. After handling another command in this group the dispatch routine looks for that entry, then returns on success. Only an exact match reached the indirect call. The receiver had already written `0xD0002` at every observed lookup.
+
+### Where is the 0x180F owner?
+
+An aligned scan of the primary image found two Thumb MOVW encodings of `0x180F`, both on outgoing paths, and no aligned 32-bit constant with that value. Computed keys, other encodings and a separate processor image remain outside that search. Assigning the known callback to the command explicitly tests that the replay would detect delivery.
+
+### V670 validation
+
+Each pass verified 64 menu starts. Each menu ran a miss and an exact match through each wrapper. Another 32 cases per pass covered both roles, three incoming keys, five registry layouts and inactive dispatch. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v670-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v670-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v670-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v670-test ROM="$ROM"
+python3 -B phase4/test_startup_ipc_receive_owner.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V670 camera checklist
+
+- [x] Follow both registration wrappers through the list constructor, insertion and lookup.
+- [x] Compare exact matches, empty and inactive registries and both insertion orders.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Carry the outgoing word to a separate receiver and test which assumed signal connections could wake the power task.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V660 Receive signal order and the last input poll
 
 **V651–V660 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v660-camera-checklist) · [8 simulator screenshots](replay/v660-display-observations.md)

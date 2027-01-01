@@ -2228,3 +2228,8 @@ prism-v650-test:
 .PHONY: prism-v660-test
 prism-v660-test:
 	python3 -B phase4/test_startup_ipc_receive_signal.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V670 Exact command lookup and the extra registry check
+.PHONY: prism-v670-test
+prism-v670-test:
+	python3 -B phase4/test_startup_ipc_receive_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
