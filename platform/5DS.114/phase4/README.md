@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V840 Driver completion and lock ownership
+
+**V831–V840 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v840-camera-checklist) · [8 simulator screenshots](replay/v840-display-observations.md)
+
+**V831–840 distinguish the common completion from the lock release and trace a retained credit into the optional command 27 wait.**
+
+### Same setup signal, different return paths
+
+The manager enters the normal open path, submits 24 and waits for up to 15 seconds. The test adds a separate 2 ahead of or behind 24 in the same FIFO for comparison. Each worker visit receives and frees the expected envelope, reaches the shared setup code and gives the setup semaphore. Command 24 then releases the lock. Command 2 loops directly to receive.
+
+| Worker queue | Timeout selected before first signal | First signal reaches a waiting manager |
+| --- | --- | --- |
+| Manager's 24 alone | Return 9, one credit | Return 0, no credit |
+| Supplied 2 then 24 | Return 9, one credit | Return 0, one credit |
+| 24 then supplied 2 | Return 9, one credit | Return 0, one credit |
+
+The semaphore stores at most one unused credit in the fixture. A timeout that has already selected return 9 stays a timeout. Giving the semaphore after that point leaves the credit available. For each queue the replay also covers a timer check between completions (14,999 ms for the single command), a deadline check after both and a return with cancellation of the outstanding timer.
+
+### Optional follow-up
+
+After a successful return the test sets the selector to 1. The manager posts 27 and waits on the same handle. With only the original 24 the worker is selected and the manager blocks. With either controlled pair the second wait consumes the spare credit **before the worker handles 27**. The driver has received the message at its blocked receive buffer, but execution has not yet resumed there.
+
+The distinction matters for recovery. Satisfying a current waiter, storing a token and making a suspended task runnable are separate observations.
+
+### V840 validation
+
+Each pass verified 64 menu starts. Twelve FIFO schedules per pass checked the command order, worker wake, lock, setup credit and wait result. Nine successful waits continued through the optional 27 decision. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v840-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v840-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v840-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v840-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_usb_queue.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V840 camera checklist
+
+- [x] Compared the manager command alone with controlled 2 then 24 and 24 then 2 deliveries through one driver queue.
+- [x] Both commands can signal setup. Only 24 releases the lock on these branches. A spare completion can satisfy the optional 27 wait before dispatch.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the real stage consumer alongside power expiry and a suspended USB manager. Check the effect of a late driver command separately.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V830 USB30Drv command builder coverage
 
 **V821–V830 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v830-camera-checklist) · [8 simulator screenshots](replay/v830-display-observations.md)

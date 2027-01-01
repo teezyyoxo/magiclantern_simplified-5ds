@@ -2313,3 +2313,8 @@ prism-v820-test:
 .PHONY: prism-v830-test
 prism-v830-test:
 	python3 -B phase4/test_startup_stage_usb_command.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V840 Driver completion and lock ownership
+.PHONY: prism-v840-test
+prism-v840-test:
+	python3 -B phase4/test_startup_stage_usb_queue.py "$(PRISM_V33_OUT)" "$(ROM)"

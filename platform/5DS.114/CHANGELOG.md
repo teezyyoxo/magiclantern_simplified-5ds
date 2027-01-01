@@ -2504,3 +2504,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V821–830 check 29 command loads feeding 27 direct transfers to the USB30Drv builder. None of these loads selects command 2.
 - Added [offline tests](phase4/README.md#v830-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v830-camera-checklist), progress chart and [eight screenshots](phase4/replay/v830-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V840 Driver completion and lock ownership
+
+- V831–840 distinguish the common completion from the lock release and trace a retained credit into the optional command 27 wait.
+- Added [offline tests](phase4/README.md#v840-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v840-camera-checklist), progress chart and [eight screenshots](phase4/replay/v840-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
