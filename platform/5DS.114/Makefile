@@ -2258,3 +2258,8 @@ prism-v710-test:
 .PHONY: prism-v720-test
 prism-v720-test:
 	python3 -B phase4/test_startup_resource_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V730 Readiness at the deferred resource visit
+.PHONY: prism-v730-test
+prism-v730-test:
+	python3 -B phase4/test_startup_resource_worker_return.py "$(PRISM_V33_OUT)" "$(ROM)"

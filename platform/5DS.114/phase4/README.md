@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V730 Readiness at the deferred resource visit
+
+**V721–V730 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v730-camera-checklist) · [8 simulator screenshots](replay/v730-display-observations.md)
+
+**The deferred visit used the latest resource values. Becoming ready while the message was queued was sufficient. Becoming ready after that visit required another notification in the replay.**
+
+### When must storage be ready?
+
+The worker processed initialization event 28, then a four-word notification for key `0x201C`. The test changed the modeled storage units from 80 to 48 and delivered one or four more notifications at offsets 0, 10, 50, 90 or 100 ms. Those visits set the deferred flag. At 110 ms the timer posted a single event 29. The first check after that interrupt found the event queued, with no new callback yet.
+
+| State change | Observed result | Final quiet expiry |
+| --- | --- | ---: |
+| Ready before expiry | Deferred calculation released the pending resource bit | 220 ms |
+| Ready after expiry, before consuming the message | Same result | 220 ms |
+| Ready after the deferred visit | Quiet expiry left `0x200` pending. A fresh notification completed the stage | 330 ms |
+| Already complete on the original visit | Three changed properties published, no second completion | 220 ms |
+
+The queued message contains the resource object, event number and two zeros. The deferred calculation read the changed values when the worker ran. The later calculation selected 4 available, 10 total and a burst limit of 7. An already completed control first selected 8, 18 and 8. It published five records initially and only the changed slots 3, 1 and 0 on the revisit.
+
+### Does a timer retry until completion?
+
+Every deferred visit armed a fresh interval. Without more work that interval ended quietly, even when the callback remained registered. In the late-readiness control the sequencer still had `0x200` outstanding after the quiet expiry. The extra notification released it. All 40 schedules reached exactly one completion after their respective inputs. This is the resource stage's completion. It does not demonstrate a USB or power task resume.
+
+### V730 validation
+
+Each pass verified 64 menu starts and 40 worker starts. The 40 worker starts used a separate sender sample and varied arrival offset, repeat count and readiness. The 64 menu starts tested a direct handoff after 16 requests. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v730-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v730-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v730-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v730-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_worker_return.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V730 camera checklist
+
+- [x] Carry repeated four-word notifications through the resource calculation and startup callback.
+- [x] Check publication order, changed storage values, a queued readiness change and a late follow-up.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Restore the sleeping resource task from the timer interrupt and check its next receive and alarm.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V720 Resource handoff and interrupt return
 
 **V711–V720 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v720-camera-checklist) · [8 simulator screenshots](replay/v720-display-observations.md)

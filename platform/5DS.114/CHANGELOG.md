@@ -2438,3 +2438,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - A waiting priority 17 worker received the message directly. It ran on interrupt return only when the interrupted task had lower priority. A full inbox rejected the post.
 - Added [offline tests](phase4/README.md#v720-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v720-camera-checklist), progress chart and [eight screenshots](phase4/replay/v720-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V730 Readiness at the deferred resource visit
+
+- The deferred visit used the latest resource values. Becoming ready while the message was queued was sufficient. Becoming ready after that visit required another notification in the replay.
+- Added [offline tests](phase4/README.md#v730-validation) with 104 starts per pass. Updated the [checklist](phase4/README.md#v730-camera-checklist), progress chart and [eight screenshots](phase4/replay/v730-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
