@@ -2474,3 +2474,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V771–780 complete the resource step on a delivered storage property without a second peer notification.
 - Added [offline tests](phase4/README.md#v780-validation) with 106 starts per pass. Updated the [checklist](phase4/README.md#v780-camera-checklist), progress chart and [eight screenshots](phase4/replay/v780-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V790 FileMgr results on the restored resource worker
+
+- V781–790 show that FileMgr values 1 and 2 both release 0x200 while the error case publishes unknown capacity.
+- Added [offline tests](phase4/README.md#v790-validation) with 72 starts per pass. Updated the [checklist](phase4/README.md#v790-camera-checklist), progress chart and [eight screenshots](phase4/replay/v790-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

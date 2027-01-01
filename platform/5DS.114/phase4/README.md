@@ -2,6 +2,65 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V790 FileMgr results on the restored resource worker
+
+**V781–V790 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v790-camera-checklist) · [8 simulator screenshots](replay/v790-display-observations.md)
+
+**V781–790 show that FileMgr values 1 and 2 both release 0x200 while the error case publishes unknown capacity.**
+
+### Does a stage post imply usable storage?
+
+No. The replay takes the value written to `0x80000020` by the V47 FileMgr scenarios. It passes that exact word to event 17 in a second emulator instance. The requested storage quantities, 48 and 80, are supplied separately. The test keeps the first storage object available in both cases to isolate the effect of the word.
+
+| FileMgr scenario | Captured word | Published values at indices 3, 4, 5, 1, 0 | Callback |
+| --- | --- | --- | --- |
+| Absent | 0 | None | Retained |
+| Mounted or retry, 48 units | 1 | 10, unknown, unknown, 4, 10 | Released |
+| Mounted or retry, 80 units | 1 | 18, unknown, unknown, 8, 18 | Released |
+| Error, either quantity | 2 | unknown, unknown, unknown, 8, unknown | Released |
+
+Unknown is the observed word `0xffffffff`. **A stage can advance on the error result.** Use the publication values and drive outcome when assessing readiness. A zero pending mask alone cannot establish it.
+
+### From the queue to the stage
+
+The test queues initialization, one notification through the receive handler and the storage property. The worker processes them and blocks on its empty inbox. The 110 ms interrupt posts event 29 and returns to the saved worker stack. The calculation now invokes the actual callback on that stack. This replaces V750's separately called completion control for this schedule.
+
+| Starting mask | Word 0 | Word 1 or 2 |
+| --- | --- | --- |
+| `0x200` | Still pending | Mask zero, one queued stage message |
+| `0x208` | Both bits remain | Only `0x008` remains, no stage message |
+
+The worker sleeps again and the second timer expires without another message. A fixture review also caught a missing output pointer in the standalone object. The test now supplies the address established by the earlier initialization replay and checks the output write on every release.
+
+### V790 validation
+
+Each pass verified 64 menu starts and 8 worker starts. Eight additional FileMgr starts sampled four drive outcomes on both heaps. Each output ran under two storage quantities and two masks. Eight direct controls brought the standalone worker total to 40 per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v790-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v790-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v790-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v790-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_usb_delivery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V790 camera checklist
+
+- [x] Fed absent, mounted, retry and error outputs from FileMgr through a timer wake, resource callback and stage queue.
+- [x] The restored worker posts a stage only if its release clears the final bit. The error record can clear that bit with capacity still unknown.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare these results on the same scheduler as the suspended USB manager and pending power deadline.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V780 One peer packet and a storage correction
 
 **V771–V780 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v780-camera-checklist) · [8 simulator screenshots](replay/v780-display-observations.md)

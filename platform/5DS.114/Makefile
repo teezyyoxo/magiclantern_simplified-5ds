@@ -2288,3 +2288,8 @@ prism-v770-test:
 .PHONY: prism-v780-test
 prism-v780-test:
 	python3 -B phase4/test_startup_resource_publication.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V790 FileMgr results on the restored resource worker
+.PHONY: prism-v790-test
+prism-v790-test:
+	python3 -B phase4/test_startup_resource_usb_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
