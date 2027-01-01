@@ -2,6 +2,61 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V830 USB30Drv command builder coverage
+
+**V821–V830 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v830-camera-checklist) · [8 simulator screenshots](replay/v830-display-observations.md)
+
+**V821–830 check 29 command loads feeding 27 direct transfers to the USB30Drv builder. None of these loads selects command 2.**
+
+### Follow the number, then the queue
+
+The builder writes three words to a 12-byte message and posts its pointer to the handle stored at driver offset `+0x18`. The test starts at the command load, observes its value on the actual transfer instruction, and stops at builder entry. It then passes that observed number through the builder with controlled arguments and consumes the envelope through the native receive path.
+
+| Transfers to FE49D088 | Commands seen at entry |
+| --- | --- |
+| FE49B60C, B67E, B738, B7BA, B7EE, C536 | 0, 5, 4, 15, 13, 3 |
+| FE49D0E4, D234, D75C, D7A6, D90E, D93C | 21, 18 or 17, 22, 23, 24, 27 |
+| FE49DC62, DCC4, DCD6, DD08, DE4E, DFF0 | 25, 12, 26, 27, 21, 1 |
+| FE49E0BA, E710, E7F0, EBF4, EC2A | 10, 21, 9, 15, 14 |
+| FE49F318, F36E, FB12, FDF8 | 11, 9, 11, 7 or 6 |
+
+All abbreviated addresses use the FE49 prefix. The short transfer at D234 is shared by 18 and 17. The second path to FDF8 sets 6 at FE0E and branches back around the load of 7. Checking only the instruction immediately preceding each long call misses these alternatives.
+
+### What the missing sender means
+
+The 27 direct sites include 26 wide transfers and one short branch. The aligned pointer check found no direct Thumb pointer to the builder under either tested alias. The queue accepts an explicitly supplied 2. No observed command-setting path above selected it. The startup consumer's FileMgr event 2 therefore remains separate from the driver experiment.
+
+The next comparison retains the manager's own command 24 and labels every added 2 as a control.
+
+### V830 validation
+
+Each pass verified 64 menu starts. The independent sweep checked direct Thumb references and replayed 29 command selections. A separate command 2 control verified posting and receipt. The command tests keep the non-command arguments zero. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v830-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v830-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v830-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v830-test ROM="$ROM"
+python3 -B phase4/test_startup_stage_usb_command.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V830 camera checklist
+
+- [x] Checked the primary driver builder, including the short branch and both shared tails.
+- [x] The manager selects 24. Command 2 passes the same queue as an explicit control, with its original sender still unconfirmed.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare completion and lock ownership when 2 and 24 are delivered to the same worker.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V820 Blocked stage consumer and FileMgr delivery
 
 **V811–V820 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v820-camera-checklist) · [8 simulator screenshots](replay/v820-display-observations.md)

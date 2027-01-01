@@ -2308,3 +2308,8 @@ prism-v810-test:
 .PHONY: prism-v820-test
 prism-v820-test:
 	python3 -B phase4/test_startup_stage_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V830 USB30Drv command builder coverage
+.PHONY: prism-v830-test
+prism-v830-test:
+	python3 -B phase4/test_startup_stage_usb_command.py "$(PRISM_V33_OUT)" "$(ROM)"
