@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="530" viewBox="0 0 1080 530" role="img" aria-labelledby="title desc">
+  <title id="title">Resource completion on either side of the power timeout</title>
+  <desc id="desc">With storage status one and no processor acknowledgement, a resource stage post at 45000, 45010, 45020 or 45110 milliseconds leaves USB suspended. The clock checks the power deadline of 45005 at 45010. Explicit resume selects the manager separately.</desc>
+  <rect width="1080" height="530" rx="18" fill="#101c2b"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#f5f9ff">
+    <text x="36" y="49" font-size="29" font-weight="700">A resource post leaves USB suspended</text>
+    <text x="1040" y="46" text-anchor="end" font-size="16" font-weight="600" fill="#5ee4ca">V800  /  OFFLINE</text>
+    <text x="36" y="82" font-size="18" fill="#c1d3e5">Four simulated schedules · Storage value 1 · No processor acknowledgement · One bit pending</text>
+    <rect x="36" y="103" width="1008" height="302" rx="12" fill="#192b40"/>
+    <g font-size="16" fill="#bacde3">
+      <text x="55" y="137" font-weight="600">WORKER POST</text>
+      <text x="350" y="137" fill="#ffca7a" font-weight="600">45,010 ms · First tick after the 45,005 ms deadline</text>
+      <text x="1020" y="137" text-anchor="end">TIME →</text>
+    </g>
+    <g stroke="#39516a" stroke-width="1.5">
+      <path d="M225 184 H1008 M225 242 H1008 M225 300 H1008 M225 358 H1008"/>
+      <path d="M290 156 V383 M410 156 V383 M950 156 V383" stroke-dasharray="3 6"/>
+    </g>
+    <path d="M350 149 V382" stroke="#ffca7a" stroke-width="2.5"/>
+    <g font-size="20" font-weight="600">
+      <text x="55" y="191">10 ms before</text>
+      <circle cx="290" cy="184" r="9" fill="#5ee4ca" stroke="#192b40" stroke-width="3"/>
+      <text x="271" y="174" text-anchor="end" fill="#82f0d9" font-size="17">45,000 ms</text>
+      <text x="55" y="249">Same tick</text>
+      <circle cx="350" cy="242" r="9" fill="#5ee4ca" stroke="#192b40" stroke-width="3"/>
+      <text x="369" y="232" text-anchor="start" fill="#82f0d9" font-size="17">45,010 ms</text>
+      <text x="55" y="307">10 ms after</text>
+      <circle cx="410" cy="300" r="9" fill="#5ee4ca" stroke="#192b40" stroke-width="3"/>
+      <text x="429" y="290" text-anchor="start" fill="#82f0d9" font-size="17">45,020 ms</text>
+      <text x="55" y="365">100 ms after</text>
+      <circle cx="950" cy="358" r="9" fill="#5ee4ca" stroke="#192b40" stroke-width="3"/>
+      <text x="931" y="348" text-anchor="end" fill="#82f0d9" font-size="17">45,110 ms</text>
+    </g>
+    <g font-size="18">
+      <text x="37" y="445" fill="#ffca7a" font-weight="600">On the same tick</text>
+      <text x="212" y="445">The resource worker runs first. The power wait has already timed out.</text>
+      <text x="37" y="482" fill="#5ee4ca" font-weight="600">In all four cases</text>
+      <text x="212" y="482">The stage advances once. Only an explicit resume selects the USB manager.</text>
+    </g>
+  </g>
+</svg>

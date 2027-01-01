@@ -2,6 +2,80 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V800 Storage completion and independent USB recovery
+
+**V791–V800 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v800-camera-checklist) · [8 simulator screenshots](replay/v800-display-observations.md)
+
+**V791–800 observe 32 stage posts in 40 schedules and no automatic USB manager resume.**
+
+### What can actually move startup forward?
+
+**A second peer packet is optional in the demonstrated storage path.** The first frame supplies the count. A delivered storage property requests a calculation through the same timer gate. Its callback can post a stage, even for the FileMgr error result. In the shared scheduler that post does not wake the USB manager.
+
+![Timing of four resource posts relative to the power timeout](v800-resource-timing.svg)
+
+### Shared clock results
+
+Each row ran once for each of four USB transfer positions. The start of the resource interval is placed on the indicated clock by the harness. The periodic interrupt then runs every 10 ms through the following quiet expiry. The 45,005 ms power alarm is first due at the 45,010 ms tick.
+
+| Storage and timing | Schedules | Stage posts | Power wait result | USB resumes without intervention |
+| --- | ---: | ---: | --- | ---: |
+| Ready, resource post at 45,000, 45,010, 45,020 or 45,110 ms | 16 | 16 | 9, timeout | 0 |
+| Ready, 0x008 still outstanding at 45,010 ms | 4 | 0 | 9, timeout | 0 |
+| Status zero at 45,010 ms | 4 | 0 | 9, timeout | 0 |
+| Error word 2 at 45,010 ms | 4 | 4 | 9, timeout | 0 |
+| Ready, processor signal after timeout selection | 4 | 4 | 9, credit retained | 0 |
+| Ready or error, processor signal at 45,000 ms | 8 | 8 | 0, alarm cancelled | 0 |
+
+On the tie the worker executes first, with the power wait already removed from the timer list. The late signal leaves a credit. It cannot change the selected return. An earlier signal does change the power result. Neither schedule independently resumes USB.
+
+The USB lock is free and the completion token remains available. Direct scheduler checks at 120, 180 and 300 seconds still find the manager suspended. These are discrete scheduler probes. No hardware clock was recorded. **All 40 positive controls** explicitly resume the manager and reach scheduler selection with the token intact. Selection alone says nothing about the next transfer.
+
+### Evidence across V751–V800
+
+| Batch | Result | Simulator gallery |
+| --- | --- | --- |
+| V751–760 | Two queued notifications can read the same latest count. No retry was observed with a silent peer. | [V760](replay/v760-display-observations.md) |
+| V761–770 | The indexed property update calls the same gate as a peer event. | [V770](replay/v770-display-observations.md) |
+| V771–780 | One received frame and a later property correction suffice. A duplicate can schedule another calculation without a second release. | [V780](replay/v780-display-observations.md) |
+| V781–790 | The FileMgr error value clears the bit with unknown capacity. | [V790](replay/v790-display-observations.md) |
+| V791–800 | A stage post and successful processor completion can coexist with suspended USB. | [V800](replay/v800-display-observations.md) |
+
+### Remaining evidence
+
+The primary receives injected samples from an isolated sender. The local camera summary, configuration, abilities and rescue log provide no timestamped resource or peer exchange. The real arrival interval and retry behavior remain open. The next discriminating test is to consume the queued stage message on this same scheduler and observe which task it selects. An unconsumed post cannot establish that the rest of startup is independent of USB.
+
+Across the five batches each pass covered 320 menu starts, 80 additional startup replays and 204 separate property, worker or scheduler cases. Each batch has eight simulator images per repository. The three passes also check the matching image bytes. The earlier clock, supervision, reset, explicit-resume and extended idle regressions matched their previous logs. Prism passed 20 local tests and one separately run headless import test. The screenshots check the unchanged display across both heaps. The table and timing diagram report the worker and scheduler observations.
+
+### V800 validation
+
+Each pass verified 64 menu starts. Forty additional schedules per pass exercised the header, receive, first and last transfer positions. Each checked the original wait, the timer return, the stage queue, the suspended manager and a final controlled resume. The menu exercise separately kept 0x008 pending. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v800-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v800-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v800-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v800-test ROM="$ROM"
+python3 -B phase4/test_startup_resource_resume_review.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V800 camera checklist
+
+- [x] Ran resource callbacks on the shared scheduler across four USB positions, three storage outcomes and both sides of the power deadline.
+- [x] A correct storage update can finish the resource step with one peer frame. Even a completed stage and a timely processor acknowledgement left the USB manager suspended in the tested schedules.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the queued stage message into its consumer, check whether it can issue USB30Drv command 2 and identify the source of any manager resume.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V790 FileMgr results on the restored resource worker
 
 **V781–V790 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v790-camera-checklist) · [8 simulator screenshots](replay/v790-display-observations.md)

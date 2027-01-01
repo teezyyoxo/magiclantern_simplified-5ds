@@ -2480,3 +2480,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V781–790 show that FileMgr values 1 and 2 both release 0x200 while the error case publishes unknown capacity.
 - Added [offline tests](phase4/README.md#v790-validation) with 72 starts per pass. Updated the [checklist](phase4/README.md#v790-camera-checklist), progress chart and [eight screenshots](phase4/replay/v790-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V800 Storage completion and independent USB recovery
+
+- V791–800 observe 32 stage posts in 40 schedules and no automatic USB manager resume.
+- Added [offline tests](phase4/README.md#v800-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v800-camera-checklist), progress chart and [eight screenshots](phase4/replay/v800-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
