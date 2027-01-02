@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 632" width="1120" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">V1350 · Which task receives each event?</title>
+  <desc id="desc">The working channel sends event 2 to the responder. An accepted record delivers message 7 to the client. In separate startup replays an independent late power interrupt leaves one signal pending and the manager suspended.</desc>
+  <style>
+    text {font:19px 'Segoe UI',Arial,sans-serif;fill:#dceaf8}
+    .title {font-size:32px;font-weight:700;fill:#fff}
+    .label {font-size:16px;font-weight:700;letter-spacing:1px;fill:#80e7d6}
+    .bold {font-size:22px;font-weight:700;fill:#fff}
+    .note {font-size:17px;fill:#c2d4e3}
+    .warn {font-size:20px;font-weight:700;fill:#ffcf8a}
+    .result {font-size:21px;font-weight:700;fill:#8cead6}
+    .line {fill:none;stroke:#80e7d6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1120" height="632" rx="20" fill="#101e2c"/>
+  <text x="34" y="39" class="label">CANON EOS 5DS 1.1.4   /   V1350   /   OFFLINE REPLAY</text>
+  <text x="34" y="84" class="title">Which task receives each event?</text>
+  <text x="34" y="121">A working channel can wake the responder client. Startup recovery depends on a separate manager.</text>
+  <rect x="34" y="149" width="1052" height="98" rx="10" fill="#1d3448"/>
+  <text x="56" y="184" class="label">ACTIVE CHANNEL   /   SUCCESSFUL TRANSFER</text>
+  <text x="56" y="221" class="bold">Copy bytes</text>
+  <text x="342" y="221" class="bold">Event 2 · state 4</text>
+  <text x="694" y="221" class="result">Message 7 reaches client</text>
+  <rect x="34" y="262" width="1052" height="98" rx="10" fill="#1d3448"/>
+  <text x="56" y="297" class="label">ACTIVE CHANNEL   /   SUPPLIED STATUS 7 AND EMPTY DESTINATION</text>
+  <text x="56" y="334" class="bold">Skip copy</text>
+  <text x="342" y="334" class="bold">Event 2 · state 4</text>
+  <text x="694" y="334" class="warn">Client remains asleep</text>
+  <path class="line" d="M242 213h50m-9-8 9 8-9 8M590 213h50m-9-8 9 8-9 8M242 326h50m-9-8 9 8-9 8M590 326h50m-9-8 9 8-9 8"/>
+  <text x="34" y="406" class="label">SEPARATE STARTUP TEST   /   LATE POWER INTERRUPT BEFORE CLIENT ENABLE</text>
+  <text x="34" y="448" class="bold">64 paired schedules</text>
+  <text x="334" y="448">Interrupt after a readiness read or acknowledgement on either reply.</text>
+  <text x="34" y="488" class="bold">8 quiet schedules</text>
+  <text x="334" y="488">Interrupt from idle with no USB vector installed by the test.</text>
+  <path stroke="#3c556a" d="M34 520h1052"/>
+  <text x="34" y="563" class="warn">One power signal remained pending. Only the explicit resume selected the manager.</text>
+  <text x="34" y="601" class="note">The replay controls timing and data. Natural peer retries, hardware resets and camera readiness remain open.</text>
+</svg>

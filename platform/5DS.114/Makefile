@@ -2575,3 +2575,9 @@ prism-v1330-test:
 .PHONY: prism-v1340-test
 prism-v1340-test:
 	python3 -B phase4/test_startup_usb_peer_window.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1350 Which task receives a channel event or late power signal
+.PHONY: prism-v1350-test
+prism-v1350-test:
+	python3 -B phase4/test_startup_usb_window_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_channel_consumer.py "$(PRISM_V33_OUT)" "$(ROM)"

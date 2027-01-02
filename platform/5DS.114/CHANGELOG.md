@@ -2810,3 +2810,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1331–1340 separate a cleanup indication from the final check that queues work. One later handler call can add a second notice. Each notice independently samples the peer before updating status.
 - Added [offline tests](phase4/README.md#v1340-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1340-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1340-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1350 Which task receives a channel event or late power signal
+
+- V1341–1350 follow a successful channel receive into responder message 7. In 72 separate startup schedules a late power interrupt left one signal pending. Only the explicit resume selected the USB manager.
+- Added [offline tests](phase4/README.md#v1350-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1350-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1350-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

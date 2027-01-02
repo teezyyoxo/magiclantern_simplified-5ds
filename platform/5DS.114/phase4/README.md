@@ -2,6 +2,93 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1350 Which task receives a channel event or late power signal
+
+**V1341–V1350 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1350-camera-checklist) · [8 simulator screenshots](replay/v1350-display-observations.md)
+
+**V1341–1350 follow a successful channel receive into responder message 7. In 72 separate startup schedules a late power interrupt left one signal pending. Only the explicit resume selected the USB manager.**
+
+![Working channel and separate startup recovery observations](v1350-recovery.svg)
+
+### Does event 2 wake the client?
+
+The companion follows an active channel. It runs the responder state machine constructor and callback registration in addition to the event service. Two synthetic read-only request formats exercise a 12-byte record and a 16-byte record with one parameter. Each is checked with three transaction numbers. Both transfer results start with a cleared destination.
+
+| Block result | Event task | Client | Operation handoff |
+| --- | --- | --- | --- |
+| 0 in six trials | Event 2 enters state 4 | Message 7 wakes the waiting client | Operation, transaction number and parameter match |
+| 7 in six trials | Event 2 enters state 4 | Cleared destination produces no message | Client stays waiting |
+
+The driver uses the length even when the block callback returns 7. The event recipient checks the record in the destination. On success it calls the registered client callback. The scheduler selects the client when the USB worker next waits. The test verifies that the copied record survives release of the queue packet, then follows the client through the transport setup to the operation dispatcher entry. It stops before processing the operation.
+
+That comparison covers an initially cleared destination. It does not tell us how a previously used buffer behaves across consecutive receives. The callback status is a test input. No request was sent to a device.
+
+### Can an independent completion restart the USB manager?
+
+This is a separate experiment with the manager already suspended before client enable. The test crosses four transfer stages with two startup peer outcomes. In one the peer returns late. In the other it remains absent. Both start with a power timeout.
+
+| Processor interrupt placement | Schedules | Observed result |
+| --- | ---: | --- |
+| After register 24 readiness on the first or second notice | 32 | Worker continues, power signal remains pending |
+| After register 24 acknowledgement on the first or second notice | 32 | Same result in both reply orders |
+| From idle without installing a USB vector | 8 | Idle remains selected for ten more ticks |
+
+The paired runs compare reply kinds 1 and 13 in both orders. They deliver the processor completion through the registered interrupt vector during the chosen register sequence, verify the interrupted task and then finish the original worker path. The manager remains suspended for 100 additional simulated 10 ms ticks. In the quiet runs the completion arrives after 100 ticks with the late peer and after 3,101 with the absent peer.
+
+In all 72 runs the processor handler was entered once. One acknowledgement remained pending for the power task. Neither the responder table installer nor the channel event builder ran. The reboot observer recorded no request at the known sites. The final explicit resume selected the manager. These schedules show why waking the responder client on an active channel does not establish that startup can recover.
+
+### What the emulator can tell us about timing
+
+The local QEMU EOS revision `4b667a1d3c08ab7a55835d15ddbd884fa754946d` routes the replay's register port at `0xC8080000` to [SFIO88](https://github.com/reticulatedpines/qemu-eos/blob/4b667a1d3c08ab7a55835d15ddbd884fa754946d/hw/eos/eos.c#L580-L584). Its [serial flash handler](https://github.com/reticulatedpines/qemu-eos/blob/4b667a1d3c08ab7a55835d15ddbd884fa754946d/hw/eos/serial_flash.c#L346-L438) returns a fixed status of `0x200001` on reads at offset `0x10`. The handler stores the command words, but the reviewed path does not model when this USB peer changes the reply registers after acknowledgement. The [model list](https://github.com/reticulatedpines/qemu-eos/blob/4b667a1d3c08ab7a55835d15ddbd884fa754946d/hw/eos/model_list.c) has no dedicated 5DS entry. This was a source comparison. The timing tests use Unicorn with controlled inputs. Neither the poll count nor the immediate emulated status supplies a natural peer latency.
+
+### Evidence still needed for recovery
+
+The remaining question is whether a source that is already active before client enable can release the suspended manager. Evidence would need to identify that source and show a task selection or reset without the explicit resume. Observing another client message after a successful open would only confirm the later path. For peer timing, the missing observation is an independently timed change in registers 24 and 25 after acknowledgement, correlated with the next interrupt or retry.
+
+### V1301–1350 review and galleries
+
+| Batch | Evidence | Eight menu captures |
+| --- | --- | --- |
+| V1301–1310 | Named teardown and restart work after supplied registration. | [V1310](replay/v1310-display-observations.md) |
+| V1311–1320 | The original length determines the rounded transfer length. | [V1320](replay/v1320-display-observations.md) |
+| V1321–1330 | Posting an event alone does not confirm a fresh copy. | [V1330](replay/v1330-display-observations.md) |
+| V1331–1340 | A final reply indication or later handler call can queue another check. | [V1340](replay/v1340-display-observations.md) |
+| V1341–1350 | Active client delivery and independent manager recovery have different prerequisites. | [V1350](replay/v1350-display-observations.md) |
+
+The companion also checks the assertions themselves. It separately withholds the table copy, asks for 64 bytes when the original count was 63, skips a successful transfer copy, withholds a status update and omits a processor completion. Each control must fail at its own expected assertion. The 63 versus 64 comparison is significant because both requests round to the same block length.
+
+The five batches total 240 targeted cases and 320 menu starts per pass. The three passes agree. Each gallery uses the same fixed menu inputs, so all 40 captures have the same pixels. The new channel and recovery observations come from the state checks. The host suite passed 20 tests and its separate headless Ghidra import test passed in an offline container.
+
+### V1350 validation
+
+Each pass verified 64 menu starts. The main script checked 72 recovery schedules per pass. The companion added 12 event-to-client cases and five negative controls. The 64 paired recovery cases completed 1,024 register transfers per pass. The companion verified the queue, task selection and the client copy separately. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1350-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1350-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1350-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1350-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_window_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_channel_consumer.py build/prism-v33 "$ROM"
+```
+
+### V1350 camera checklist
+
+- [x] Follow event 2 through the state machine, client queue and operation dispatch boundary.
+- [x] Compare a late processor interrupt during either USB reply with a quiet startup and no supplied USB vector.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the operation dispatcher and return to the channel wait. Verify how the destination is refreshed across successive receives. Seek independent peer timing and watchdog evidence before any camera trial.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1340 When a peer reply can update status after the copy
 
 **V1331–V1340 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1340-camera-checklist) · [8 simulator screenshots](replay/v1340-display-observations.md)
