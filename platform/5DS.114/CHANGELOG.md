@@ -2606,3 +2606,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V991–1000 follow all six entries through the sequencer return. Startup returned in 16 of 24 schedules. USB stayed suspended in those 24 and in 12 more runs with ten additional simulated seconds.
 - Added [offline tests](phase4/README.md#v1000-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1000-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1000-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1010 Task exit and replacement selection
+
+- V1001–1010 follow the OS return path. An eligible task leaves its ready row and hands off to the next task. A positive deferral count keeps the caller on the row.
+- Added [offline tests](phase4/README.md#v1010-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1010-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1010-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

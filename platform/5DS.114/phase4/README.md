@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1010 Task exit and replacement selection
+
+**V1001–V1010 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1010-camera-checklist) · [8 simulator screenshots](replay/v1010-display-observations.md)
+
+**V1001–1010 follow the OS return path. An eligible task leaves its ready row and hands off to the next task. A positive deferral count keeps the caller on the row.**
+
+### What the OS does on return
+
+The V1000 harness emptied the ready row itself. Here the OS trampoline calls a returning entry with the sequencer argument. The scheduler then runs to the chosen replacement's restore instruction. The test never edits the ready row after entry.
+
+| Condition | Observation |
+| --- | --- |
+| Sole task at priority 25 | The row empties and priority 31 idle is selected. |
+| Another task already at priority 25 | That task remains linked and is selected first. |
+| Lone armed timer or inactive timer | Only the armed case requests a timer update. Both finish inactive. |
+| Stack ownership bit set or clear | Only the set case requests a heap release with the original base. |
+| Free list empty or occupied | The old task becomes the tail. The generation is removed from its ID. |
+
+In half of the cases a positive count at task offset `+79` postpones cleanup. The request marker at `+78` changes while the identity, accounting and ready links remain intact. The test then explicitly clears the count and calls the exit routine again. All 32 cases eventually hand off, split evenly between idle and the waiting task. This does not demonstrate an automatic retry.
+
+The task body here returns immediately. Carrying the sequencer itself through this transition requires preserving its original caller frame.
+
+### V1010 validation
+
+Each pass verified 64 menu starts. The independent sweep exercised all 32 combinations of five binary conditions. Each menu run also checked one exit with an equal-priority successor. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1010-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1010-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1010-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1010-test ROM="$ROM"
+python3 -B phase4/test_startup_task_exit.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1010 camera checklist
+
+- [x] Check the trampoline, task state, timer cancellation, free list and replacement choice.
+- [x] Distinguish an immediate exit from a deferred exit and a separate retry.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Run the actual sequencer body between trampoline entry and retirement with USB suspended.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1000 Sequencer return and independent USB recovery
 
 **V991–V1000 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1000-camera-checklist) · [8 simulator screenshots](replay/v1000-display-observations.md)

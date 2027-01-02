@@ -2401,3 +2401,8 @@ prism-v990-test:
 prism-v1000-test:
 	python3 -B phase4/test_startup_stage_fifth_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_stage_retired_clock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1010 Task exit and replacement selection
+.PHONY: prism-v1010-test
+prism-v1010-test:
+	python3 -B phase4/test_startup_task_exit.py "$(PRISM_V33_OUT)" "$(ROM)"
