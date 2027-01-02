@@ -2446,3 +2446,8 @@ prism-v1080-test:
 .PHONY: prism-v1090-test
 prism-v1090-test:
 	python3 -B phase4/test_startup_usb_manager_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1100 USB completion after an explicit manager resume
+.PHONY: prism-v1100-test
+prism-v1100-test:
+	python3 -B phase4/test_startup_usb_recovery_compare.py "$(PRISM_V33_OUT)" "$(ROM)"

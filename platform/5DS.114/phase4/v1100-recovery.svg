@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 632" width="1120" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">V1100 · A client open leads to driver command 22</title>
+  <desc id="desc">No USB manager woke independently during the 48 offline schedules. After explicit resume, the client received message 2 and sent driver command 22. The client enabled before the worker ran only if it kept the setup credit. Clearing this credit made the client wait for the worker.</desc>
+  <style>
+    text {font:19px 'Segoe UI',Arial,sans-serif;fill:#dceaf8}
+    .title {font-size:32px;font-weight:700;fill:#fff}
+    .label {font-size:16px;font-weight:700;letter-spacing:1px;fill:#80e7d6}
+    .bold {font-size:22px;font-weight:700;fill:#fff}
+    .note {font-size:17px;fill:#c2d4e3}
+    .warn {font-size:20px;font-weight:700;fill:#ffcf8a}
+    .result {font-size:21px;font-weight:700;fill:#8cead6}
+    .line {fill:none;stroke:#80e7d6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1120" height="632" rx="20" fill="#101e2c"/>
+  <text x="34" y="39" class="label">CANON EOS 5DS 1.1.4   /   V1100   /   OFFLINE REPLAY</text>
+  <text x="34" y="86" class="title">The client receives 2 and sends driver command 22</text>
+  <rect x="34" y="112" width="1052" height="89" rx="10" fill="#253141"/>
+  <text x="56" y="148" class="warn">0 of 48 runs resumed the USB manager independently</text>
+  <text x="56" y="179">Startup returned in 32 runs. The other 16 still waited for the peer. All ran 100 extra clock ticks.</text>
+  <text x="34" y="240" class="label">AFTER AN EXPLICIT RESUME</text>
+  <g fill="#1c3449">
+    <rect x="34" y="260" width="292" height="84" rx="10"/>
+    <rect x="389" y="260" width="333" height="84" rx="10"/>
+    <rect x="785" y="260" width="301" height="84" rx="10"/>
+  </g>
+  <path class="line" d="M340 302h34m-10-9 10 9-10 9M736 302h34m-10-9 10 9-10 9"/>
+  <g text-anchor="middle">
+    <text x="180" y="295" class="bold">USB manager</text>
+    <text x="180" y="324">Posts an open request</text>
+    <text x="555" y="295" class="bold">Client message 2</text>
+    <text x="555" y="324">Queue 0x20004</text>
+    <text x="935" y="295" class="bold">Driver command 22</text>
+    <text x="935" y="324">Queue 0x20002</text>
+  </g>
+  <text x="34" y="390" class="label">SETUP CREDIT</text>
+  <text x="313" y="390" class="label">BEFORE DRIVER DISPATCH</text>
+  <text x="747" y="390" class="label">AFTER COMPLETION</text>
+  <path stroke="#3a536b" d="M34 405H1086M34 469H1086M34 533H1086"/>
+  <text x="34" y="445" class="bold">Retained · 24 runs</text>
+  <text x="313" y="445">Client already marked enabled</text>
+  <text x="747" y="445" class="result">1 credit available</text>
+  <text x="34" y="509" class="bold">Cleared · 24 runs</text>
+  <text x="313" y="509">Client waits on the semaphore</text>
+  <text x="747" y="509" class="result">Client wakes · 0 credits</text>
+  <text x="34" y="571">Both paths end with the client enabled and both tasks waiting for their next message.</text>
+  <text x="34" y="605" class="note">Peer words, clock ticks, bus responses and the resume are supplied. No camera timing was measured.</text>
+</svg>

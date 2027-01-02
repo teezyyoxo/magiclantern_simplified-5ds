@@ -2,6 +2,87 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1100 USB completion after an explicit manager resume
+
+**V1091–V1100 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1100-camera-checklist) · [8 simulator screenshots](replay/v1100-display-observations.md)
+
+**V1091–1100 found no independent USB manager wake in 48 schedules. After an explicit resume, client message 2 led to driver command 22. Retaining the setup credit let the client mark itself enabled before the driver ran.**
+
+### What ran before the control
+
+The peer and power events ran on the same simulated clock as the 110 ms resource timer. Each successful receive returned through the interrupt handler to the original sender. After the startup task returned or the peer stayed blocked, the replay advanced another 100 ticks of 10 ms each. It checked the USB state on every tick.
+
+| Supplied peer history | Power event | Startup task | Independent USB manager resumes |
+| --- | --- | --- | ---: |
+| First word at 110 ms, ready on the first read | Acknowledged | Returned | 0 / 16 |
+| Busy for 31 reads at 100 ms, new word at 330 ms ready on read 31 | Expired | Returned | 0 / 16 |
+| Busy for 31 reads at 100 ms, no second word | Expired | Still waiting | 0 / 16 |
+
+The second word is a test input. The local event 9 path in V1070 showed one outbound final word on both normal completion and a transmit completion timeout. The remote processor's retry behavior remains unknown.
+
+### Which completion did the client use?
+
+![USB manager and client handoff with the two command 22 completion outcomes](v1100-recovery.svg)
+
+The control explicitly resumes the manager. No driver command 2 is injected here. The original client receives open message 2 on queue `0x20004`. It builds a 12-byte command 22 for queue `0x20002` and requests a 10,000 ms wait on semaphore 72. The worker decodes 22, releases the envelope, scans the simulated bus, registers the callback and signals the same semaphore.
+
+- **Setup credit retained, 24 runs.** The client consumes the old credit, marks itself enabled and returns to its receive loop before worker dispatch. The worker's new signal leaves one available credit.
+- **Setup credit cleared, 24 runs.** The client blocks with a deadline ten seconds after the current simulated time. The worker's signal wakes the client. On return the client clears its timer, marks itself enabled and returns to receive. No credit remains.
+
+The replay checks the saved manager, client and worker frames. The V1090 queue check now expects 14 existing queues when startup is still waiting for the peer and retains the default of 16 after retirement. Both paths reserve one verified empty slot for the manager. At the end the client and driver are waiting on separate queues and idle is selected. In all 16 missing-word runs the original peer record and waiter are still outstanding, even after the USB control completes.
+
+### V1051–1100 review
+
+| Batch and screenshots | Cases per pass | Finding |
+| --- | ---: | --- |
+| [V1060](replay/v1060-display-observations.md) | 46 | The extra handle read deletes the queue. No new direct sender of 2 was verified. |
+| [V1070](replay/v1070-display-observations.md) | 16 | The queued successor uses a different transfer record. |
+| [V1080](replay/v1080-display-observations.md) | 48 | Extra supplied 0xFFF4 words leave at most one IPC credit and do not repeat the completed callback. |
+| [V1090](replay/v1090-display-observations.md) | 24 | The manager's message 2 reaches the waiting client. |
+| [V1100](replay/v1100-display-observations.md) | 48 | The USB setup credit changes when the client enables and whether command 22 leaves a credit. |
+
+The IPC and USB credits belong to different semaphores. Neither observation identifies a natural trigger for an independent USB restart. The checklist remains at **357 of 397 items** with 40 open, including eight platform items. Camera testing remains on hold.
+
+### Review checks
+
+Four additional local checks used the V1100 receive suspension point with the late reply, role 0 and retained credit. Each changed one fixture expectation or input.
+
+| Change in a single review run | Check that rejected it |
+| --- | --- |
+| Omit the explicit resume | Expected manager resume event |
+| Expect one fewer existing queue | Empty queue slot and count |
+| Remove the setup credit before client dispatch | Initial completion count |
+| Compare the worker restore against an all-zero saved frame | Original restore target and frame |
+
+### V1100 validation
+
+Each pass verified 64 menu starts. All 48 schedules crossed four suspension points, three peer and power histories, two transport roles and two credit states. The 24 V1090 cases passed again with the extended helper. Across the five batches the logs matched all 182 expected case results and 320 menu starts per pass. The Prism host suite passed 20 checks. Its separate Ghidra import check passed with a synthetic fixture in an offline container. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1100-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1100-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1100-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1100-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_compare.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1100 camera checklist
+
+- [x] Compare missing, first and second peer arrivals through 100 more clock ticks.
+- [x] Follow the manager, client and worker stacks through command 22 completion and the next two receives.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the next use of the remaining completion credit and check who can resume the suspended manager without a supplied call.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1090 Which queue receives message two
 
 **V1081–V1090 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1090-camera-checklist) · [8 simulator screenshots](replay/v1090-display-observations.md)

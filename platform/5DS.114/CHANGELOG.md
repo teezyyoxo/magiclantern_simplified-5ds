@@ -2660,3 +2660,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1081–1090 follow an explicit manager resume through the saved client frame. Message 2 reached the client while the USB30Drv worker stayed on a separate queue.
 - Added [offline tests](phase4/README.md#v1090-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1090-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1090-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1100 USB completion after an explicit manager resume
+
+- V1091–1100 found no independent USB manager wake in 48 schedules. After an explicit resume, client message 2 led to driver command 22. Retaining the setup credit let the client mark itself enabled before the driver ran.
+- Added [offline tests](phase4/README.md#v1100-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1100-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1100-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

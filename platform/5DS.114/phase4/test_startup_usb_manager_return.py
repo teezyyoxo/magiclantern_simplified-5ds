@@ -96,11 +96,11 @@ def publish(r, saved, token):
               and r.load(recovery.bulk.QUEUE) == WORKER, "publication and driver wait unchanged")
 
 
-def decode(r, saved):
+def decode(r, saved, queue_count=16):
     # Park the manager on one extra empty fixture queue after the open returns.
     base, count = r.load(0x5d50), r.load(0x46bc)
     slot = base+44*count
-    v.require(count == 16 and not any(r.cpu.mem_read(slot, 44)), "unused queue slot")
+    v.require(count == queue_count and not any(r.cpu.mem_read(slot, 44)), "unused queue slot")
     r.store(0x46bc, count+1)
     queue(r, slot, 4, CLIENT_TOP-4096)
     r.cpu.reg_write(UC_ARM_REG_SP, STACK-4096)
