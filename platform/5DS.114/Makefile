@@ -2416,3 +2416,8 @@ prism-v1020-test:
 .PHONY: prism-v1030-test
 prism-v1030-test:
 	python3 -B phase4/test_startup_usb_command_routes.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1040 Peer reception across the resource deadline
+.PHONY: prism-v1040-test
+prism-v1040-test:
+	python3 -B phase4/test_startup_peer_delivery_clock.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1040 Peer reception across the resource deadline
+
+**V1031–V1040 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1040-camera-checklist) · [8 simulator screenshots](replay/v1040-display-observations.md)
+
+**V1031–1040 deliver 0xFFF4 through the receive vector on the resource clock. A clear sense input on read 31 still worked. With all 31 reads busy, the sender stayed blocked until a separate delivery.**
+
+### From the receive vector to the pending request
+
+The earlier clock test called the notification owner directly. This test installs the receive vector for each link role and supplies the packed control to its input register. It checks the output handshake writes and sense reads before following the existing job, semaphore, callback and file-stage checks.
+
+| Controlled arrival | Result |
+| --- | --- |
+| 0 or 100 ms | Callback participates before the file stage. |
+| 110 ms after the resource worker, before or after file setup | Both orders clear the peer contribution. |
+| 120 or 330 ms | The callback clears the already-pending bit. |
+| All 31 reads busy at 100 ms, no second word | The original job remains linked. The file mask holds at `0x102080` through 330 ms. |
+| Same miss followed by a supplied word at 110, 120 or 330 ms | The same waiter completes. The file mask becomes `0x2080`. |
+
+The first output write occurs before sampling. Successful receives emit the second write after one or 31 reads in these cases. The busy-only path reaches the diagnostic boundary without the second write. A returning diagnostic is a test assumption. A second external word is a positive control, with no automatic retransmission established.
+
+These times are positions on the simulated resource clock. They do not measure a camera or assign a duration to a register read.
+
+### V1040 validation
+
+Each pass verified 64 menu starts. Each pass checked 24 successful deliveries and eight first-attempt misses. All use the original active record. The receive handler runs from the registered vector with a supplied interrupt boundary. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1040-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1040-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1040-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1040-test ROM="$ROM"
+python3 -B phase4/test_startup_peer_delivery_clock.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1040 camera checklist
+
+- [x] Check two link roles, both orders at 110 ms and the last successful read.
+- [x] Separate a failed handshake from a supplied second word and a missing retry.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Combine the receive vector with task retirement, idle restore and a late driver control. Check for an independent USB wake.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1030 USB30Drv queue and dispatch ownership
 
 **V1021–V1030 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1030-camera-checklist) · [8 simulator screenshots](replay/v1030-display-observations.md)

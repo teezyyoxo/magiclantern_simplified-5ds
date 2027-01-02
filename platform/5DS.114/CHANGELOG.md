@@ -2624,3 +2624,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1021–1030 trace 29 caller paths through the same packet to dispatch. Only the supplied value 2 reached the command 2 entry. Command 24 takes a separate route.
 - Added [offline tests](phase4/README.md#v1030-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1030-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1030-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1040 Peer reception across the resource deadline
+
+- V1031–1040 deliver 0xFFF4 through the receive vector on the resource clock. A clear sense input on read 31 still worked. With all 31 reads busy, the sender stayed blocked until a separate delivery.
+- Added [offline tests](phase4/README.md#v1040-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1040-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1040-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
