@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1310 How named responder dispatch reaches the owner guard
+
+**V1301–V1310 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1310-camera-checklist) · [8 simulator screenshots](replay/v1310-display-observations.md)
+
+**V1301–1310 follow the responder table through registration, lookup and dispatch. A repeat start stops at the owner guard. A named shutdown followed by another start can refresh the state callbacks.**
+
+### The table is a list of event procedures
+
+The installer copies 32 bytes to the stack. The firmware walks three pairs of names and functions, followed by a null pair. The replay initializes the 256-bucket registry, executes its hash, insertion and comparison routines and uses the normal name dispatcher. It checks all three records and invokes only the two USB lifecycle procedures.
+
+| Point | Observed outcome |
+| --- | --- |
+| Ordinary USB setup in this trace | Direct initializer, no installer visit |
+| Both names before table registration | Default return of `0xffffffff` |
+| First registration | Three records in the registry |
+| Second registration | Three records remain, each with a new descriptor |
+| Named initialization while owned | Return 1 with both initial queue entries intact |
+| Named teardown | Client drains the initial closes and exit packet, then signals bit 2 |
+| Named initialization after cleanup | Task identifier changes from 84 to 86 |
+
+The first and second table entries resolve to `InitializeResponderTransactionUSB` and `TerminateResponderTransactionUSB`. Successful teardown clears the owner in the caller. After restart the second notification is close for sampled status 1 and open for status 2. The registry provides a conditional route. Finding it does not establish a source of automatic requests during startup.
+
+### V1310 validation
+
+Each pass verified 64 menu starts. All 12 combinations included lookup before registration and dispatch after insertion. Six cases repeated the table registration. The reference check found no direct Thumb caller or aligned Thumb pointer to the installer in the checked mappings. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1310-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1310-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1310-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1310-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_responder_table.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1310 camera checklist
+
+- [x] Run native registry creation, table insertion, replacement, name lookup and dispatch.
+- [x] Compare a guarded start with a restart after successful named exit across three selectors and two sampled states.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the channel 2 receive path through the length recheck, block descriptor and completion callback.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1300 What a late processor completion wakes after two USB replies
 
 **V1291–V1300 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1300-camera-checklist) · [8 simulator screenshots](replay/v1300-display-observations.md)

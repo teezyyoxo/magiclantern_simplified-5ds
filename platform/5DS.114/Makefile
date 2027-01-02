@@ -2555,3 +2555,8 @@ prism-v1290-test:
 prism-v1300-test:
 	python3 -B phase4/test_startup_usb_reset_observation.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_late_power.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1310 How named responder dispatch reaches the owner guard
+.PHONY: prism-v1310-test
+prism-v1310-test:
+	python3 -B phase4/test_startup_usb_responder_table.py "$(PRISM_V33_OUT)" "$(ROM)"
