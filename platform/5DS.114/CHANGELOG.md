@@ -2696,3 +2696,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1141–1150 found no independent USB manager wake in 48 schedules and four late-word controls. The same kind 1 reply that starts client work after enable reached a return-only callback while the manager was suspended.
 - Added [offline tests](phase4/README.md#v1150-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1150-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1150-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1160 Where the default USB reply handlers come from
+
+- V1151–1160 trace the default reply handlers to the initialized data copy. Driver creation preserves both pairs. The client owner starts in the separate cleared region.
+- Added [offline tests](phase4/README.md#v1160-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1160-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1160-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

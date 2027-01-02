@@ -2477,3 +2477,8 @@ prism-v1140-test:
 prism-v1150-test:
 	python3 -B phase4/test_startup_usb_independent_return.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_peer_late_word.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1160 Where the default USB reply handlers come from
+.PHONY: prism-v1160-test
+prism-v1160-test:
+	python3 -B phase4/test_startup_usb_callback_image.py "$(PRISM_V33_OUT)" "$(ROM)"

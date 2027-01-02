@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1160 Where the default USB reply handlers come from
+
+**V1151–V1160 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1160-camera-checklist) · [8 simulator screenshots](replay/v1160-display-observations.md)
+
+**V1151–1160 trace the default reply handlers to the initialized data copy. Driver creation preserves both pairs. The client owner starts in the separate cleared region.**
+
+### Callback ownership begins before task creation
+
+The initial USB reply pointers are part of the primary image's initialized data. The test runs the contiguous copy and zero-fill loops up to the next startup branch. It compares every destination byte and checks the guard words immediately outside the two ranges.
+
+| Location | At the end of the loops | At client registration in the cold comparison |
+| --- | --- | --- |
+| Driver +72 and +80 | Default reply handlers with zero arguments | Both still default |
+| Driver +96 | Default state notification | Client state callback |
+| Client owner | Cleared | Active |
+
+The driver creation trace starts with that same RAM. Both task outcomes, including the diagnostic-return control, reach the initialized flag. A second call with a different tag and priority leaves the 112-byte driver record unchanged. Neither creation nor the repeat writes the reply slots or client owner. The menu comparison separately tests both state callbacks with the existing cold setup.
+
+### Simulator check
+
+Tracing across the conditional loop boundary in the local Unicorn build produced a run that skipped the clear-limit load. The guard comparison rejected that run. The test executes these two loops with a wall-clock limit and no instruction or memory hooks, verifies the final PC and all three memory boundaries, then restores service checks and watches the installer writes. The earlier trace discrepancy is a replay limitation.
+
+### V1160 validation
+
+Each pass verified 64 menu starts. Eight runs crossed two nonzero memory fills, both allocation results and two supplied task results. Each of 64 separate menu starts checked cold registration with both allocation results. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1160-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1160-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1160-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1160-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_callback_image.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1160 camera checklist
+
+- [x] Compare the entire copied and cleared ranges and both adjacent guard words.
+- [x] Check both reply slots before driver creation and after a repeat call with changed arguments.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Carry the copied and cleared data through client creation, both state registrations and repeated starts.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1150 USB recovery before client registration
 
 **V1141–V1150 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1150-camera-checklist) · [8 simulator screenshots](replay/v1150-display-observations.md)
