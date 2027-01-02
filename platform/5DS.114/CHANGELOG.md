@@ -2780,3 +2780,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1281–1290 trace register 29 bit 3 to channel 2 and command 7. The earlier queued reply updates status first. The channel worker then requests a 10 ms sleep and checks the bit again.
 - Added [offline tests](phase4/README.md#v1290-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1290-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1290-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1300 What a late processor completion wakes after two USB replies
+
+- V1291–1300 found no independent manager wake or reboot request in 68 startup schedules. A late processor interrupt left one signal pending for the suspended power task. Only the explicit resume selected the USB manager.
+- Added [offline tests](phase4/README.md#v1300-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1300-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1300-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

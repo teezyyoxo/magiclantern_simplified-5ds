@@ -2,6 +2,86 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1300 What a late processor completion wakes after two USB replies
+
+**V1291–V1300 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1300-camera-checklist) · [8 simulator screenshots](replay/v1300-display-observations.md)
+
+**V1291–1300 found no independent manager wake or reboot request in 68 startup schedules. A late processor interrupt left one signal pending for the suspended power task. Only the explicit resume selected the USB manager.**
+
+![USB worker, power task and manager timing](v1300-recovery.svg)
+
+### Which task ran
+
+The replay starts at four transfer positions, covering the header, receive, first and last stages. The processor either acknowledges the power request or reaches the timeout. The startup peer can still return after a timeout. These outcomes are tracked separately from the suspended USB manager.
+
+| Power and peer schedule | Quiet | Kind 1 then 13 | Kind 13 then 1 | Startup consumer |
+| --- | ---: | ---: | ---: | --- |
+| Power acknowledged, peer returns | 4 | 4 | 4 | Returned |
+| Power timeout, peer returns late | 4 | 4 | 4 | Returned |
+| Power timeout, peer absent | 4 | 4 | 4 | Still waiting for peer |
+
+In the 24 paired cases, the test supplies the USB vector and two interrupts before client enable. Each reply uses eight FPGA transactions, including the acknowledgement and register 29 read. The worker reaches both default handlers, drains its queue and waits again. One USB completion signal remains. Repeating client setup encounters the existing owner. The manager has yet to send the first open.
+
+The quiet comparison supplies no USB interrupts. The normal post-stage check spans 100 simulated 10 ms ticks. With the peer absent the quiet run continues for 3,001 more ticks, for 31.01 simulated seconds in total. The manager stays suspended through those checks.
+
+### An independent completion after timeout
+
+The companion repeats both reply orders across the four stages with a late or missing peer. It delivers the processor interrupt through its registered vector immediately after the worker drains or after the 100 ticks. Each of the 32 runs enters the completion handler once. The power acknowledgement count goes from zero to one with no waiting recipient. In the immediate cases the signal is still present 100 ticks later. Both the power task and USB manager remain suspended. A separate explicit resume selects the manager in every schedule.
+
+### Checking the reboot observation
+
+The monitor records the property key on entry, before the service writes its return value. It also watches the known caller sites, dialog paths, reboot routine, exception entry, diagnostic and resume. A startup diagnostic alone did not produce a reboot request.
+
+| Separate application controls | Cases | Requests for property `0x80010003` |
+| --- | ---: | ---: |
+| Flash and lens dialogs | 8 | 4 |
+| Version dialog and lock replies | 14 | 3 |
+| Two direct callers | 4 | 4 |
+
+All five known request sites reached the observer in the controls. None appeared in the 68 startup schedules. This distinguishes a request from an eventual hardware reset. The tests do not measure a camera or establish when a real peer would update its registers.
+
+### V1251–1300 review and screenshots
+
+| Batch | Result | Menu captures |
+| --- | --- | --- |
+| V1251–1260 | Both initializer entries check the existing owner before the common state setter. | [V1260](replay/v1260-display-observations.md) |
+| V1261–1270 | Supplied teardown allows another registration. Automatic teardown remains unconfirmed. | [V1270](replay/v1270-display-observations.md) |
+| V1271–1280 | The next queued notice checks readiness before it reads a replacement reply kind. | [V1280](replay/v1280-display-observations.md) |
+| V1281–1290 | Command 7 follows an already queued reply and checks the channel indication again. | [V1290](replay/v1290-display-observations.md) |
+| V1291–1300 | A late power completion adds a signal while both tasks remain suspended. | [V1300](replay/v1300-display-observations.md) |
+
+Across the five batches each pass covers 220 targeted cases and 320 menu starts. The three passes agree. The 40 captured menus use fixed display inputs and have identical pixels. The state checks above come from the replay assertions. The Prism host suite passed 20 tests and the separate offline container passed the headless import smoke test.
+
+### V1300 validation
+
+Each pass verified 64 menu starts. The main script ran 36 startup schedules and eight dialog controls. Its companion ran 32 late processor completions and 18 request controls. Together the paired runs completed 896 register transactions through the simulated FPGA worker. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1300-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1300-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1300-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1300-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_reset_observation.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_late_power.py build/prism-v33 "$ROM"
+```
+
+### V1300 camera checklist
+
+- [x] Trace two replies through DMA while the USB manager is suspended and compare quiet startup.
+- [x] Check an independent processor completion before and after the observation window. Confirm the reboot monitor against all five known request sites.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the responder table dispatcher and channel receive completion. Seek independent evidence for register updates after acknowledgement and for a hardware watchdog or reset before any camera trial.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1290 How a channel request follows the pending reply
 
 **V1281–V1290 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1290-camera-checklist) · [8 simulator screenshots](replay/v1290-display-observations.md)

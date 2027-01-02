@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 632" width="1120" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">V1300 · What wakes after a late completion?</title>
+  <desc id="desc">Two USB notices run on the driver worker. The power task and USB manager stay suspended when a late processor interrupt adds one power credit. Neither a resume nor a reset request appears before the explicit control in these offline schedules.</desc>
+  <style>
+    text {font:19px 'Segoe UI',Arial,sans-serif;fill:#dceaf8}
+    .title {font-size:32px;font-weight:700;fill:#fff}
+    .label {font-size:16px;font-weight:700;letter-spacing:1px;fill:#80e7d6}
+    .bold {font-size:22px;font-weight:700;fill:#fff}
+    .note {font-size:17px;fill:#c2d4e3}
+    .warn {font-size:20px;font-weight:700;fill:#ffcf8a}
+    .result {font-size:21px;font-weight:700;fill:#8cead6}
+    .line {fill:none;stroke:#80e7d6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1120" height="632" rx="20" fill="#101e2c"/>
+  <text x="34" y="39" class="label">CANON EOS 5DS 1.1.4   /   V1300   /   OFFLINE REPLAY</text>
+  <text x="34" y="84" class="title">What wakes after a late completion?</text>
+  <text x="34" y="121">The USB driver can process two replies while the manager is suspended. Each has its own wait.</text>
+  <rect x="34" y="149" width="1052" height="98" rx="10" fill="#1d3448"/>
+  <text x="56" y="184" class="label">USB WORKER   /   BEFORE CLIENT ENABLE</text>
+  <text x="56" y="221" class="bold">Two notices</text>
+  <text x="353" y="221" class="bold">16 bus transfers</text>
+  <text x="710" y="221" class="result">Worker waits again</text>
+  <rect x="34" y="262" width="1052" height="98" rx="10" fill="#1d3448"/>
+  <text x="56" y="297" class="label">POWER TASK   /   AFTER TIMEOUT</text>
+  <text x="56" y="334" class="bold">Late interrupt</text>
+  <text x="353" y="334" class="bold">One pending signal</text>
+  <text x="710" y="334" class="warn">Task remains suspended</text>
+  <path class="line" d="M257 213h50m-9-8 9 8-9 8M613 213h50m-9-8 9 8-9 8M257 326h50m-9-8 9 8-9 8M613 326h50m-9-8 9 8-9 8"/>
+  <text x="34" y="406" class="label">USB MANAGER   /   FOUR TRANSFER STAGES</text>
+  <text x="34" y="448" class="bold">36 startup schedules</text>
+  <text x="338" y="448">No independent resume or reboot request in the observed paths.</text>
+  <text x="34" y="488" class="bold">32 late completions</text>
+  <text x="338" y="488">Same result immediately after replies or 100 clock ticks later.</text>
+  <path stroke="#3c556a" d="M34 520h1052"/>
+  <text x="34" y="563" class="warn">Only the explicit resume control selected the USB manager.</text>
+  <text x="34" y="601" class="note">Interrupts and register values were supplied. Hardware watchdog behavior and natural reply timing remain open.</text>
+</svg>

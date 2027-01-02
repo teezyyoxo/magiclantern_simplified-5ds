@@ -2549,3 +2549,9 @@ prism-v1280-test:
 .PHONY: prism-v1290-test
 prism-v1290-test:
 	python3 -B phase4/test_startup_usb_ack_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1300 What a late processor completion wakes after two USB replies
+.PHONY: prism-v1300-test
+prism-v1300-test:
+	python3 -B phase4/test_startup_usb_reset_observation.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_late_power.py "$(PRISM_V33_OUT)" "$(ROM)"
