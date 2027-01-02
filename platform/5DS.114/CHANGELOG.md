@@ -2672,3 +2672,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1101–1110 follow interrupt 170 through the board enable write and the original USB30Drv receive. The interrupt posts command 21. Three reply paths leave the setup credit unchanged.
 - Added [offline tests](phase4/README.md#v1110-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1110-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1110-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1120 Which command wakes the stop waiter
+
+- V1111–1120 follow a supplied kind 1 reply from interrupt 170 through client retirement. With one credit left by command 22, command 27 wakes the stop waiter and command 23 leaves one new credit.
+- Added [offline tests](phase4/README.md#v1120-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1120-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1120-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

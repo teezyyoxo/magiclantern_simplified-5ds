@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1120 Which command wakes the stop waiter
+
+**V1111–V1120 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1120-camera-checklist) · [8 simulator screenshots](replay/v1120-display-observations.md)
+
+**V1111–1120 follow a supplied kind 1 reply from interrupt 170 through client retirement. With one credit left by command 22, command 27 wakes the stop waiter and command 23 leaves one new credit.**
+
+### Carry the credit past a real worker wake
+
+The worker receives command 21 after the supplied interrupt. A kind 1 reply invokes the registered callback, which posts client message 10. The worker blocks again before the client runs. The client reads its own copy after the envelope is released. It builds command 27 and requests a 10,000 ms wait on the same semaphore used by 22.
+
+| Boundary | Setup credit retained · 12 runs | Setup credit cleared · 12 runs |
+| --- | --- | --- |
+| After command 22 | One credit available | No credit |
+| Command 27 wait | Uses the available credit immediately | Waits for command 27 |
+| Client posts stop 23 | Queued behind 27 | Delivered directly to waiting driver |
+| Command 27 signals | Wakes the stop waiter with stop marker still clear | Wakes the command 27 waiter |
+| Command 23 signals | Leaves one credit available | Wakes the stop waiter |
+| Client object released | One available credit | No credit |
+
+The extra credit changes which give satisfies the wait. The scheduler also matters. Even when 27 makes the client ready early, the worker remains current, processes the queued stop and sets its marker before the client runs. The replay establishes early readiness only. It does not show the client executing cleanup before the marker.
+
+Each switch checks the outgoing frame and restores the next task's saved frame. Both cases end at the alternate selector with the original client object retired and fields (2, 0, 0, 0). The surviving credit now comes from stop. This links the V267–V292 comparisons to the longer startup history with no new credit inserted at command 27.
+
+### V1120 validation
+
+Each pass verified 64 menu starts. All 24 cases paired both credit states across four suspension points and three histories with an early, late or missing peer word. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1120-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1120-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1120-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1120-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_retained_credit.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1120 camera checklist
+
+- [x] Trace reply kind 1 through client message 10 and the command 27 wait.
+- [x] Check stop delivery, wake order, marker publication and cleanup on both original stacks.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Distinguish local transmit polling and active request deferral from retransmission by the peer.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1110 USB interrupt registration and the waiting driver
 
 **V1101–V1110 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1110-camera-checklist) · [8 simulator screenshots](replay/v1110-display-observations.md)

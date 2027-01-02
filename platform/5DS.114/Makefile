@@ -2456,3 +2456,8 @@ prism-v1100-test:
 .PHONY: prism-v1110-test
 prism-v1110-test:
 	python3 -B phase4/test_startup_usb_registered_irq.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1120 Which command wakes the stop waiter
+.PHONY: prism-v1120-test
+prism-v1120-test:
+	python3 -B phase4/test_startup_usb_retained_credit.py "$(PRISM_V33_OUT)" "$(ROM)"
