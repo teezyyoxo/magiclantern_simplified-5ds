@@ -2678,3 +2678,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1111–1120 follow a supplied kind 1 reply from interrupt 170 through client retirement. With one credit left by command 22, command 27 wakes the stop waiter and command 23 leaves one new credit.
 - Added [offline tests](phase4/README.md#v1120-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1120-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1120-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1130 Polling and repeat events on the outgoing peer request
+
+- V1121–1130 follow the 0x480A record through the local 0xFFF2 writer. Up to 144 readiness reads produced a single packet. Two additional active send events did not transmit it again.
+- Added [offline tests](phase4/README.md#v1130-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1130-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1130-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

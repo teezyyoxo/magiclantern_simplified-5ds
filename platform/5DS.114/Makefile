@@ -2461,3 +2461,8 @@ prism-v1110-test:
 .PHONY: prism-v1120-test
 prism-v1120-test:
 	python3 -B phase4/test_startup_usb_retained_credit.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1130 Polling and repeat events on the outgoing peer request
+.PHONY: prism-v1130-test
+prism-v1130-test:
+	python3 -B phase4/test_startup_peer_retry_clock.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1130 Polling and repeat events on the outgoing peer request
+
+**V1121–V1130 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1130-camera-checklist) · [8 simulator screenshots](replay/v1130-display-observations.md)
+
+**V1121–1130 follow the 0x480A record through the local 0xFFF2 writer. Up to 144 readiness reads produced a single packet. Two additional active send events did not transmit it again.**
+
+### What repeating activity means
+
+The request builder submits a 48-byte local record. Event 3 sends its 28-byte header through the transport. The test derives each expected data word from the submitted record and records every transmit register and notification write.
+
+| Busy reads per word | Total ready checks | Transmit words | Notifications |
+| ---: | ---: | ---: | ---: |
+| 0 | 16 | 16 | 1 |
+| 1 | 32 | 16 | 1 |
+| 3 | 64 | 16 | 1 |
+| 8 | 144 | 16 | 1 |
+
+The writer checks a status bit before each word. The first two words carry the control and length. The remaining fourteen carry the record header. A timeout acquiring the transport causes zero transmit writes. A timeout waiting for transmit completion comes after the notification. Neither timeout led to a second packet in these cases.
+
+### Active event comparison
+
+The send action table routes rows 0 and 2 to the writer and selects states 1 and 3 respectively. Two more supplied send events in the corresponding active state both take the state reporting path. The active record, ready read count and complete write history remain unchanged. This identifies a local distinction between polling and retransmission. The local 0xFFF4 receive wait belongs to a later stage. Whether the far end sends a second final word remains open.
+
+### V1130 validation
+
+Each pass verified 64 menu starts. The 36 transport cases covered both roles, both sending rows and three service outcomes. Each successful acquisition used four different delays. The acquisition failure has no polls to vary. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1130-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1130-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1130-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1130-test ROM="$ROM"
+python3 -B phase4/test_startup_peer_retry_clock.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1130 camera checklist
+
+- [x] Count status reads, port writes and notifications for a complete outgoing header.
+- [x] Check two send events in the active state after success and both timeout results.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the outgoing list across multiple records and distinguish later transfers from retries.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1120 Which command wakes the stop waiter
 
 **V1111–V1120 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1120-camera-checklist) · [8 simulator screenshots](replay/v1120-display-observations.md)
