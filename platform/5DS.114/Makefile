@@ -2451,3 +2451,8 @@ prism-v1090-test:
 .PHONY: prism-v1100-test
 prism-v1100-test:
 	python3 -B phase4/test_startup_usb_recovery_compare.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1110 USB interrupt registration and the waiting driver
+.PHONY: prism-v1110-test
+prism-v1110-test:
+	python3 -B phase4/test_startup_usb_registered_irq.py "$(PRISM_V33_OUT)" "$(ROM)"

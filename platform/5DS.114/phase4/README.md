@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1110 USB interrupt registration and the waiting driver
+
+**V1101–V1110 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1110-camera-checklist) · [8 simulator screenshots](replay/v1110-display-observations.md)
+
+**V1101–1110 follow interrupt 170 through the board enable write and the original USB30Drv receive. The interrupt posts command 21. Three reply paths leave the setup credit unchanged.**
+
+### Registration and line enable
+
+V1100 supplied a successful registration return. The longer replay instead calls the installer from command 22 and observes the stores to the vector table and the board enable register. The previous service fixture left the board limit at zero. The installer can return success after writing the pointer even when the board declines to enable the line.
+
+| Supplied limit | Handler stored | Board enable write | Installer result |
+| ---: | --- | --- | ---: |
+| 0 | Yes | None | 0 |
+| 170 | Yes | None | 0 |
+| 171 | Yes | 170 | 0 |
+| 432 | Yes | 170 | 0 |
+
+The integrated cases use the board's own initialization fragment, which sets the limit to 432. After the client and worker park, the supplied interrupt goes through exception entry. Both interrupt nesting counters are one at the handler, builder and queue post. The handler builds command 21 on queue 0x20002. Exception return resumes the worker at the stack saved when it last blocked. The client remains on its own queue.
+
+### What happens to the credit?
+
+Each pair uses the same earlier history. Acknowledged power is paired with a cleared reply bit, a late peer word with an inactive input, and a missing word with an active kind 2 reply after one unsuccessful poll. These are three combined controls. They do not establish a relationship between the peer history and bus data.
+
+The driver returned to its receive in all 24 cases. The twelve runs that retained the V1100 credit still had one. The twelve runs that started empty stayed empty. A reply whose callback selects another client message needs a separate check.
+
+### V1110 validation
+
+Each pass verified 64 menu starts. Each of the 64 menu starts checked four board limits. The separate 24 cases covered four initial suspension points and both credit states under three paired input histories. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1110-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1110-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1110-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1110-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_registered_irq.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1110 camera checklist
+
+- [x] Check registration, line enable, interrupt return and the original driver stack.
+- [x] Compare a cleared reply bit, inactive input and an acknowledged kind 2 reply with and without credit.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow a kind 1 reply into the client and identify the wait that consumes the remaining credit.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1100 USB completion after an explicit manager resume
 
 **V1091–V1100 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1100-camera-checklist) · [8 simulator screenshots](replay/v1100-display-observations.md)

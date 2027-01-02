@@ -2666,3 +2666,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1091–1100 found no independent USB manager wake in 48 schedules. After an explicit resume, client message 2 led to driver command 22. Retaining the setup credit let the client mark itself enabled before the driver ran.
 - Added [offline tests](phase4/README.md#v1100-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1100-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1100-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1110 USB interrupt registration and the waiting driver
+
+- V1101–1110 follow interrupt 170 through the board enable write and the original USB30Drv receive. The interrupt posts command 21. Three reply paths leave the setup credit unchanged.
+- Added [offline tests](phase4/README.md#v1110-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1110-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1110-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
