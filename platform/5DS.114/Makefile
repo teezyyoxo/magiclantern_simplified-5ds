@@ -2426,3 +2426,8 @@ prism-v1040-test:
 .PHONY: prism-v1050-test
 prism-v1050-test:
 	python3 -B phase4/test_startup_retirement_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1060 USB30Drv alternate entries and queue teardown
+.PHONY: prism-v1060-test
+prism-v1060-test:
+	python3 -B phase4/test_startup_usb_setup_routes.py "$(PRISM_V33_OUT)" "$(ROM)"

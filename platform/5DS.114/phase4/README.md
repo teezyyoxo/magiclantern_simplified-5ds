@@ -2,6 +2,61 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1060 USB30Drv alternate entries and queue teardown
+
+**V1051–V1060 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1060-camera-checklist) · [8 simulator screenshots](replay/v1060-display-observations.md)
+
+**V1051–1060 resolve the two apparent extra entries near command loads and follow the queue through teardown. Neither is a command 2 sender. Commands 2 and 24 reach the same setup function.**
+
+### Do other callers enter after the command number is chosen?
+
+The replay checks branches into the final command-setting sequences, the start of the builder and its posting sequence, and the shared setup entries. Two apparent short branches need instruction context.
+
+| Candidate | Resolution |
+| --- | --- |
+| FE49DCC6 | The processor consumes this halfword as part of the wide transfer at FE49DCC4. That caller posts 12. |
+| FE49DEC0 | The registration code loads the stored Thumb address for interrupt 170. Its handler posts 21. |
+| FE49D226 and FE49FE10 | Existing alternate routes for 18 and 6. Both pass through their previously observed command selections. |
+
+The 29 caller paths again delivered 23 distinct values. No additional direct sender of 2 was established. The only direct calls to the shared setup entry in this check were the cases for 2 and 24.
+
+### An additional handle read
+
+V1030 covered short windows after driver-base loads. Following the worker past the dispatch table reveals one more queue handle read at FE49D5A2. All six out-of-range controls used it for **queue deletion** and reached the worker exit call. The test stops at that boundary. This read does not submit a message.
+
+### Retry inside setup
+
+The five profiles cover a first-pass exit, an early state write and three second-pass outcomes. Both commands called the same setup signal exactly once in every profile. The second pass repeats controller work within the active command. It does not need a new command 2. Only 24 reached the lock release. All tests of 2 supplied the command explicitly.
+
+### V1060 validation
+
+Each pass verified 64 menu starts. Each pass checked 46 cases beyond the menu runs. These cover one alternate-entry check, all 29 known command selections, six queue teardown paths and ten setup outcomes. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1060-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1060-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1060-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1060-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_setup_routes.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1060 camera checklist
+
+- [x] Check the final command loads, alternate transfer entries and the role of the extra handle read.
+- [x] Compare command 2 and command 24 through five setup outcomes and check the separate lock release.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the local bulk receiver that emits 0xFFF4 and separate retransmission from the next queued transfer.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1050 Idle restore and USB recovery after task exit
 
 **V1041–V1050 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1050-camera-checklist) · [8 simulator screenshots](replay/v1050-display-observations.md)
