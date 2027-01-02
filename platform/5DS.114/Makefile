@@ -2436,3 +2436,8 @@ prism-v1060-test:
 .PHONY: prism-v1070-test
 prism-v1070-test:
 	python3 -B phase4/test_startup_peer_reply_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1080 Return from the receive interrupt to the original waiter
+.PHONY: prism-v1080-test
+prism-v1080-test:
+	python3 -B phase4/test_startup_peer_retry_irq.py "$(PRISM_V33_OUT)" "$(ROM)"

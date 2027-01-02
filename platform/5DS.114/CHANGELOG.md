@@ -2648,3 +2648,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1061–1070 trace the local receiver from event 4 through 7 and 9. One completion path emits 0xFFF4 once. The other calls a record callback. No resend appeared in the tested timeout paths.
 - Added [offline tests](phase4/README.md#v1070-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1070-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1070-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1080 Return from the receive interrupt to the original waiter
+
+- V1071–1080 run a missed handshake and a supplied second 0xFFF4 through interrupt return. The original waiter completed once. Later copies left a single credit without repeating its callback.
+- Added [offline tests](phase4/README.md#v1080-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1080-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1080-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
