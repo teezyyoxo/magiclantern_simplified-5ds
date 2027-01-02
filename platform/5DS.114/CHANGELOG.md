@@ -2732,3 +2732,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1201–1210 separate the worker’s first active store from the manager’s first open. The disabled input leaves the initial status 2 untouched and still leads to an open.
 - Added [offline tests](phase4/README.md#v1210-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1210-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1210-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1220 Alternate activation after command 27
+
+- V1211–1220 trace status 1 through a second manager wait and the alternate open. Selector 1 is visible before the callback, and both USB30Drv reply slots stay at their defaults.
+- Added [offline tests](phase4/README.md#v1220-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1220-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1220-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

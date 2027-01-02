@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1220 Alternate activation after command 27
+
+**V1211–V1220 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1220-camera-checklist) · [8 simulator screenshots](replay/v1220-display-observations.md)
+
+**V1211–1220 trace status 1 through a second manager wait and the alternate open. Selector 1 is visible before the callback, and both USB30Drv reply slots stay at their defaults.**
+
+### First alternate activation
+
+The worker returns status 1 either immediately or after two rejected values. The manager sends command 27 into the parked driver's receive and waits on the same completion object again. The test follows the driver through that command, its give and the next empty receive. The client stays asleep throughout.
+
+| At command 27 | Controller writes | After completion |
+| --- | --- | --- |
+| Line drops | None | Selector 1, alternate open |
+| Ready immediately | Five | Selector 1, alternate open |
+| Ready after 1, 4 or 31 misses | Five | Selector 1, alternate open |
+
+### The first two opens differ
+
+On this path the manager has already published selector 1 when the alternate activation routine stores 1 into the provider state. It notifies the channel and posts the open through the registered state callback. The client receives the packet after the manager parks. The first setter targets the alternate provider, and the second targets its separate callback slot. Both USB30Drv reply pairs stay unchanged. The fixture's alternate handle is 64.
+
+In V1210 the USB30Drv open arrived at selector zero. The message number alone cannot tell which provider originated an open or whether selection was published first.
+
+### V1220 validation
+
+Each pass verified 64 menu starts. Each pass combined four client starts with five command 27 input schedules. The 64 menu comparisons separately checked the driver wake. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1220-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1220-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1220-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1220-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_first_fallback.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1220 camera checklist
+
+- [x] Deliver command 27 to the blocked worker and follow the second completion back to the manager.
+- [x] Check the first alternate state store, open handoff, two alternate setters and handle lookup.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Identify whether a startup scan and a later interrupt preserve the order or content of the controller replies.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1210 First active provider and first open after command 24
 
 **V1201–V1210 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1210-camera-checklist) · [8 simulator screenshots](replay/v1210-display-observations.md)

@@ -2508,3 +2508,8 @@ prism-v1200-test:
 .PHONY: prism-v1210-test
 prism-v1210-test:
 	python3 -B phase4/test_startup_usb_first_state.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1220 Alternate activation after command 27
+.PHONY: prism-v1220-test
+prism-v1220-test:
+	python3 -B phase4/test_startup_usb_first_fallback.py "$(PRISM_V33_OUT)" "$(ROM)"
