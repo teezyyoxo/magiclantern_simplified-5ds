@@ -2744,3 +2744,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1221–1230 follow command 22 through the live scan, board installer and worker queue. Both producers issue command 21 without a reply kind.
 - Added [offline tests](phase4/README.md#v1230-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1230-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1230-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1240 Which reply reaches the client first
+
+- V1231–1240 trace two queued notices through acknowledgement and client dispatch. Current register reads determine callback order. Both mixed orders deliver message 10, but leave different counter values.
+- Added [offline tests](phase4/README.md#v1240-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1240-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1240-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

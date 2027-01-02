@@ -2518,3 +2518,8 @@ prism-v1220-test:
 .PHONY: prism-v1230-test
 prism-v1230-test:
 	python3 -B phase4/test_startup_usb_scan_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1240 Which reply reaches the client first
+.PHONY: prism-v1240-test
+prism-v1240-test:
+	python3 -B phase4/test_startup_usb_reply_sampling.py "$(PRISM_V33_OUT)" "$(ROM)"
