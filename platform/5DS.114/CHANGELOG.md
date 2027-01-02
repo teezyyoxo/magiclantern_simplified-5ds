@@ -2642,3 +2642,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1051–1060 resolve the two apparent extra entries near command loads and follow the queue through teardown. Neither is a command 2 sender. Commands 2 and 24 reach the same setup function.
 - Added [offline tests](phase4/README.md#v1060-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1060-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1060-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1070 Local receiver ownership of the final reply
+
+- V1061–1070 trace the local receiver from event 4 through 7 and 9. One completion path emits 0xFFF4 once. The other calls a record callback. No resend appeared in the tested timeout paths.
+- Added [offline tests](phase4/README.md#v1070-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1070-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1070-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

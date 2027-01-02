@@ -2431,3 +2431,8 @@ prism-v1050-test:
 .PHONY: prism-v1060-test
 prism-v1060-test:
 	python3 -B phase4/test_startup_usb_setup_routes.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1070 Local receiver ownership of the final reply
+.PHONY: prism-v1070-test
+prism-v1070-test:
+	python3 -B phase4/test_startup_peer_reply_owner.py "$(PRISM_V33_OUT)" "$(ROM)"
