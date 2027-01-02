@@ -2534,3 +2534,8 @@ prism-v1250-test:
 .PHONY: prism-v1260-test
 prism-v1260-test:
 	python3 -B phase4/test_startup_usb_state_callers.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1270 When USB client initialization can run again
+.PHONY: prism-v1270-test
+prism-v1270-test:
+	python3 -B phase4/test_startup_usb_owner_lifetime.py "$(PRISM_V33_OUT)" "$(ROM)"

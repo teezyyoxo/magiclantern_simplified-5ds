@@ -2762,3 +2762,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1251–1260 trace one direct caller of the combined setter. Both the startup wrapper and a function table entry reach the same client owner check. Neither repeats registration while the owner is active.
 - Added [offline tests](phase4/README.md#v1260-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1260-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1260-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1270 When USB client initialization can run again
+
+- V1261–1270 follow the owner clear to responder teardown. A subsequent initialization reads the current provider state again. The trace establishes a conditional path, with no automatic teardown observed.
+- Added [offline tests](phase4/README.md#v1270-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1270-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1270-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

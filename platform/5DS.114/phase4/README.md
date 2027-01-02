@@ -2,6 +2,59 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1270 When USB client initialization can run again
+
+**V1261–V1270 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1270-camera-checklist) · [8 simulator screenshots](replay/v1270-display-observations.md)
+
+**V1261–1270 follow the owner clear to responder teardown. A subsequent initialization reads the current provider state again. The trace establishes a conditional path, with no automatic teardown observed.**
+
+### The exit request
+
+The table next to the initializer contains a teardown entry. The direct Thumb reference check found no direct branch to it in the primary mapping. Its first action with an active client is to detach the state handler for the selected provider. Selector zero leaves both state registrations intact. Selector 1 resets the alternate slot, and selector 2 resets the USB30Drv slot.
+
+The caller posts message 1 and requests event bit 2 with a timeout argument of 20,000. In the success comparison, the client consumes the two initial closes and then message 1 through its native queue. It calls the event signal service with bit 2 and reaches its task exit service while the owner flag is still set.
+
+### Owner lifetime
+
+| Caller position | Owner | Task identifier | Other handles |
+| --- | ---: | ---: | --- |
+| Exit signal | 1 | 84 | Present |
+| After caller cleanup | 0 | 84 | Cleared |
+| New initialization | 1 | 86 | Recreated |
+
+The error comparison supplies wait result 9 without draining the queue. If the diagnostic returns, the caller still reaches the same cleanup. The control does not establish whether a real diagnostic would return. A repeated teardown with no owner returns early.
+
+After cleanup the fixture supplies fresh queue storage at the same address and a new task result. Sampled status 1 yields two closes. Status 2 yields a close followed by an open. Repeating initialization immediately after that again takes the owner guard. The owner clear gives a concrete condition for a second registration. Neither the table reference nor the controlled call establishes that it occurs during normal startup.
+
+### V1270 validation
+
+Each pass verified 64 menu starts. Each pass tested three selectors, two sampled states and two wait outcomes. The menu runs separately checked the cold registrations. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1270-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1270-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1270-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1270-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_owner_lifetime.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1270 camera checklist
+
+- [x] Check which provider callback is detached and when the client owner is cleared.
+- [x] Verify the exit message, retained task number and fresh registration with a different task result.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the reply acknowledgement and the next reads through the FPGA transfer worker.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1260 Who registers the USB state callbacks
 
 **V1251–V1260 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1260-camera-checklist) · [8 simulator screenshots](replay/v1260-display-observations.md)
