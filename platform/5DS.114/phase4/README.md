@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1180 When the first open can install reply handlers
+
+**V1171–V1180 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1180-camera-checklist) · [8 simulator screenshots](replay/v1180-display-observations.md)
+
+**V1171–1180 follow the two posted messages to client sleep or the first open. A valid handle alone does not establish which handlers were installed.**
+
+### First delivery
+
+The caller finishes both registrations before a supplied manager wait lets the client run. The client copies 36 bytes from each packet and releases its source. The test overwrites released storage and checks the full retained copy. Two cold closes leave the client waiting on its third receive without an object. In the nonzero-state controls the first open reaches construction, leaving the second message queued if the first was already an open.
+
+### Three separate selector reads
+
+| First availability of selector 2 | Client reply handlers installed | Stored handle |
+| --- | --- | --- |
+| Before both setters | Both | 42 |
+| After the first setter | Second only | 42 |
+| After both setters | Neither | 42 |
+| Still zero at lookup | Neither | 0, diagnostic line 0x52c |
+
+The first three rows use a supplied selector change with an initialized driver. The last row runs with the original zero selector on both creation paths. Each setter acts on the selection it sees at that time. Checking only the stored handle would miss the difference between the first three rows. These observations do not establish that startup can switch tasks at any of the supplied boundaries.
+
+### V1180 validation
+
+Each pass verified 64 menu starts. Seventeen schedules covered two creation paths, all four message pairs and three additional publication points for each open on the successful path. The 64 menu comparisons separately checked cold closes. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1180-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1180-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1180-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1180-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_initial_delivery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1180 camera checklist
+
+- [x] Check every copied packet through release and the first open or empty receive.
+- [x] Compare both reply setters and handle lookup at three controlled selector boundaries.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Test early client starts on both sides of each post and check the subsequent manager handoff.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1170 Which USB notifications reach the initial client queue
 
 **V1161–V1170 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1170-camera-checklist) · [8 simulator screenshots](replay/v1170-display-observations.md)

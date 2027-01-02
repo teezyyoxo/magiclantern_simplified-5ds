@@ -2487,3 +2487,8 @@ prism-v1160-test:
 .PHONY: prism-v1170-test
 prism-v1170-test:
 	python3 -B phase4/test_startup_usb_callback_setup.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1180 When the first open can install reply handlers
+.PHONY: prism-v1180-test
+prism-v1180-test:
+	python3 -B phase4/test_startup_usb_initial_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
