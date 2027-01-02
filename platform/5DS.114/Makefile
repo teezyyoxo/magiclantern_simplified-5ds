@@ -2421,3 +2421,8 @@ prism-v1030-test:
 .PHONY: prism-v1040-test
 prism-v1040-test:
 	python3 -B phase4/test_startup_peer_delivery_clock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1050 Idle restore and USB recovery after task exit
+.PHONY: prism-v1050-test
+prism-v1050-test:
+	python3 -B phase4/test_startup_retirement_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"

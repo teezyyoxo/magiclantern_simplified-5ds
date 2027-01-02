@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 632" width="1120" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">V1050 startup, idle restore and independent USB recovery</title>
+  <desc id="desc">Of 24 simulated schedules, 16 reached idle through task exit and eight kept waiting. No independent USB manager wake occurred. The explicit driver command woke only its worker.</desc>
+  <style>
+    text {font:19px 'Segoe UI',Arial,sans-serif;fill:#dceaf8}
+    .title {font-size:31px;font-weight:700;fill:#fff}
+    .small {font-size:16px;font-weight:600;letter-spacing:1px;fill:#7fe5d4}
+    .strong {font-size:22px;font-weight:700;fill:#fff}
+    .sub {font-size:17px;fill:#bcd0e1}
+    .ink {font-size:19px;font-weight:700;fill:#0b1e2f}
+    .num {font-size:32px;font-weight:700;fill:#67e0cb}
+    .warn {font-size:22px;font-weight:700;fill:#ffcc84}
+  </style>
+  <rect width="1120" height="632" rx="20" fill="#101e2c"/>
+  <text x="34" y="39" class="small">CANON EOS 5DS 1.1.4   /   V1050   /   OFFLINE REPLAY</text>
+  <text x="34" y="85" class="title">Does task exit or a driver completion wake the USB manager?</text>
+  <text x="34" y="122">Six controlled input profiles at each of four USB suspension points.</text>
+  <rect x="34" y="149" width="696" height="53" rx="8" fill="#68ddc6"/>
+  <rect x="737" y="149" width="169" height="53" rx="8" fill="#acd2ff"/>
+  <rect x="913" y="149" width="173" height="53" rx="8" fill="#ffcd88"/>
+  <g text-anchor="middle" class="ink">
+    <text x="382" y="182" class="ink">16 task exits and idle restores</text>
+    <text x="821" y="182" class="ink">4 peer waits</text>
+    <text x="999" y="182" class="ink">4 property waits</text>
+  </g>
+  <text x="34" y="244" class="small">OBSERVATION AND SEPARATE CONTROLS   /   ALL 24 SCHEDULES</text>
+  <g fill="#1a3045">
+    <rect x="34" y="263" width="341" height="162" rx="12"/>
+    <rect x="389" y="263" width="341" height="162" rx="12"/>
+    <rect x="744" y="263" width="342" height="162" rx="12"/>
+  </g>
+  <text x="54" y="300" class="strong">Before command 2</text>
+  <text x="54" y="347" class="num">0 manager wakes</text>
+  <text x="54" y="382" class="sub">100 timer interrupts</text>
+  <text x="54" y="405" class="sub">No tracked driver submission</text>
+  <text x="409" y="300" class="strong">Supplied command 2</text>
+  <text x="409" y="347" class="num">24 worker wakes</text>
+  <text x="409" y="382" class="sub">100 more timer interrupts</text>
+  <text x="409" y="405" class="sub">Manager still suspended</text>
+  <text x="764" y="300" class="strong">Explicit task resume</text>
+  <text x="764" y="347" class="num">24 selections</text>
+  <text x="764" y="382" class="sub">Scheduler selected the manager</text>
+  <text x="764" y="405" class="sub">Full USB operation unverified</text>
+  <text x="34" y="478" class="warn">8 handshakes stayed busy for all 31 reads.</text>
+  <text x="34" y="514">The receive interrupt returned to idle with the original sender still waiting.</text>
+  <text x="34" y="545">Four supplied second arrivals let startup finish. Four runs received no second word.</text>
+  <path d="M34 571H1086" stroke="#39556d"/>
+  <text x="34" y="606" class="sub">Timing, device inputs and the saved idle frame are simulated. Physical retries and recovery remain unverified.</text>
+</svg>

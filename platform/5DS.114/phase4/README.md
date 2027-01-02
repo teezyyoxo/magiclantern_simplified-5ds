@@ -2,6 +2,82 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1050 Idle restore and USB recovery after task exit
+
+**V1041–V1050 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1050-camera-checklist) · [8 simulator screenshots](replay/v1050-display-observations.md)
+
+**V1041–1050 follow the OS restore to idle in 16 of 24 schedules. The other eight wait on the peer or property. A supplied command 2 woke the driver worker in all 24. Only an explicit resume selected the USB manager.**
+
+### What changed since V1000?
+
+![Task exit, two observed seconds and the explicit recovery controls](v1050-exit-timing.svg)
+
+The OS now runs both sides of the sequencer entry. After index 5 it unlinks the task, retires its record and restores the selected replacement. A dedicated saved idle frame points at the idle tail, following the V37 fixture. The CPU reaches the wait-for-interrupt instruction with the expected stack. The idle frame is supplied because the replay's shared service stack does not preserve a valid interrupted idle task.
+
+| Profile | Input schedule | Outcome at each of four USB suspension points |
+| --- | --- | --- |
+| First peer | Peer before file queue drain at 110 ms | Task retired and idle restored |
+| Late peer | Busy for 31 reads at 100 ms, second word at 330 ms | Task retired and idle restored |
+| Power acknowledged | Completion before power timeout | Task retired and idle restored |
+| Alternate resource result | Sense input clears on the last read | Task retired and idle restored |
+| Missing second word | Busy for 31 reads at 100 ms, no repeat | Original job remains pending at index 1 |
+| Property held | Value stays 255 after the peer participates | Index 4 still waits for `0x200000` |
+
+### A failed handshake in interrupt context
+
+V1040 supplied a return at the diagnostic boundary. In the combined replay, both interrupt nesting indicators must reflect exception entry for the installed handler to see the correct context. A direct callback with just one indicator set did not reproduce this state. The eight busy-only attempts now enter through the exception vector. The tests observe both nesting words at one during diagnostic `0xCE`, then both at zero after return. With the earlier USB report flag still set, the handler takes its interrupt return path and leaves the waiting IPC job intact.
+
+A supplied second word at 330 ms let four of these schedules finish. Four others received no second word. No external retry period is inferred. The 31 samples are a count of reads. Their duration is unknown.
+
+### Worker completion and manager selection
+
+One hundred ten-millisecond timer interrupts ran before the extra submission and another hundred followed it in each case. The test checked the same driver queue, worker, setup credit, current task and suspended manager at each tick. This adds 4,800 timer interrupts per comparison pass.
+
+1. The first second produced no tracked command submission or manager resume.
+2. A separate, supplied command 2 ran the original driver worker, reached the command 2 case and signaled setup. The worker returned to its queue. The one existing credit remained at one.
+3. The manager stayed suspended through the following second. A separate explicit task resume selected it in all 24 runs. Selection alone does not show a working USB connection.
+
+### V1001–1050 review
+
+| Batch and gallery | Cases per pass | What the checks establish |
+| --- | ---: | --- |
+| [V1010](replay/v1010-display-observations.md) | 32 | Exit eligibility, timer cleanup, free-list reuse and choice of successor |
+| [V1020](replay/v1020-display-observations.md) | 24 | Sequencer frame, OS retirement and selection of idle |
+| [V1030](replay/v1030-display-observations.md) | 63 | Original packet dispatch from 29 caller paths and 34 explicit controls |
+| [V1040](replay/v1040-display-observations.md) | 32 | Receive timing, last successful sample and second-word controls |
+| [V1050](replay/v1050-display-observations.md) | 24 | Interrupt return, idle restore and separate driver and manager checks |
+
+Each of three passes covered 320 menu starts and 175 additional scenarios. The eight screenshots in each gallery check the same pinned menu display. Timing evidence comes from the scheduler and queue assertions. The 40 open checklist items still include real peer behavior, storage readiness and recovery.
+
+### V1050 validation
+
+Each pass verified 64 menu starts. Each pass also exercised 24 combined schedules. We checked each case against a separate outcome matrix. V1020 and V1000 retained all 48 default outcomes after adding the optional driver control. The host suite passed 20 tests and a separate network-disabled Ghidra import passed with a synthetic fixture. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1050-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1050-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1050-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1050-test ROM="$ROM"
+python3 -B phase4/test_startup_retirement_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1050 camera checklist
+
+- [x] Follow OS cleanup through idle restore and check the receive interrupt on a busy handshake.
+- [x] Separate spontaneous activity, a late driver submission and explicit manager selection.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Find the external source and retry policy for 0xFFF4, check indirect queue senders and trace execution after the manager is selected. Keep independent recovery open.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1040 Peer reception across the resource deadline
 
 **V1031–V1040 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1040-camera-checklist) · [8 simulator screenshots](replay/v1040-display-observations.md)

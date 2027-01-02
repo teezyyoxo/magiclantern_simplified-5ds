@@ -2630,3 +2630,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1031–1040 deliver 0xFFF4 through the receive vector on the resource clock. A clear sense input on read 31 still worked. With all 31 reads busy, the sender stayed blocked until a separate delivery.
 - Added [offline tests](phase4/README.md#v1040-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1040-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1040-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1050 Idle restore and USB recovery after task exit
+
+- V1041–1050 follow the OS restore to idle in 16 of 24 schedules. The other eight wait on the peer or property. A supplied command 2 woke the driver worker in all 24. Only an explicit resume selected the USB manager.
+- Added [offline tests](phase4/README.md#v1050-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1050-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1050-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
