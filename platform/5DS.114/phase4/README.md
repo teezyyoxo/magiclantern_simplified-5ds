@@ -2,6 +2,92 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1150 USB recovery before client registration
+
+**V1141–V1150 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1150-camera-checklist) · [8 simulator screenshots](replay/v1150-display-observations.md)
+
+**V1141–1150 found no independent USB manager wake in 48 schedules and four late-word controls. The same kind 1 reply that starts client work after enable reached a return-only callback while the manager was suspended.**
+
+### Can the driver make progress while the manager is suspended?
+
+**Yes, under a supplied interrupt.** The worker can receive command 21 and go back to sleep. The observed USB manager stays suspended. This distinguishes the driver receiving work from the manager recovering.
+
+![The two USB callbacks and the missing versus late peer word](v1150-recovery.svg)
+
+The 48 runs combine four initial suspension points, three peer histories and four USB conditions. The peer histories cover a first word at the resource deadline with power acknowledged, a missed handshake followed by another word at 330 ms, and a miss without a later word. The latter two include power expiry.
+
+| USB condition before explicit resume | Cases | Observed outcome |
+| --- | ---: | --- |
+| No line installed by the fixture | 12 | Driver stayed on the receive queue |
+| Install and interrupt with reply bit clear | 12 | Command 21 returned after rechecking the bit |
+| Install and interrupt with reply kind 2 | 12 | Driver acknowledged the reply and returned |
+| Install and interrupt with reply kind 1 | 12 | Default callback returned immediately |
+
+The 36 interrupt controls run the board setup and installer separately, without running command 22 or resuming the manager. In kind 1 the driver calls the function at `FE49D85C`. It returns to its caller without posting client message 10. The client and worker remain on separate queues and the one setup credit is still available. After an extra 100 ten-millisecond ticks the manager still needed the explicit resume. The four quiet missing-word cases ran another 3,001 ticks before that control.
+
+### Where the paths diverge
+
+An additional local review recorded CPU writes to the callback slot at `A994`, the vector at `1ACC0` and the completion count at `10A350` in the replay task table. It used the last suspension point and the late peer profile in V1150 kind 1 and both V1120 credit cases.
+
+- While suspended, the control installed the interrupt vector and left the callback pointing to the default.
+- After the V1120 explicit resume, the client wrote `FE57211B` at `FE49D856` before the driver installed the vector. The low bit identifies a Thumb function. Message 10 then led to commands 27 and 23.
+- Cleanup restored `FE49D85D` at `FE49D864` in both cases. Only the run with an earlier credit finished with one available signal. The count address belongs to the simulation.
+
+### Does waiting for 30 seconds cause a retry?
+
+The outgoing transport requests 30,000 ms waits for channel ownership and transmit completion. The separate final-word wait passes zero to its semaphore service. The clock comparison starts at the failed handshake, 100 ms after the simulated origin. In the four quiet missing-word runs the same job and semaphore waiter remained linked at 31.24 seconds after that miss. The clock advanced in 10 ms interrupts throughout. There was no new header, transmit word, callback or independent USB resume in the extended observation.
+
+| Additional control | Suspension point | Original job | USB manager |
+| --- | --- | --- | --- |
+| Supply 0xFFF4 at 29.99 s | Header | One callback | Explicit resume only |
+| Supply 0xFFF4 at 30.00 s | Receive | One callback | Explicit resume only |
+| Supply 0xFFF4 at 30.01 s | First | One callback | Explicit resume only |
+| Supply 0xFFF4 at 31.24 s | Last | One callback | Explicit resume only |
+
+The second test checks the exact simulated callback time and the later explicit resume. Startup returned in all four controls. Each delay was paired with one suspension point. No remote peer sent these inputs. These results show that a late word could still complete the original request within the observed window. They establish no natural resend interval.
+
+### V1101–1150 review
+
+| Batch and screenshots | Cases per pass | What changed |
+| --- | ---: | --- |
+| [V1110](replay/v1110-display-observations.md) | 24 | Checked the board enable store independently of the installer return. |
+| [V1120](replay/v1120-display-observations.md) | 24 | Traced the credit from command 22 through 27 and stop 23. |
+| [V1130](replay/v1130-display-observations.md) | 36 | Distinguished per-word polling from additional transmissions. |
+| [V1140](replay/v1140-display-observations.md) | 32 | Followed three distinct allocations through the two pending lists. |
+| [V1150](replay/v1150-display-observations.md) | 52 | Compared interrupt delivery during suspension and timed late peer words. |
+
+The project checklist remains at **357 of 397** with 40 open items. The platform section remains at **325 of 333**. These are task counts. Independent USB recovery and natural peer timing are still open. No camera trial is recommended.
+
+### V1150 validation
+
+Each pass verified 64 menu starts. The main comparison ran 48 schedules. The second test added four continuously clocked late-word controls. The five batches together covered 168 case results and 320 menu starts per pass. The Prism host suite passed 20 checks and the separate offline Ghidra import passed with a synthetic fixture. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1150-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1150-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1150-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1150-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_independent_return.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_peer_late_word.py build/prism-v33 "$ROM"
+```
+
+### V1150 camera checklist
+
+- [x] Compare an unconfigured line with three interrupt controls before the explicit resume.
+- [x] Check the original peer waiter across the 30 second boundary and a separate late arrival at 31.24 seconds.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace where the default USB callback first becomes live and check whether any ordinary startup path installs the client handler before the manager wait. Seek independent peer timing evidence.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1140 Successive peer records and final word ownership
 
 **V1131–V1140 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1140-camera-checklist) · [8 simulator screenshots](replay/v1140-display-observations.md)

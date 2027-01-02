@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 632" width="1120" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">V1150 · Reply handling before and after the manager resumes</title>
+  <desc id="desc">In 48 simulations and four late-word checks, the USB manager needed an explicit resume. A supplied kind 1 interrupt before enable reached a return-only callback. After enable it posted client message 10 and led to driver command 27. A late peer word completed the waiting request up to 31.24 simulated seconds after the miss.</desc>
+  <style>
+    text {font:19px 'Segoe UI',Arial,sans-serif;fill:#dceaf8}
+    .title {font-size:32px;font-weight:700;fill:#fff}
+    .label {font-size:16px;font-weight:700;letter-spacing:1px;fill:#80e7d6}
+    .bold {font-size:22px;font-weight:700;fill:#fff}
+    .note {font-size:17px;fill:#c2d4e3}
+    .warn {font-size:20px;font-weight:700;fill:#ffcf8a}
+    .result {font-size:21px;font-weight:700;fill:#8cead6}
+    .line {fill:none;stroke:#80e7d6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1120" height="632" rx="20" fill="#101e2c"/>
+  <text x="34" y="39" class="label">CANON EOS 5DS 1.1.4   /   V1150   /   OFFLINE REPLAY</text>
+  <text x="34" y="84" class="title">The same USB reply reaches two different callbacks</text>
+  <path stroke="#3c556a" d="M34 110h1052M34 354h1052"/>
+  <text x="34" y="147" class="label">MANAGER SUSPENDED   /   V1150</text>
+  <text x="34" y="175" class="note">Line 170 enabled as a control</text>
+  <text x="34" y="264" class="label">AFTER EXPLICIT RESUME   /   V1120</text>
+  <text x="34" y="292" class="note">Line 170 installed by command 22</text>
+  <g fill="#1d3448">
+    <rect x="358" y="130" width="195" height="80" rx="9"/>
+    <rect x="358" y="247" width="195" height="80" rx="9"/>
+    <rect x="608" y="130" width="205" height="80" rx="9"/>
+    <rect x="608" y="247" width="205" height="80" rx="9"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="455" y="163" class="bold">Command 21</text>
+    <text x="455" y="191">Kind 1 reply</text>
+    <text x="455" y="280" class="bold">Command 21</text>
+    <text x="455" y="308">Kind 1 reply</text>
+    <text x="710" y="163" class="bold">Default handler</text>
+    <text x="710" y="191">Returns at once</text>
+    <text x="710" y="280" class="bold">Client handler</text>
+    <text x="710" y="308">Posts message 10</text>
+    <text x="976" y="163" class="warn">No manager wake</text>
+    <text x="976" y="191">Worker waits again</text>
+    <text x="976" y="280" class="result">Command 27</text>
+    <text x="976" y="308">Then stop 23</text>
+  </g>
+  <path class="line" d="M565 170h30m-9-8 9 8-9 8M825 170h30m-9-8 9 8-9 8M565 287h30m-9-8 9 8-9 8M825 287h30m-9-8 9 8-9 8"/>
+  <text x="34" y="393" class="label">PEER REQUEST   /   SIMULATED TIME SINCE THE FAILED HANDSHAKE</text>
+  <rect x="34" y="416" width="1052" height="118" rx="10" fill="#192f41"/>
+  <text x="55" y="455" class="bold">No second word</text>
+  <text x="295" y="455">Original sender still waiting at 31.24 s</text>
+  <text x="55" y="502" class="bold">Supplied 0xFFF4</text>
+  <text x="295" y="502">One callback at 29.99, 30.00, 30.01 or 31.24 s, depending on the run</text>
+  <text x="34" y="573" class="warn">No independent manager resume in 48 schedules or four late-word controls.</text>
+  <text x="34" y="607" class="note">Offline replay only. The timing controls do not establish a natural peer retry or a camera recovery path.</text>
+</svg>

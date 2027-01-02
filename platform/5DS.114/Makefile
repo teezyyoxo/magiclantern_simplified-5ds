@@ -2471,3 +2471,9 @@ prism-v1130-test:
 .PHONY: prism-v1140-test
 prism-v1140-test:
 	python3 -B phase4/test_startup_peer_next_transfer.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1150 USB recovery before client registration
+.PHONY: prism-v1150-test
+prism-v1150-test:
+	python3 -B phase4/test_startup_usb_independent_return.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_peer_late_word.py "$(PRISM_V33_OUT)" "$(ROM)"

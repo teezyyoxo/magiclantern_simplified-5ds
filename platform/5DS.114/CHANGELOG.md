@@ -2690,3 +2690,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1131–1140 track three peer records with identical request fields. The successor can change with the queue flag. Every completion used a separate record and no original job was resubmitted.
 - Added [offline tests](phase4/README.md#v1140-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1140-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1140-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1150 USB recovery before client registration
+
+- V1141–1150 found no independent USB manager wake in 48 schedules and four late-word controls. The same kind 1 reply that starts client work after enable reached a return-only callback while the manager was suspended.
+- Added [offline tests](phase4/README.md#v1150-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1150-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1150-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
