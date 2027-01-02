@@ -2497,3 +2497,9 @@ prism-v1180-test:
 .PHONY: prism-v1190-test
 prism-v1190-test:
 	python3 -B phase4/test_startup_usb_registration_order.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1200 USB reply handling before and after client enable
+.PHONY: prism-v1200-test
+prism-v1200-test:
+	python3 -B phase4/test_startup_usb_callback_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_paired_replies.py "$(PRISM_V33_OUT)" "$(ROM)"

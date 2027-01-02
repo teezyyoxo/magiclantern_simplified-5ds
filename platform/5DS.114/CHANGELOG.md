@@ -2720,3 +2720,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1181–1190 run the client before its task identifier is stored, just after the store, between callbacks and after both callbacks. All four schedules reach both reply setters with selector 2.
 - Added [offline tests](phase4/README.md#v1190-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1190-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1190-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1200 USB reply handling before and after client enable
+
+- V1191–1200 found no independent manager wake in 48 pre-enable schedules. After enable, kind 13 clears two client fields. In 24 paired runs it left an earlier message 10 intact.
+- Added [offline tests](phase4/README.md#v1200-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1200-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1200-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

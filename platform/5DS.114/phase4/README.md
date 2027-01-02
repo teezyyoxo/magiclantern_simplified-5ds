@@ -2,6 +2,94 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1200 USB reply handling before and after client enable
+
+**V1191–V1200 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1200-camera-checklist) · [8 simulator screenshots](replay/v1200-display-observations.md)
+
+**V1191–1200 found no independent manager wake in 48 pre-enable schedules. After enable, kind 13 clears two client fields. In 24 paired runs it left an earlier message 10 intact.**
+
+### Can early client registration recover a suspended manager?
+
+The client can receive state changes before it owns either reply handler. Its two initial messages are closes in the copied startup state. Even when it starts before its task identifier is stored, it waits for a later open. The manager stayed suspended in all 48 pre-enable runs until the explicit resume control.
+
+![Second USB reply before and after enable, including paired replies](v1200-recovery.svg)
+
+### The second reply slot
+
+The worker receives command 21 from interrupt 170. The test follows the kind 13 reply through the second slot at driver offset 80. It watches the callback entry and the two memory writes so an unchanged zero cannot be mistaken for a handler that never ran.
+
+| At interrupt delivery | Runs per pass | Observed result |
+| --- | ---: | --- |
+| Manager suspended, line installed separately | 48 | Default handler returned. One setup credit remained. The manager stayed suspended through 100 additional 10 ms ticks. |
+| After explicit resume and command 22 | 24 | Client handler wrote zero at offsets 60 and 44, in order. The client remained blocked and the completion count stayed at zero or one. |
+| Kind 1 followed by kind 13 before client dispatch | 24 | Message 10 survived both stores. The client issued commands 27 and 23 and retired its object. |
+
+The pre-enable runs cross four startup locations (header, receive, first transfer and last transfer), three peer outcomes (acknowledged, late and missing) and all four client starts from V1190. The two post-enable groups each cover all locations and peer outcomes with both credit states. They rotate the four start positions across those combinations. The zero-credit control removes the existing signal before client enable.
+
+### What happens to an already delivered packet?
+
+The companion test supplies a second interrupt while the worker is still running and the client is ready. This time the second command 21 goes into the driver's queue. The worker consumes it before the client runs. The test checks the ready order, packet contents and both zero writes, then resumes the client on its saved stack and checks the copied message.
+
+| Credit retained from setup | Command that wakes the stop waiter | Credit after client retirement |
+| --- | ---: | ---: |
+| No | 23 | 0 |
+| Yes | 27 | 1 |
+
+The second reply did not cancel the first handoff or change which completion released the waiter. Both paired cases begin after explicit recovery. They cannot explain how the original manager would resume.
+
+### Hardware evidence and next decision
+
+The existing rescue log identifies the firmware and records the dump. The available host USB logs show host transfers. Neither supplies a camera-side record of client scheduling, selector publication or a manager resume. The late-selector controls from V1180 show why a handle alone is insufficient evidence. The four equal-priority comparisons in V1190 all installed both handlers before enable. Camera testing remains on hold.
+
+### Review of the five batches
+
+- V1160 located both initial handlers in the data copy. A traced loop skipped the clear-limit load in the local emulator. The accepted replay ran those two loops without hooks, compared the complete memory ranges and guard words, then restored tracing.
+- V1170 showed that a returning setup error can leave the client registered even when driver creation was skipped. Repeating initialization did not replay the notifications.
+- V1180 produced a valid handle with zero, one or two client handlers by changing the selector at controlled boundaries. V1190 found both handlers in all four cold schedules.
+- V1200 used the second handler to test independent recovery and the lifetime of the first handler’s message.
+
+### V1151–1200 screenshots and checks
+
+| Gallery | What the separate state checks cover |
+| --- | --- |
+| [V1160](replay/v1160-display-observations.md) | Initialized reply pairs and cleared owner |
+| [V1170](replay/v1170-display-observations.md) | Provider callbacks and real queue posts |
+| [V1180](replay/v1180-display-observations.md) | First receive and three selector timing controls |
+| [V1190](replay/v1190-display-observations.md) | Early client scheduling and manager publication |
+| [V1200](replay/v1200-display-observations.md) | Single and paired USB replies |
+
+All 40 screenshots show the same V33 menu pixels. The replay assertions establish the scheduling results. The screenshots document display stability.
+
+### V1200 validation
+
+Each pass verified 64 menu starts. Each pass included 48 pre-enable runs, 24 installed-handler runs and 24 paired-reply runs. The menu checks separately covered four board limits. Across V1151–1200 the six test files cover 143 additional cases and 320 menu starts per pass. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1200-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1200-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1200-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1200-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_callback_recovery.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_paired_replies.py build/prism-v33 "$ROM"
+```
+
+### V1200 camera checklist
+
+- [x] Trace kind 13 from the USB interrupt to both the default and installed second handler.
+- [x] Deliver kind 13 before the client processes message 10 and check both command completions and retirement.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the earliest source of a nonzero provider state and the ordering of the two replies during startup. Check for independent evidence of a manager wake, watchdog or reset.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1190 Early client scheduling across both state registrations
 
 **V1181–V1190 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1190-camera-checklist) · [8 simulator screenshots](replay/v1190-display-observations.md)

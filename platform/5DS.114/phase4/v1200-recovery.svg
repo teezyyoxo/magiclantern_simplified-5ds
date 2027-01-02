@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 632" width="1120" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">V1200 · The second USB reply before and after client enable</title>
+  <desc id="desc">Kind 13 returns before setup. After enable, it writes zero to two fields. When kind 1 hands off message 10 first, kind 13 clears those fields without canceling the packet. The client still issues commands 27 and 23.</desc>
+  <style>
+    text {font:19px 'Segoe UI',Arial,sans-serif;fill:#dceaf8}
+    .title {font-size:32px;font-weight:700;fill:#fff}
+    .label {font-size:16px;font-weight:700;letter-spacing:1px;fill:#80e7d6}
+    .bold {font-size:22px;font-weight:700;fill:#fff}
+    .note {font-size:17px;fill:#c2d4e3}
+    .warn {font-size:20px;font-weight:700;fill:#ffcf8a}
+    .result {font-size:21px;font-weight:700;fill:#8cead6}
+    .line {fill:none;stroke:#80e7d6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1120" height="632" rx="20" fill="#101e2c"/>
+  <text x="34" y="39" class="label">CANON EOS 5DS 1.1.4   /   V1200   /   OFFLINE REPLAY</text>
+  <text x="34" y="84" class="title">What a kind 13 reply changes at startup</text>
+  <path stroke="#3c556a" d="M34 110h1052M34 354h1052"/>
+  <text x="34" y="147" class="label">MANAGER SUSPENDED</text>
+  <text x="34" y="175" class="note">Line 170 enabled as a control</text>
+  <text x="34" y="264" class="label">AFTER EXPLICIT RESUME</text>
+  <text x="34" y="292" class="note">Line 170 installed by command 22</text>
+  <g fill="#1d3448">
+    <rect x="358" y="130" width="195" height="80" rx="9"/>
+    <rect x="358" y="247" width="195" height="80" rx="9"/>
+    <rect x="608" y="130" width="205" height="80" rx="9"/>
+    <rect x="608" y="247" width="205" height="80" rx="9"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="455" y="163" class="bold">Command 21</text>
+    <text x="455" y="191">Kind 13 reply</text>
+    <text x="455" y="280" class="bold">Command 21</text>
+    <text x="455" y="308">Kind 13 reply</text>
+    <text x="710" y="163" class="bold">Default handler</text>
+    <text x="710" y="191">Returns at once</text>
+    <text x="710" y="280" class="bold">Client handler</text>
+    <text x="710" y="308">Clears two fields</text>
+    <text x="976" y="163" class="warn">No manager wake</text>
+    <text x="976" y="191">Worker waits again</text>
+    <text x="976" y="280" class="result">Credit unchanged</text>
+    <text x="976" y="308">Client keeps waiting</text>
+  </g>
+  <path class="line" d="M565 170h30m-9-8 9 8-9 8M825 170h30m-9-8 9 8-9 8M565 287h30m-9-8 9 8-9 8M825 287h30m-9-8 9 8-9 8"/>
+  <text x="34" y="393" class="label">TWO INTERRUPTS BEFORE THE CLIENT RUNS   /   24 CONTROLLED SCHEDULES</text>
+  <rect x="34" y="416" width="1052" height="118" rx="10" fill="#192f41"/>
+  <text x="55" y="455" class="bold">Kind 1 arrives first</text>
+  <text x="295" y="455">The worker hands message 10 to the waiting client.</text>
+  <text x="55" y="502" class="bold">Kind 13 follows</text>
+  <text x="295" y="502">The fields clear. The client still reads 10 and sends commands 27 and 23.</text>
+  <text x="34" y="573" class="warn">All 48 pre-enable runs needed the explicit manager resume.</text>
+  <text x="34" y="607" class="note">Supplied interrupts and client start times. The paired replies ran after enable. Camera readiness remains open.</text>
+</svg>
