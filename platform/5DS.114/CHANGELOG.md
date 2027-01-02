@@ -2726,3 +2726,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1191–1200 found no independent manager wake in 48 pre-enable schedules. After enable, kind 13 clears two client fields. In 24 paired runs it left an earlier message 10 intact.
 - Added [offline tests](phase4/README.md#v1200-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1200-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1200-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1210 First active provider and first open after command 24
+
+- V1201–1210 separate the worker’s first active store from the manager’s first open. The disabled input leaves the initial status 2 untouched and still leads to an open.
+- Added [offline tests](phase4/README.md#v1210-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1210-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1210-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

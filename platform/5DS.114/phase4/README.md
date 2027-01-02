@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1210 First active provider and first open after command 24
+
+**V1201–V1210 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1210-camera-checklist) · [8 simulator screenshots](replay/v1210-display-observations.md)
+
+**V1201–1210 separate the worker’s first active store from the manager’s first open. The disabled input leaves the initial status 2 untouched and still leads to an open.**
+
+### Which task makes the provider active?
+
+The cold USB30Drv status at offset 28 is 2 in the initialized image. Both provider state words are still zero when the manager queues command 24. The client has consumed two closes. The worker takes the real driver packet while the manager waits on its completion semaphore.
+
+| Input at the sample | Worker writes | Manager action after completion |
+| --- | --- | --- |
+| Disabled with copied status 2 | Neither field | Writes active and posts open |
+| Disabled with supplied prior status 1 | Neither field | Starts command 27 |
+| Valid 2 on attempt 1, 2 or 4 | Active 1, then status 2 | Writes active again and posts open |
+| Valid 1 on attempt 1 or 4 | Active 0, then status 1 | Starts command 27 |
+
+The worker can make the first nonzero store without sending a state notification. Even after the driver signals the semaphore and goes back to sleep, the client remains blocked. On the open path the returning manager writes 1 and invokes the registered state callback once with selector zero. It publishes selector 2 afterward. The disabled-line case makes the first active store in the manager itself.
+
+### What this changes
+
+An open alone does not show that the controller supplied a current status 2. The test watches both writes, the state callback and the client queue separately. The four client starts span the task identifier store and both initial registration callbacks. None produced an earlier open.
+
+### V1210 validation
+
+Each pass verified 64 menu starts. Each pass covered 28 cases across four client starts and seven input histories. The 64 menu starts separately exercised native setup completion. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1210-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1210-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1210-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1210-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_first_state.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1210 camera checklist
+
+- [x] Watch both provider states and the status word through dispatch, sampling, wake and manager return.
+- [x] Compare fresh 1 and 2 results, retries, an inactive line and a changed prior value at four client start positions.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow command 27 through the alternate provider and identify the client’s installed reply handlers.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1200 USB reply handling before and after client enable
 
 **V1191–V1200 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1200-camera-checklist) · [8 simulator screenshots](replay/v1200-display-observations.md)

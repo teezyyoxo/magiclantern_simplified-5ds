@@ -2503,3 +2503,8 @@ prism-v1190-test:
 prism-v1200-test:
 	python3 -B phase4/test_startup_usb_callback_recovery.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_paired_replies.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1210 First active provider and first open after command 24
+.PHONY: prism-v1210-test
+prism-v1210-test:
+	python3 -B phase4/test_startup_usb_first_state.py "$(PRISM_V33_OUT)" "$(ROM)"
