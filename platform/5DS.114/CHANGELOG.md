@@ -2654,3 +2654,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1071–1080 run a missed handshake and a supplied second 0xFFF4 through interrupt return. The original waiter completed once. Later copies left a single credit without repeating its callback.
 - Added [offline tests](phase4/README.md#v1080-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1080-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1080-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1090 Which queue receives message two
+
+- V1081–1090 follow an explicit manager resume through the saved client frame. Message 2 reached the client while the USB30Drv worker stayed on a separate queue.
+- Added [offline tests](phase4/README.md#v1090-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1090-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1090-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

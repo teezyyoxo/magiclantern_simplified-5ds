@@ -2441,3 +2441,8 @@ prism-v1070-test:
 .PHONY: prism-v1080-test
 prism-v1080-test:
 	python3 -B phase4/test_startup_peer_retry_irq.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1090 Which queue receives message two
+.PHONY: prism-v1090-test
+prism-v1090-test:
+	python3 -B phase4/test_startup_usb_manager_return.py "$(PRISM_V33_OUT)" "$(ROM)"

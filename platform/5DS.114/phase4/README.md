@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1090 Which queue receives message two
+
+**V1081–V1090 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1090-camera-checklist) · [8 simulator screenshots](replay/v1090-display-observations.md)
+
+**V1081–1090 follow an explicit manager resume through the saved client frame. Message 2 reached the client while the USB30Drv worker stayed on a separate queue.**
+
+### A selection is only the start of the return
+
+The previous stop was the scheduler's selection of the suspended manager after a supplied resume. The new trace saves both tasks at their original switches. It checks the saved stack addresses, return addresses and 64 bytes of each frame before running the restore. This avoids using a client frame overwritten by later replay services.
+
+| Boundary | Client queue 0x20004 | Driver queue 0x20002 |
+| --- | --- | --- |
+| Manager selected | Client waiting | Worker waiting |
+| Open posted | Direct delivery of message 2 | Worker still waiting |
+| Manager publishes selectors | Client ready | One setup credit remains |
+| Client resumes | Reads 2 from its copy after release | Worker still waiting |
+
+The manager posted before publishing the selector values. The four observed fields changed from (0, 0, 0, 0) to (2, 2, 2, 0). A supplied timer token was stored. With the manager parked on the additional empty queue, the original client returned through its blocked receive. No driver builder call occurred during that handoff.
+
+The paired histories start from the V1020 task retirement or the longer V1050 run with idle restoration and a separate driver visit. Both require the explicit manager resume. The earlier driver visit does not account for the client open.
+
+### V1090 validation
+
+Each pass verified 64 menu starts. All 24 schedules passed across four suspension points, three peer and power orderings, and two driver histories. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1090-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1090-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1090-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1090-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_manager_return.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1090 camera checklist
+
+- [x] Restore both task frames and identify the destination of the open message.
+- [x] Check client delivery with and without a preceding supplied driver command.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the client's next driver submission and compare the original setup credit with an empty semaphore.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1080 Return from the receive interrupt to the original waiter
 
 **V1071–V1080 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1080-camera-checklist) · [8 simulator screenshots](replay/v1080-display-observations.md)
