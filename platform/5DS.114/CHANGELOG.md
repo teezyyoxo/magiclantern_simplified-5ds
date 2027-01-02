@@ -2684,3 +2684,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1121–1130 follow the 0x480A record through the local 0xFFF2 writer. Up to 144 readiness reads produced a single packet. Two additional active send events did not transmit it again.
 - Added [offline tests](phase4/README.md#v1130-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1130-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1130-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1140 Successive peer records and final word ownership
+
+- V1131–1140 track three peer records with identical request fields. The successor can change with the queue flag. Every completion used a separate record and no original job was resubmitted.
+- Added [offline tests](phase4/README.md#v1140-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1140-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1140-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

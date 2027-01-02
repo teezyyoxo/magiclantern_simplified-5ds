@@ -2466,3 +2466,8 @@ prism-v1120-test:
 .PHONY: prism-v1130-test
 prism-v1130-test:
 	python3 -B phase4/test_startup_peer_retry_clock.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1140 Successive peer records and final word ownership
+.PHONY: prism-v1140-test
+prism-v1140-test:
+	python3 -B phase4/test_startup_peer_next_transfer.py "$(PRISM_V33_OUT)" "$(ROM)"

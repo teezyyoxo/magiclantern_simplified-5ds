@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1140 Successive peer records and final word ownership
+
+**V1131–V1140 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1140-camera-checklist) · [8 simulator screenshots](replay/v1140-display-observations.md)
+
+**V1131–1140 track three peer records with identical request fields. The successor can change with the queue flag. Every completion used a separate record and no original job was resubmitted.**
+
+### Three records with matching headers
+
+The first job comes from the 0x480A request builder. The replay links two additional 48-byte records before the first completion wait. It preserves their addresses through event 1 insertion, event 8 completion, callback, unlink and release. When the worker posts event 3 for a successor, the test checks the exact pointer and size handed to the queue service.
+
+| Record 2 flag | Record 3 flag | Callback order |
+| ---: | ---: | --- |
+| 0 | 0 | 1, 2, 3 |
+| 0 | 1 | 1, 3, 2 |
+| 1 | 0 | 1, 2, 3 |
+| 1 | 1 | 1, 2, 3 |
+
+A nonzero field at offset 44 selects the second list. The worker chooses that list first after it frees the active record. The first request stays active throughout the missed handshake and the ticks through 330 ms. The timing loop observed no further header send, port writer call, USB submission or manager resume. The replay then supplies the successful final word.
+
+### Which job gets the signal?
+
+In 16 schedules the two subsequent words arrive through the handler before the corresponding event 8 wait. The stored credit satisfies the next wait immediately. In the other 16 the same sender blocks on each record and returns through a separate receive interrupt. Both variants produce one callback per allocation and leave both lists empty.
+
+The tests stop before file setup. After the first callback sets the participant flag, the later callbacks encounter no pending stage bit. The observed diagnostic calls leave the mask at zero. The USB manager remains suspended. The replay checks successor selection at the event queue boundary. V1130 separately checks a send through the transport writer.
+
+### V1140 validation
+
+Each pass verified 64 menu starts. Each pass covered 32 combinations of four suspension points, four pairs of list flags and two successor timings. The tests checked all 96 completed record identities, both list heads and the USB state. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1140-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1140-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1140-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1140-test ROM="$ROM"
+python3 -B phase4/test_startup_peer_next_transfer.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1140 camera checklist
+
+- [x] Follow three request records across both pending lists and check callback ownership.
+- [x] Compare successors already holding a signal with successors waiting for an interrupt.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Extend the silent interval beyond the transport timeout and check an interrupt while the USB manager remains suspended.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1130 Polling and repeat events on the outgoing peer request
 
 **V1121–V1130 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1130-camera-checklist) · [8 simulator screenshots](replay/v1130-display-observations.md)
