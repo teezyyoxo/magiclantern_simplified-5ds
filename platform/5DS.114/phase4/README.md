@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1230 What the scan and the interrupt actually enqueue
+
+**V1221–V1230 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1230-camera-checklist) · [8 simulator screenshots](replay/v1230-display-observations.md)
+
+**V1221–1230 follow command 22 through the live scan, board installer and worker queue. Both producers issue command 21 without a reply kind.**
+
+### Which observation puts a notice on the queue?
+
+The scan reads registers 0 through 30, then checks register 24 again. The test supplies 1 or 13 at register 25 and varies the early and final reply bits independently. Only the final bit determines whether the worker puts a command 21 notice on its own queue. The board installer then writes the handler and enables line 170.
+
+| Final reply bit | No handler call | Handler before give | Handler after give |
+| --- | ---: | ---: | ---: |
+| Clear | 0 | 1 | 1 |
+| Set | 1 | 2 | 2 |
+
+The table counts packets before the worker starts the next receive. The before and after controls bracket the command 22 completion, with the worker still running. The scan packet occupies the earlier slot whenever both producers run. Both packets contain command 21 and two zero arguments. The earlier value read at register 25 is absent from both.
+
+### Clearing the reply indication
+
+The worker frees each packet and rechecks the register. With the reply bit now clear it completes each notice without reading a reply kind. The client remains asleep, the driver blocks on its next receive and one completion credit remains. Queue order establishes notification order in this test. It cannot establish which reply was available when a notification was posted.
+
+### V1230 validation
+
+Each pass verified 64 menu starts. Each pass covered 24 combinations of two register 25 values, two readings of the reply bit and three handler schedules. The 64 menu starts also compared the four scan flag histories. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1230-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1230-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1230-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1230-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_scan_order.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1230 camera checklist
+
+- [x] Compare the early flag and register 25 sample with the final flag read and queue occupancy.
+- [x] Call the installed handler on either side of completion and verify packet order through the worker recheck.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Change the reply fields after posting and compare both callback orders, repeated kinds and cleared flags.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1220 Alternate activation after command 27
 
 **V1211–V1220 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1220-camera-checklist) · [8 simulator screenshots](replay/v1220-display-observations.md)

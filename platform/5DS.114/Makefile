@@ -2513,3 +2513,8 @@ prism-v1210-test:
 .PHONY: prism-v1220-test
 prism-v1220-test:
 	python3 -B phase4/test_startup_usb_first_fallback.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1230 What the scan and the interrupt actually enqueue
+.PHONY: prism-v1230-test
+prism-v1230-test:
+	python3 -B phase4/test_startup_usb_scan_order.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2738,3 +2738,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1211–1220 trace status 1 through a second manager wait and the alternate open. Selector 1 is visible before the callback, and both USB30Drv reply slots stay at their defaults.
 - Added [offline tests](phase4/README.md#v1220-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1220-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1220-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1230 What the scan and the interrupt actually enqueue
+
+- V1221–1230 follow command 22 through the live scan, board installer and worker queue. Both producers issue command 21 without a reply kind.
+- Added [offline tests](phase4/README.md#v1230-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1230-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1230-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
