@@ -2529,3 +2529,8 @@ prism-v1240-test:
 prism-v1250-test:
 	python3 -B phase4/test_startup_usb_recovery_ordering.py "$(PRISM_V33_OUT)" "$(ROM)"
 	python3 -B phase4/test_startup_usb_active_registration.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1260 Who registers the USB state callbacks
+.PHONY: prism-v1260-test
+prism-v1260-test:
+	python3 -B phase4/test_startup_usb_state_callers.py "$(PRISM_V33_OUT)" "$(ROM)"

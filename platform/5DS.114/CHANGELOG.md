@@ -2756,3 +2756,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1241–1250 found a fresh status 2 and an active provider with no client open. Neither order of the two controlled USB replies resumed the manager in 48 schedules.
 - Added [offline tests](phase4/README.md#v1250-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1250-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1250-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1260 Who registers the USB state callbacks
+
+- V1251–1260 trace one direct caller of the combined setter. Both the startup wrapper and a function table entry reach the same client owner check. Neither repeats registration while the owner is active.
+- Added [offline tests](phase4/README.md#v1260-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1260-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1260-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
