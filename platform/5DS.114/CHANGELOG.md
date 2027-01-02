@@ -2702,3 +2702,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1151–1160 trace the default reply handlers to the initialized data copy. Driver creation preserves both pairs. The client owner starts in the separate cleared region.
 - Added [offline tests](phase4/README.md#v1160-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1160-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1160-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1170 Which USB notifications reach the initial client queue
+
+- V1161–1170 follow the startup caller through both state registrations and real queue posts. The client can still receive two closes when driver setup exits early.
+- Added [offline tests](phase4/README.md#v1170-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1170-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1170-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

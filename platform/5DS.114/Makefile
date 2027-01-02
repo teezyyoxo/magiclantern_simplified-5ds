@@ -2482,3 +2482,8 @@ prism-v1150-test:
 .PHONY: prism-v1160-test
 prism-v1160-test:
 	python3 -B phase4/test_startup_usb_callback_image.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1170 Which USB notifications reach the initial client queue
+.PHONY: prism-v1170-test
+prism-v1170-test:
+	python3 -B phase4/test_startup_usb_callback_setup.py "$(PRISM_V33_OUT)" "$(ROM)"
