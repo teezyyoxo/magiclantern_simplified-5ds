@@ -2544,3 +2544,8 @@ prism-v1270-test:
 .PHONY: prism-v1280-test
 prism-v1280-test:
 	python3 -B phase4/test_startup_usb_ack_samples.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1290 How a channel request follows the pending reply
+.PHONY: prism-v1290-test
+prism-v1290-test:
+	python3 -B phase4/test_startup_usb_ack_handoff.py "$(PRISM_V33_OUT)" "$(ROM)"

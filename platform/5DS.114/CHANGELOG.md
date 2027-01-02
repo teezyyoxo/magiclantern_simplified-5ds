@@ -2774,3 +2774,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1271–1280 follow the acknowledgement through the FPGA worker. Register 29 is next. Another queued notice rechecks register 24 before it can fetch a new kind from register 25.
 - Added [offline tests](phase4/README.md#v1280-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1280-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1280-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1290 How a channel request follows the pending reply
+
+- V1281–1290 trace register 29 bit 3 to channel 2 and command 7. The earlier queued reply updates status first. The channel worker then requests a 10 ms sleep and checks the bit again.
+- Added [offline tests](phase4/README.md#v1290-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1290-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1290-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

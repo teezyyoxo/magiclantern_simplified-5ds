@@ -2,6 +2,61 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1290 How a channel request follows the pending reply
+
+**V1281–V1290 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1290-camera-checklist) · [8 simulator screenshots](replay/v1290-display-observations.md)
+
+**V1281–1290 trace register 29 bit 3 to channel 2 and command 7. The earlier queued reply updates status first. The channel worker then requests a 10 ms sleep and checks the bit again.**
+
+### One worker, two kinds of work
+
+The channel factory runs during client setup with selector 2. It constructs channel 2 first and channel 1 second. Their provider slots are indexed by channel number. The callback and context that receive a length belong to channel 2.
+
+The first notice handles reply kind 2. Its final register 29 sample is 0, 4, 8 or 12. Only bit 3 causes the worker to append a command 7 packet containing the channel 2 pointer. The queue already contains a second command 21. The worker frees that packet first, reads kind 12 and stores status `0x00060005`. Its own register 29 sample is clear.
+
+Command 7 still requests a 10 ms sleep and reads register 29 again. A clear bit at this third sample ends the work. A set bit leads to a write of `0x103` to register 13, the supplied ready response and a length read from register 14. Zero length clears register 13 and returns to the queue.
+
+### Two checks on nonzero lengths
+
+The channel caps the argument passed to the callback at 1024 bytes. With the newly created context the callback first compares this argument with the configured limit. A second check on the initial receive path requires a length strictly below 1024.
+
+| Limit | Reaches receive | First diagnostic | Second diagnostic |
+| ---: | --- | --- | --- |
+| 64 at construction | 1, 63, 64 | 65 | — |
+| 512 supplied mode 1 | 1, 511, 512 | 513 | — |
+| 1024 supplied mode 2 | 1, 1023 | — | 1024, 1025 capped to 1024 |
+
+Each row also covers zero. The recheck uses a supplied set bit for these rows. The runs vary the first bit pattern and the interrupt position relative to command 22. These are tested input values. Whether the peer advertises those lengths remains open.
+
+### V1290 validation
+
+Each pass verified 64 menu starts. The 68 channel cases per pass completed 1,344 simulated bus transfers. Of these cases, 20 returned to idle, 32 reached the receive routine and 16 reached one of two diagnostic sites. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1290-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1290-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1290-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1290-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ack_handoff.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1290 camera checklist
+
+- [x] Follow the two channel objects from creation through the queue and receive callback.
+- [x] Compare the second bit sample, three configured lengths and the separate 1024-byte check.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare quiet and paired DMA schedules with the manager suspended. Watch for independent resume and reset requests.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1280 Which registers are sampled after acknowledgement
 
 **V1271–V1280 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1280-camera-checklist) · [8 simulator screenshots](replay/v1280-display-observations.md)
