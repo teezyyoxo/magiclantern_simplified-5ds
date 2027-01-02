@@ -141,7 +141,7 @@ def supplied_exit(r, profile):
     v.require(r.load(CURRENT) == bulk.IDLE, "idle after supplied retirement")
 
 
-def trial(r, stage="header", profile="tie", finish=supplied_exit, caller=STOP+1, driver=None):
+def trial(r, stage="header", profile="tie", finish=supplied_exit, caller=STOP+1, driver=None, *, driver_posts=1):
     inbox, signals, peer, origin = overlap(r, stage, profile)
     events = []
     for p in (BUILDER, RESUME, CALL-1, 0xfe5e16b0, 0xfe5e16e0, 0xfe0f12d0, 0xfe0fcf2a):
@@ -196,7 +196,7 @@ def trial(r, stage="header", profile="tie", finish=supplied_exit, caller=STOP+1,
               "no independent request or resume")
     if driver is not None:
         driver(r)
-        expected.append(BUILDER)
+        expected.extend([BUILDER]*driver_posts)
     control(r, False)
     v.require(events == expected+[RESUME], "explicit recovery control")
     return "peer" if missing else "property" if profile == "held" else "returned"

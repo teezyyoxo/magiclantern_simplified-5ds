@@ -2750,3 +2750,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1231–1240 trace two queued notices through acknowledgement and client dispatch. Current register reads determine callback order. Both mixed orders deliver message 10, but leave different counter values.
 - Added [offline tests](phase4/README.md#v1240-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1240-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1240-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1250 Active USB provider while the manager is suspended
+
+- V1241–1250 found a fresh status 2 and an active provider with no client open. Neither order of the two controlled USB replies resumed the manager in 48 schedules.
+- Added [offline tests](phase4/README.md#v1250-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1250-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1250-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

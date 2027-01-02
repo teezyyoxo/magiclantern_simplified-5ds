@@ -2523,3 +2523,9 @@ prism-v1230-test:
 .PHONY: prism-v1240-test
 prism-v1240-test:
 	python3 -B phase4/test_startup_usb_reply_sampling.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1250 Active USB provider while the manager is suspended
+.PHONY: prism-v1250-test
+prism-v1250-test:
+	python3 -B phase4/test_startup_usb_recovery_ordering.py "$(PRISM_V33_OUT)" "$(ROM)"
+	python3 -B phase4/test_startup_usb_active_registration.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,89 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1250 Active USB provider while the manager is suspended
+
+**V1241–V1250 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1250-camera-checklist) · [8 simulator screenshots](replay/v1250-display-observations.md)
+
+**V1241–1250 found a fresh status 2 and an active provider with no client open. Neither order of the two controlled USB replies resumed the manager in 48 schedules.**
+
+### What changes while the manager waits?
+
+The command 24 worker writes 1 to the USB30Drv state word and 2 to the status word in that order. The watch records both writes even though the initial status is already 2. The alternate state and the selector remain zero. The client is still waiting for an open. This is the first active provider state observed on the tested delayed startup path.
+
+![USB manager running and suspended after a fresh status 2](v1250-recovery.svg)
+
+The earlier cold path creates the client and posts two closes before the manager factory. In V1210 the running manager made a second active store, invoked the state callback and then published selector 2. In the delayed cases here the worker finished after the manager had suspended. Its completion left one available signal. No state notification followed.
+
+### Can the two replies resume the manager?
+
+The primary replay combines four positions in the initial transfer, three peer histories (acknowledged, late and missing), both reply orders and a repeated-start comparison. It rotates the four initial client start positions across those cases. The fixture checks that the USB vector is initially empty, then installs the interrupt separately without running command 22. This deliberately gives both replies a delivery path.
+
+| Reply order | No repeat | Client start repeated | Result before explicit resume |
+| --- | ---: | ---: | --- |
+| 1 then 13 | 12 | 12 | Both default handlers return |
+| 13 then 1 | 12 | 12 | Both default handlers return |
+
+The first interrupt posts command 21 to the waiting driver. The second arrives before the worker blocks again and queues another command 21. The worker consumes both in order. The credit stays at one, no open arrives and neither client reply handler runs. The manager remains suspended through 100 more 10 ms ticks. Only the explicit resume selects it. The check stops at selection, before the manager continues its interrupted call.
+
+### Can registration itself supply the missing open?
+
+The companion runs on a separate schedule immediately after sampling, before the worker signals the waiting manager. It checks four client starts and six input histories. Each normal repeat reaches the existing owner check and leaves the client waiting. In the comparison, the test also calls the lower-level state setter directly, without changing either provider word or the selector.
+
+| Registration path | Cases | Observed result |
+| --- | ---: | --- |
+| Normal repeat only | 24 | No second state notification |
+| Additional setter call with both providers inactive | 12 | Two closes, then another client wait |
+| Additional setter call after fresh status 2 | 12 | Close then open, handle zero and diagnostic line `0x52c` |
+
+In the final row the client becomes ready before the manager and processes the open with selector zero. The trace stops at the diagnostic entry. The direct setter is a comparison input. This round found no ordinary client restart taking that path.
+
+### What determines natural reply order?
+
+The local queue records the order of command 21 notices. Neither notice contains the reply kind. The worker reads the live register after removing the packet, then acknowledges before calling the selected handler. Both orders work under supplied reads. The controller's ordering on a physical camera remains unknown. A useful observation would correlate the current reply bit, kind, acknowledgement, provider state, selector and manager task state on the same timeline.
+
+### Five batches and simulator screenshots
+
+| Gallery | Main observation |
+| --- | --- |
+| [V1210](replay/v1210-display-observations.md) | Status 2 can be newly written or retained. The write trace distinguishes them. |
+| [V1220](replay/v1220-display-observations.md) | Status 1 leads through command 27 to the alternate provider. |
+| [V1230](replay/v1230-display-observations.md) | The final scan bit can queue a notice before the interrupt is installed. |
+| [V1240](replay/v1240-display-observations.md) | The two mixed orders leave different counters and both deliver message 10 after enable. |
+| [V1250](replay/v1250-display-observations.md) | Before enable both orders reach the default handlers. |
+
+All 40 screenshots have identical menu pixels. The queue, callback, provider and scheduler observations come from the separate replay checks. V7b and camera readiness remain open.
+
+### V1250 validation
+
+Each pass verified 64 menu starts. Each pass ran 48 suspended-manager cases and 48 registration comparisons alongside 64 board-limit checks. Across the five batches each pass verified 204 targeted cases and 320 menu starts. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1250-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1250-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1250-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1250-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_recovery_ordering.py build/prism-v33 "$ROM" "$CAPTURES"
+python3 -B phase4/test_startup_usb_active_registration.py build/prism-v33 "$ROM"
+```
+
+### V1250 camera checklist
+
+- [x] Track the first nonzero provider store and both default reply handlers through the late completion.
+- [x] Compare a normal repeated start with direct state registration and verify which path can deliver an early open.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace ordinary callers of the state setter and how the provider updates register 25 after acknowledgement. Seek independent evidence of reply order and of a manager wake or reset.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1240 Which reply reaches the client first
 
 **V1231–V1240 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1240-camera-checklist) · [8 simulator screenshots](replay/v1240-display-observations.md)

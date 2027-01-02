@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 632" width="1120" height="632" role="img" aria-labelledby="title desc">
+  <title id="title">V1250 · When an active USB provider can notify the client</title>
+  <desc id="desc">The worker can set active without waking the client. A running manager sends the open, but a suspended manager cannot send it. Two controlled USB replies leave the suspended manager waiting in either order.</desc>
+  <style>
+    text {font:19px 'Segoe UI',Arial,sans-serif;fill:#dceaf8}
+    .title {font-size:32px;font-weight:700;fill:#fff}
+    .label {font-size:16px;font-weight:700;letter-spacing:1px;fill:#80e7d6}
+    .bold {font-size:22px;font-weight:700;fill:#fff}
+    .note {font-size:17px;fill:#c2d4e3}
+    .warn {font-size:20px;font-weight:700;fill:#ffcf8a}
+    .result {font-size:21px;font-weight:700;fill:#8cead6}
+    .line {fill:none;stroke:#80e7d6;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <rect width="1120" height="632" rx="20" fill="#101e2c"/>
+  <text x="34" y="39" class="label">CANON EOS 5DS 1.1.4   /   V1250   /   OFFLINE REPLAY</text>
+  <text x="34" y="84" class="title">Who sends the first USB open?</text>
+  <text x="34" y="121">A fresh status 2 makes the provider active. The client is still waiting for an open.</text>
+  <rect x="34" y="149" width="1052" height="98" rx="10" fill="#1d3448"/>
+  <text x="56" y="184" class="label">MANAGER RUNNING</text>
+  <text x="56" y="221" class="bold">Worker signals</text>
+  <text x="367" y="221" class="bold">Manager posts open</text>
+  <text x="751" y="221" class="result">Selector 2 published</text>
+  <rect x="34" y="262" width="1052" height="98" rx="10" fill="#1d3448"/>
+  <text x="56" y="297" class="label">MANAGER SUSPENDED</text>
+  <text x="56" y="334" class="bold">Worker signals</text>
+  <text x="367" y="334" class="bold">One credit remains</text>
+  <text x="751" y="334" class="warn">No open · selector 0</text>
+  <path class="line" d="M275 213h50m-9-8 9 8-9 8M652 213h50m-9-8 9 8-9 8M275 326h50m-9-8 9 8-9 8M652 326h50m-9-8 9 8-9 8"/>
+  <text x="34" y="406" class="label">TWO REPLIES BEFORE ENABLE   /   48 SCHEDULES</text>
+  <text x="34" y="448" class="bold">Kind 1 then 13</text>
+  <text x="290" y="448">Both default handlers return. The client remains asleep.</text>
+  <text x="34" y="488" class="bold">Kind 13 then 1</text>
+  <text x="290" y="488">Same result, including when client startup repeats.</text>
+  <path stroke="#3c556a" d="M34 520h1052"/>
+  <text x="34" y="563" class="warn">The manager resumed only under the explicit control.</text>
+  <text x="34" y="601" class="note">Interrupt installation and reply order were supplied. Natural timing and independent camera recovery remain open.</text>
+</svg>
