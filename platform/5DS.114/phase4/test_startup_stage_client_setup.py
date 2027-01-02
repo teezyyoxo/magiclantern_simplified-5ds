@@ -35,7 +35,7 @@ def prepare(r, inbox, position, value, existing=False):
     fourth(r, frame, False, value, False, setup)
 
 
-def enter_client(r, inbox, before, use_gui):
+def enter_client(r, inbox, before, use_gui, caller=STOP+1):
     q = r.load(0x5d50)+14*44
     v.require(r.load(BASE+4) == BOX and r.load(BASE+8) == r.load(0x9400) == FSM
               and r.load(TABLE+4) == 0xfe5e172f and r.load(q+16) == 0x10064
@@ -52,7 +52,7 @@ def enter_client(r, inbox, before, use_gui):
     append(r, TASK, 25)
     r.cpu.context_restore(saved)
     v.require(r.cpu.reg_read(UC_ARM_REG_SP) == STACK_TOP-24
-              and r.load(STACK_TOP-4) == STOP+1, "live sequencer frame")
+              and r.load(STACK_TOP-4) == caller, "live sequencer frame")
     until(r, END+1, SWITCH)
     v.require(r.load(CURRENT) == TASK and r.load(inbox) == CONSUMER, "worker turn")
     sp = r.cpu.reg_read(UC_ARM_REG_SP)

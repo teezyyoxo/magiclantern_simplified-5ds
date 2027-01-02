@@ -2406,3 +2406,8 @@ prism-v1000-test:
 .PHONY: prism-v1010-test
 prism-v1010-test:
 	python3 -B phase4/test_startup_task_exit.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1020 Sequencer through OS task retirement
+.PHONY: prism-v1020-test
+prism-v1020-test:
+	python3 -B phase4/test_startup_task_retirement.py "$(PRISM_V33_OUT)" "$(ROM)"

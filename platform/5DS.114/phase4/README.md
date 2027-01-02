@@ -2,6 +2,56 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1020 Sequencer through OS task retirement
+
+**V1011–V1020 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1020-camera-checklist) · [8 simulator screenshots](replay/v1020-display-observations.md)
+
+**V1011–1020 carry the original return frame through six startup entries. The OS retired the task in 16 of 24 schedules and selected idle each time. USB stayed suspended.**
+
+### Replacing the synthetic ready-list edit
+
+The trampoline loads the entry and argument from the task record. The sequencer stores the OS continuation on its own stack. Before index 5 the replay checks the same stored address. At the terminal return the task register, stack pointer and outer caller address all have to match the entry frame.
+
+| Profile at each suspension point | Returned to OS | Waiting at index 1 | Waiting at index 4 |
+| --- | ---: | ---: | ---: |
+| Peer before file drain or delayed by 220 ms | 8 | 0 | 0 |
+| Alternate resource result or earlier power acknowledgement | 8 | 0 | 0 |
+| Missing peer | 0 | 4 | 0 |
+| Property remains 255 | 0 | 0 | 4 |
+
+For all 16 returns the OS cleared the ready row, marked the slot inactive, returned it to the free list and selected idle. The other eight runs never called the exit continuation. No USB request or independent manager resume was recorded in the monitored interval. The positive control selected the manager in every case.
+
+The older tests retain their default synthetic stop and task removal. The new replay supplies an alternate continuation and checks the saved frame against that caller. The default and integrated runs agree on the split above. The replacement context itself still needs a separate restore check.
+
+### V1020 validation
+
+Each pass verified 64 menu starts. The replay covered six schedules at four USB suspension points. All 24 earlier V970 client cases and all 24 V1000 cases also reproduced their original outcomes with the default harness arguments. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1020-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1020-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1020-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1020-test ROM="$ROM"
+python3 -B phase4/test_startup_task_retirement.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1020 camera checklist
+
+- [x] Enter the sequencer through the OS trampoline and check the original return frame.
+- [x] Check the free list, replacement task and USB state after retirement.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Follow the USB30Drv queue handle from initialization and compare the dispatched command against the original caller arguments.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1010 Task exit and replacement selection
 
 **V1001–V1010 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1010-camera-checklist) · [8 simulator screenshots](replay/v1010-display-observations.md)

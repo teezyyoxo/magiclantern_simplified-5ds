@@ -130,7 +130,18 @@ def overlap(r, stage, profile):
 
 
 
-def trial(r, stage="header", profile="tie"):
+def supplied_exit(r, profile):
+    terminal(r, int(profile == "late"), int(profile == "error"))
+    check_usb(r)
+    # The OS return trampoline is supplied. Remove only the finished
+    # task from its single-entry ready row, then run the scheduler.
+    order(r, CONSUMER)
+    r.cpu.mem_write(row(), bytes(8))
+    until(r, 0x80000a97, SWITCH)
+    v.require(r.load(CURRENT) == bulk.IDLE, "idle after supplied retirement")
+
+
+def trial(r, stage="header", profile="tie", finish=supplied_exit, caller=STOP+1):
     inbox, signals, peer, origin = overlap(r, stage, profile)
     events = []
     for p in (BUILDER, RESUME, CALL-1, 0xfe5e16b0, 0xfe5e16e0, 0xfe0f12d0, 0xfe0fcf2a):
@@ -162,20 +173,13 @@ def trial(r, stage="header", profile="tie"):
         declare(r)
         value = 255 if profile == "held" else 0
         fourth(r, frame, False, value, False, setup)
-        before = enter_client(r, inbox, 0x209000 if value else 0x9000, True)
+        before = enter_client(r, inbox, 0x209000 if value else 0x9000, True, caller)
         mask = deliver(r, before)
         park_client(r, inbox, mask)
         if profile != "held":
             v.require(not mask, "ready for last stage")
-            terminal(r, int(profile == "late"), int(profile == "error"))
+            finish(r, profile)
             expected.extend([0xfe0f12d0, 0xfe0fcf2a])
-            check_usb(r)
-            # The OS return trampoline is supplied. Remove only the finished
-            # task from its single-entry ready row, then run the scheduler.
-            order(r, CONSUMER)
-            r.cpu.mem_write(row(), bytes(8))
-            until(r, 0x80000a97, SWITCH)
-            v.require(r.load(CURRENT) == bulk.IDLE, "idle after supplied retirement")
             for elapsed in range(120+delay, 221+delay, 10):
                 pulse(r, origin+elapsed)
                 check_usb(r)

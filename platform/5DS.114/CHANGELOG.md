@@ -2612,3 +2612,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1001–1010 follow the OS return path. An eligible task leaves its ready row and hands off to the next task. A positive deferral count keeps the caller on the row.
 - Added [offline tests](phase4/README.md#v1010-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1010-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1010-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1020 Sequencer through OS task retirement
+
+- V1011–1020 carry the original return frame through six startup entries. The OS retired the task in 16 of 24 schedules and selected idle each time. USB stayed suspended.
+- Added [offline tests](phase4/README.md#v1020-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1020-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1020-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
