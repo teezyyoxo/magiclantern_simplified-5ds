@@ -2570,3 +2570,8 @@ prism-v1320-test:
 .PHONY: prism-v1330-test
 prism-v1330-test:
 	python3 -B phase4/test_startup_usb_channel_finish.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1340 When a peer reply can update status after the copy
+.PHONY: prism-v1340-test
+prism-v1340-test:
+	python3 -B phase4/test_startup_usb_peer_window.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1340 When a peer reply can update status after the copy
+
+**V1331–V1340 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1340-camera-checklist) · [8 simulator screenshots](replay/v1340-display-observations.md)
+
+**V1331–1340 separate a cleanup indication from the final check that queues work. One later handler call can add a second notice. Each notice independently samples the peer before updating status.**
+
+### Which observation produces a notice
+
+The worker completes a 63-byte receive. Its cleanup read always contains bit 5 and may also contain the reply bit. The write back acknowledges only bit 5. The worker samples register 24 separately after the copy. This second read determines whether it issues command 21.
+
+| Final reply bit | Later handler supplied | Notices | Possible status updates |
+| --- | --- | ---: | --- |
+| Clear | No | 0 | None |
+| Set | No | 1 | First sample if ready |
+| Clear | Yes | 1 | First sample if ready |
+| Set | Yes | 2 | Neither, either or both |
+
+The optional handler is called through the installed USB vector while the worker is still running. Every queued notice reads register 24 again. If clear, it skips the payload. If pending, the handler checks readiness a second time and reads kind 12 and the status halves. Distinct values identify the last accepted payload. With no accepted sample the earlier word `0x00060005` survives. This holds across both cleanup observations and zero, one or four inner misses.
+
+### At the inner poll limit
+
+The loop passes an argument of 10,000 and compares the previous counter value with that limit. Matching samples 10,000 and 10,001 both reach the kind read. If neither matches, there is no read 10,002. The next decision depends on the input line. With the line still present the worker logs the timeout and proceeds to the kind read. With the line absent it reaches the diagnostic service and, given a returning service, skips the payload. The limit tests stop at those boundaries. They do not claim that an expired sample produced a valid update.
+
+A later interrupt is sufficient to trigger another check. These observations do not show that the peer automatically retries.
+
+### V1340 validation
+
+Each pass verified 64 menu starts. The 38 short schedules per pass ran complete register transfers for the channel and subsequent status checks. Six boundary cases separately exercised the original poll loop with checked register service returns. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1340-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1340-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1340-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1340-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_peer_window.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1340 camera checklist
+
+- [x] Compare the early and final register 24 samples with an optional call through the installed handler.
+- [x] Check the last two accepted poll positions, expiration with line present or absent and separate status payloads.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Test an independent processor interrupt during reply sampling, after acknowledgement and with no USB interrupt supplied.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1330 What the channel completion event reports
 
 **V1321–V1330 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1330-camera-checklist) · [8 simulator screenshots](replay/v1330-display-observations.md)
