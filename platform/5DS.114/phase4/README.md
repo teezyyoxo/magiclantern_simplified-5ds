@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1030 USB30Drv queue and dispatch ownership
+
+**V1021–V1030 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1030-camera-checklist) · [8 simulator screenshots](replay/v1030-display-observations.md)
+
+**V1021–1030 trace 29 caller paths through the same packet to dispatch. Only the supplied value 2 reached the command 2 entry. Command 24 takes a separate route.**
+
+### Can another command dispatch as 2?
+
+The earlier caller test stopped at builder entry and submitted the observed number separately. Here each caller continues with the original argument registers. The test checks the three-word allocation, queue pointer, worker dequeue and decoded registers after overwriting the released packet. It stops at the selected handler.
+
+| Input | Selected entry |
+| --- | --- |
+| 29 observed caller paths at 27 transfers | 23 command values. None selected command 2. |
+| Explicit 2 | Dedicated command 2 case |
+| Manager's 24 | Separate branch to the setup path that also releases the lock |
+| 28, 31, `0x102`, `0x10002`, `0x80000002`, `0xFFFFFFFF` | All six took the out-of-range branch |
+
+### Who touches the queue?
+
+The bounded check found 53 literal loads of the driver base and none of the handle address itself. It identified three distinct immediate access sites for the handle field. One stores the queue creation result. The other two load the handle for the builder and the worker. The replay observed those two reads in order on every supplied and caller-driven dispatch.
+
+A second argument of 2 or a payload ending in 2 does not select the handler in the supplied controls. No natural command 2 producer was demonstrated. The handle search cannot exclude a separate sender using a copied handle.
+
+### V1030 validation
+
+Each pass verified 64 menu starts. Each pass ran 29 caller paths and 34 supplied commands. The V830 direct branch check and the new handle check both ran against the private image. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1030-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1030-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1030-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1030-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_command_routes.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1030 camera checklist
+
+- [x] Trace the driver queue handle and preserve each caller’s three words through dispatch.
+- [x] Check all 28 table entries and six out-of-range controls including values with low byte 2.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Deliver the peer control through the receive vector before and after the resource deadline. Check the polling boundary and a separate second delivery.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1020 Sequencer through OS task retirement
 
 **V1011–V1020 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1020-camera-checklist) · [8 simulator screenshots](replay/v1020-display-observations.md)

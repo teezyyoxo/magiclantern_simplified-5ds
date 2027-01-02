@@ -2411,3 +2411,8 @@ prism-v1010-test:
 .PHONY: prism-v1020-test
 prism-v1020-test:
 	python3 -B phase4/test_startup_task_retirement.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1030 USB30Drv queue and dispatch ownership
+.PHONY: prism-v1030-test
+prism-v1030-test:
+	python3 -B phase4/test_startup_usb_command_routes.py "$(PRISM_V33_OUT)" "$(ROM)"

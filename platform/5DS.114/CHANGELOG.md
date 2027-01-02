@@ -2618,3 +2618,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1011–1020 carry the original return frame through six startup entries. The OS retired the task in 16 of 24 schedules and selected idle each time. USB stayed suspended.
 - Added [offline tests](phase4/README.md#v1020-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1020-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1020-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1030 USB30Drv queue and dispatch ownership
+
+- V1021–1030 trace 29 caller paths through the same packet to dispatch. Only the supplied value 2 reached the command 2 entry. Command 24 takes a separate route.
+- Added [offline tests](phase4/README.md#v1030-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1030-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1030-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
