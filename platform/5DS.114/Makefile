@@ -2492,3 +2492,8 @@ prism-v1170-test:
 .PHONY: prism-v1180-test
 prism-v1180-test:
 	python3 -B phase4/test_startup_usb_initial_delivery.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1190 Early client scheduling across both state registrations
+.PHONY: prism-v1190-test
+prism-v1190-test:
+	python3 -B phase4/test_startup_usb_registration_order.py "$(PRISM_V33_OUT)" "$(ROM)"

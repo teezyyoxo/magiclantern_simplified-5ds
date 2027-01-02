@@ -2,6 +2,60 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1190 Early client scheduling across both state registrations
+
+**V1181–V1190 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1190-camera-checklist) · [8 simulator screenshots](replay/v1190-display-observations.md)
+
+**V1181–1190 run the client before its task identifier is stored, just after the store, between callbacks and after both callbacks. All four schedules reach both reply setters with selector 2.**
+
+### When the client first waits
+
+The cold driver and client task wrappers run with supplied kernel allocation and start results. The registration caller pauses at one of four instructions. A separate client stack runs until the queue is empty. The test checks the number of messages in the ring and whether the client is waiting as the caller returns.
+
+| First client run | Closes read before caller continues | Direct handoffs | Later closes through ring |
+| --- | ---: | ---: | ---: |
+| Before the task identifier store | 0 | 1 | 1 |
+| After the store, before either callback | 0 | 1 | 1 |
+| Between callbacks | 1 | 1 | 0 |
+| After both callbacks | 2 | 0 | 0 |
+
+The queue handle is already available at the earliest start. The client blocks even with a zero task identifier in the owner record. A post to the waiting client makes it ready behind the equal-priority caller. After two closes, the client waits with no object and the original replies still installed.
+
+### The first manager open
+
+The manager posts the next open with selector zero. It retains the processor and publishes selector 2 before its own wait lets the client decode that open. The two client handlers are installed when the new object reaches enable. None of the four schedules reproduced the partial installation from the V1180 timing controls.
+
+The integration check reserves a fourth queue for the registration caller. An initial fixture reused the third queue and collided with the later peer wait. The revised fixture leaves that queue free.
+
+### V1190 validation
+
+Each pass verified 64 menu starts. Four schedules continued through the manager handoff and command 22. Each of 64 menu starts also checked the manager publication and enable sequence with both closes queued. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1190-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1190-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1190-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1190-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_registration_order.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1190 camera checklist
+
+- [x] Track direct delivery and buffered closes through four client start positions.
+- [x] Check selector zero at the open post, selector 2 at client decode and both handlers after construction.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Route kind 13 through the second reply slot before and after command 22 with the early client schedules.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1180 When the first open can install reply handlers
 
 **V1171–V1180 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1180-camera-checklist) · [8 simulator screenshots](replay/v1180-display-observations.md)

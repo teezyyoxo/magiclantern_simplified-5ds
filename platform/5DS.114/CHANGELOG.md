@@ -2714,3 +2714,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1171–1180 follow the two posted messages to client sleep or the first open. A valid handle alone does not establish which handlers were installed.
 - Added [offline tests](phase4/README.md#v1180-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1180-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1180-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1190 Early client scheduling across both state registrations
+
+- V1181–1190 run the client before its task identifier is stored, just after the store, between callbacks and after both callbacks. All four schedules reach both reply setters with selector 2.
+- Added [offline tests](phase4/README.md#v1190-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1190-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1190-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
