@@ -2,6 +2,57 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1280 Which registers are sampled after acknowledgement
+
+**V1271–V1280 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1280-camera-checklist) · [8 simulator screenshots](replay/v1280-display-observations.md)
+
+**V1271–1280 follow the acknowledgement through the FPGA worker. Register 29 is next. Another queued notice rechecks register 24 before it can fetch a new kind from register 25.**
+
+### What the primary processor reads
+
+Two command 21 packets are pending when the worker begins. The test carries each register operation through the FPGA access builder, transfer worker, port setup and interrupt completion. For a pending reply the worker reads register 24 twice, samples 25 through 28, writes the reply bit to 24, then reads 29. It returns to its queue before reading register 24 again.
+
+| Second observation | Total transfers for both notices | Effect on the stored status word |
+| --- | ---: | --- |
+| Reply bit clear | 10 | Previous value remains |
+| Pending kind 2 | 16 | Previous value remains |
+| Pending kind 12 | 16 | Second payload replaces it |
+
+Kind 12 combines the two supplied payload halves from registers 27 and 28. The first and second samples have distinct values. After a first kind 12, a clear bit or kind 2 preserves the earlier word. The second kind 12 writes the new value. The same comparison begins with kind 2 and an empty status word.
+
+### Boundary of the observation
+
+The second handler call brackets the command 22 completion in two separate schedules. Both leave the worker and client waiting with one completion credit after the packets drain. No read of register 25 follows the acknowledgement until another notice passes the reply check in these runs. Changing the simulated data proves how the primary processor consumes it. It does not establish when an external device changes its registers.
+
+### V1280 validation
+
+Each pass verified 64 menu starts. Each pass ran 12 paired cases with 168 FPGA transfers and matching simulated interrupts. The 64 menu starts separately checked four board limits. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1280-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1280-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1280-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1280-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_ack_samples.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1280 camera checklist
+
+- [x] Verify the bus transaction, interrupt and returned value for each register access.
+- [x] Compare two distinct status payloads with a quiet second reply and a cleared indication.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the post-acknowledgement register 29 branch and identify its channel and queue order.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1270 When USB client initialization can run again
 
 **V1261–V1270 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1270-camera-checklist) · [8 simulator screenshots](replay/v1270-display-observations.md)

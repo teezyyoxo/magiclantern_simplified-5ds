@@ -2539,3 +2539,8 @@ prism-v1260-test:
 .PHONY: prism-v1270-test
 prism-v1270-test:
 	python3 -B phase4/test_startup_usb_owner_lifetime.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1280 Which registers are sampled after acknowledgement
+.PHONY: prism-v1280-test
+prism-v1280-test:
+	python3 -B phase4/test_startup_usb_ack_samples.py "$(PRISM_V33_OUT)" "$(ROM)"

@@ -2768,3 +2768,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1261–1270 follow the owner clear to responder teardown. A subsequent initialization reads the current provider state again. The trace establishes a conditional path, with no automatic teardown observed.
 - Added [offline tests](phase4/README.md#v1270-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1270-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1270-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1280 Which registers are sampled after acknowledgement
+
+- V1271–1280 follow the acknowledgement through the FPGA worker. Register 29 is next. Another queued notice rechecks register 24 before it can fetch a new kind from register 25.
+- Added [offline tests](phase4/README.md#v1280-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1280-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1280-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
