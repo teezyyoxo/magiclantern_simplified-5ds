@@ -2,6 +2,62 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1330 What the channel completion event reports
+
+**V1321–V1330 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1330-camera-checklist) · [8 simulator screenshots](replay/v1330-display-observations.md)
+
+**V1321–1330 follow the block return into the event task. Both tested results post event 2 with the requested length. Only the successful result copies bytes into the destination.**
+
+### Following the event to its recipient
+
+Channel creation now executes the service and task constructors. The replay supplies allocations, queue storage and task creation results. The worker runs the board checks, two earlier notices and the channel transfer. At the block callback it compares success with a supplied status of 7.
+
+| Observation | Status 0 | Status 7 |
+| --- | --- | --- |
+| Read register 24 for cleanup | Yes | Skipped |
+| Write back bits 5 through 7 if present | Yes | Skipped |
+| Clear register 13 | Yes | Skipped |
+| Copy the requested byte count | Yes | Skipped |
+| Sample register 24 for a new reply | Yes | Yes |
+| Deliver event 2 with the channel context and requested length | Yes | Yes |
+
+A 63-byte request uses a 64-byte block. On success byte 64 of the destination retains the sentinel. On the error return all 63 requested bytes retain it too. The tests also compare lengths 1, 4 and 64.
+
+### Two separate queues
+
+The event service posts a 16-byte envelope pointing to a 24-byte payload. The task receives and frees the envelope, then reaches the dispatcher with event 2 and the original payload. The test checks the context, length and three following fields. A separate command 21 enters the USB queue only when the final register 24 read contains the reply bit. A bit present only during cleanup does not enqueue it.
+
+An event carrying the expected length therefore cannot by itself confirm that this receive replaced the destination bytes. The next check is what the event recipient does with the context.
+
+### V1330 validation
+
+Each pass verified 64 menu starts. The 32 cases per pass checked four byte counts, both block returns and both final reply states. The 24 success cases also varied the cleanup bits. All cases verified the native queue post and receive and stopped at the event dispatch service. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1330-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1330-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1330-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1330-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_channel_finish.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1330 camera checklist
+
+- [x] Track the block callback through the data copy, event queue and event task.
+- [x] Compare a fresh destination with an unchanged destination and check which read can enqueue a new USB notice.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Compare peer indications before and after the copy, a later handler call and the last inner readiness poll.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1320 Which length the channel receiver uses
 
 **V1311–V1320 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1320-camera-checklist) · [8 simulator screenshots](replay/v1320-display-observations.md)

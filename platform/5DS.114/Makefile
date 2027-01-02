@@ -2565,3 +2565,8 @@ prism-v1310-test:
 .PHONY: prism-v1320-test
 prism-v1320-test:
 	python3 -B phase4/test_startup_usb_channel_receive.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1330 What the channel completion event reports
+.PHONY: prism-v1330-test
+prism-v1330-test:
+	python3 -B phase4/test_startup_usb_channel_finish.py "$(PRISM_V33_OUT)" "$(ROM)"

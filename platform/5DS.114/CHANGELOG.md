@@ -2798,3 +2798,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1311–1320 trace channel 2 from the callback to its block wait. The first length controls the request. A later nonzero read permits transfer and the block length rounds up to a multiple of four.
 - Added [offline tests](phase4/README.md#v1320-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1320-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1320-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1330 What the channel completion event reports
+
+- V1321–1330 follow the block return into the event task. Both tested results post event 2 with the requested length. Only the successful result copies bytes into the destination.
+- Added [offline tests](phase4/README.md#v1330-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1330-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1330-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
