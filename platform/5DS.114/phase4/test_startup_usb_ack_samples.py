@@ -42,7 +42,7 @@ class Transfers:
         target = r.cpu.reg_read(UC_ARM_REG_LR)-1
         handle = 80+len(self.trace)
         r.code = self.code[:]
-        index = reg+0x81
+        index = reg+(0x80 if reg < 13 else 0x81)  # Physical port 0x8d is skipped.
         irq.until(r, irq.ACCESS+1, dma.INNER, *dma.issue(r, handle, op, index, value))
         with patch.object(dma, "STACK", BASE+12288), patch.object(services, "STACK", BASE+16368):
             self.bus.service(handle, (op, index, value, result), None)

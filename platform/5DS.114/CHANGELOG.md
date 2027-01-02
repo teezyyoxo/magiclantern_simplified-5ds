@@ -2792,3 +2792,9 @@ Codex assisted with the V33 simulator, builds, tests, screenshots and documentat
 - V1301–1310 follow the responder table through registration, lookup and dispatch. A repeat start stops at the owner guard. A named shutdown followed by another start can refresh the state callbacks.
 - Added [offline tests](phase4/README.md#v1310-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1310-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1310-display-observations.md). Camera tests remain on hold.
 - Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.
+
+## 2027-01-01 · V1320 Which length the channel receiver uses
+
+- V1311–1320 trace channel 2 from the callback to its block wait. The first length controls the request. A later nonzero read permits transfer and the block length rounds up to a multiple of four.
+- Added [offline tests](phase4/README.md#v1320-validation) with 64 starts per pass. Updated the [checklist](phase4/README.md#v1320-camera-checklist), progress chart and [eight screenshots](phase4/replay/v1320-display-observations.md). Camera tests remain on hold.
+- Codex assisted with offline analysis, validation, tests, screenshots and documentation for the personal fork.

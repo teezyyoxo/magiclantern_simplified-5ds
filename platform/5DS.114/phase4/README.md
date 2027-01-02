@@ -2,6 +2,58 @@
 
 The [ordinary application](#application-compile-and-link-status) now links. Its startup replay and the small task renderer below are separate tests. Neither build has run on a camera.
 
+## V1320 Which length the channel receiver uses
+
+**V1311–V1320 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1320-camera-checklist) · [8 simulator screenshots](replay/v1320-display-observations.md)
+
+**V1311–1320 trace channel 2 from the callback to its block wait. The first length controls the request. A later nonzero read permits transfer and the block length rounds up to a multiple of four.**
+
+### The first length survives the recheck
+
+The test starts with the command 7 receive callback following two earlier USB notices. It continues through the line check and the register 14 loop. Each zero read leads to another write of `0x103` to register 13. On the first nonzero read the driver sets up the transfer, checks register 29 bit 3 and waits for both readiness bits in register 13.
+
+Immediate cases repeat the requested size. Delayed cases supply one or four zeros and then the value 1. Even when the last sample is 1 the transfer length still follows the original request.
+
+| Size given to the callback | Length on the descriptor |
+| ---: | ---: |
+| 1, 4 | 4 |
+| 63, 64 | 64 |
+| 511, 512 | 512 |
+| 1023 | 1024 |
+
+### Three completion outcomes
+
+The request builder posts one mode 0 block to the receive queue and waits with an argument of 60,000. The test compares the callback pointer, stack context, semaphore, buffer, transfer length and block count. A supplied callback result of 0 or 7 is stored, signalled and returned unchanged. A separate wait result of 9 without a callback leads to diagnostic line `0x70a`. The test stops before the diagnostic runs. No elapsed time is inferred from the timeout argument.
+
+### V1320 validation
+
+Each pass verified 64 menu starts. The 63 channel cases per pass included 2,037 simulated register transfers. The shared V1280 register check now accounts for the skipped physical port between logical registers 12 and 13. Its previous higher register mappings are unchanged. The first pass, repeat and separate source-copy pass matched. The test sources were compared with the staged files. The capture check also rejected a changed PNG, a missing image, an extra file and a renamed file. The [gallery](replay/v1320-display-observations.md) records identical display inputs under four controller schedules and both heap choices. State checks are recorded separately from the display comparison.
+
+| First poll ready, nested heap | Queued timeout, default heap |
+| --- | --- |
+| ![Shoot Preferences with early readiness](replay/v1320-nested-ready.png) | ![Shoot Preferences after the timeout](replay/v1320-fallback-timeout.png) |
+
+From `platform/5DS.114`, use Python 3.10 or later, Unicorn 2.1.4 and the pinned V33 package. Set `ROM` to the private 1.1.4 ROM1 path. Use a fresh directory for `CAPTURES`. The Make target runs the checks without saving screenshots.
+
+```sh
+make prism-v1320-test ROM="$ROM"
+python3 -B phase4/test_startup_usb_channel_receive.py build/prism-v33 "$ROM" "$CAPTURES"
+```
+
+### V1320 camera checklist
+
+- [x] Check the original length and the second register 14 sample across seven receive sizes.
+- [x] Validate the descriptor, callback result and separate wait diagnostic at the channel boundary.
+- [x] Compare the three passes, eight screenshots, V33 inputs and both README charts.
+- [ ] **Next offline.** Trace the returned status through the data copy, pending reply check and event task.
+- [ ] Verify real property timing, peer retries, USB30Drv command 2 and independent sender or FileMgr resumption.
+- [ ] Resolve original worker wake-up, activity release, DMA freshness, sector and cache visibility, arbitration and pending writes.
+- [ ] Confirm drive and file readiness, key 2, independent `0x80` and `0xC00` completion, overlap and abort handling.
+- [ ] Review watchdog and reset evidence, callback capacity, GUI record lifetime, memory and display ownership.
+- [ ] Resolve V7b and obtain a separate recovery review before considering a camera trial. V8b remains the latest hardware observation.
+
+Codex assisted with offline analysis, tests, screenshots, progress tracking and documentation for the personal forks. The V33 package remains unchanged. No camera, SD card or upstream action was taken.
+
 ## V1310 How named responder dispatch reaches the owner guard
 
 **V1301–V1310 · January 1, 2027 · Offline only · Camera tests remain on hold.** [Updated checklist](#v1310-camera-checklist) · [8 simulator screenshots](replay/v1310-display-observations.md)

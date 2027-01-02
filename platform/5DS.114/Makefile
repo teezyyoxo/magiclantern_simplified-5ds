@@ -2560,3 +2560,8 @@ prism-v1300-test:
 .PHONY: prism-v1310-test
 prism-v1310-test:
 	python3 -B phase4/test_startup_usb_responder_table.py "$(PRISM_V33_OUT)" "$(ROM)"
+
+# V1320 Which length the channel receiver uses
+.PHONY: prism-v1320-test
+prism-v1320-test:
+	python3 -B phase4/test_startup_usb_channel_receive.py "$(PRISM_V33_OUT)" "$(ROM)"
